@@ -139,6 +139,9 @@ void game_init(Game *g, const char *save_path, uint32_t now)
         prog_new(&g->p, now ^ 0x5EEDu, CLASS_BARBARIAN);
     }
     g->state = GS_TITLE;
+#ifdef GFX_HD
+    title_default(g);
+#endif
 }
 
 /* Story events: subtitles over the battle, or full pages if wanted. */

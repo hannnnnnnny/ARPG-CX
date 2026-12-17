@@ -5,7 +5,14 @@
 #include "render.h"
 #include "../gfx/font.h"
 #include "../gfx/gfx.h"
+#include "../i18n/i18n.h"
 #include <string.h>
+
+/* Desktop-only strings use the glyphs already shipped in the HD font. */
+const char *practice_text(const char *en, const char *hans, const char *hant)
+{
+    return lang_get() == LANG_ZHS ? hans : lang_get() == LANG_ZHT ? hant : en;
+}
 
 static void practice_room(World *w)
 {

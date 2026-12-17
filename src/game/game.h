@@ -150,6 +150,8 @@ static inline bool game_animating(const Game *g)
     return g->state == GS_BATTLE;
 }
 #ifdef GFX_HD
+const char *practice_text(const char *en, const char *hans, const char *hant);
+void title_default(Game *g);
 void practice_start(Game *g);
 void practice_tick(Game *g, Input *in);
 void practice_render(const Game *g);
