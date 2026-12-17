@@ -174,7 +174,11 @@ void game_hero_command(Game *g, const Input *in)
     HeroCommand *c = &g->s.w.cmd;
     memset(c, 0, sizeof *c);
     c->cast = -1;
-    if (g->state != GS_BATTLE)
+    if (g->state != GS_BATTLE
+#ifdef GFX_HD
+        && g->state != GS_PRACTICE
+#endif
+    )
         return;
     c->mx = (int8_t)(in_held(in, BTN_RIGHT) - in_held(in, BTN_LEFT));
     c->my = (int8_t)(in_held(in, BTN_DOWN) - in_held(in, BTN_UP));
@@ -182,6 +186,10 @@ void game_hero_command(Game *g, const Input *in)
     c->dodge = in_pressed(in, BTN_DODGE);
     c->cast = key_cast(in);
     mouse_command(in, c);
+#ifdef GFX_HD
+    if (g->state == GS_PRACTICE)
+        c->cast = in_held(in, BTN_SKILL1) ? 0 : -1;
+#endif
     c->active = c->mx || c->my || c->click || c->hold || c->cast >= 0 || c->potion || c->dodge;
 }
 

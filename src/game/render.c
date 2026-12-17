@@ -44,6 +44,12 @@ static int ipx(fx prev, fx cur)
 
 static void compute_camera(const World *w)
 {
+#ifdef GFX_HD
+    if (w->practice) {
+        cam_x = cam_y = 0;  /* the entire room fits the desktop viewport */
+        return;
+    }
+#endif
     cam_x = CLAMP(ipx(w->h.px, w->h.x) - SCREEN_W / 2, 0, MAP_W * TILE_SIZE - SCREEN_W) + render_sig_shake(w, 0);
     cam_y = CLAMP(ipx(w->h.py, w->h.y) - VIEW_H / 2, 0, MAP_H * TILE_SIZE - VIEW_H) + render_sig_shake(w, 1);
 }
@@ -146,6 +152,10 @@ static void draw_map(const World *w)
 
 static bool visible_px(const World *w, fx x, fx y)
 {
+#ifdef GFX_HD
+    if (w->practice)
+        return true;
+#endif
     return w->seen[px_to_cell(y)][px_to_cell(x)] && dist_px(w->h.x, w->h.y, x, y) <= LIGHT_PX;
 }
 

@@ -31,6 +31,10 @@ void game_profile_changed(Game *g)
 
 void game_save(Game *g, uint32_t now)
 {
+#ifdef GFX_HD
+    if (g->state == GS_PRACTICE)
+        return;     /* includes the runner's save on window close */
+#endif
     Profile *p = trial_saved_profile(g);     /* never the daily trial's copy */
     p->save_time = now;
     g->save_status = g->save_path[0] ? save_write(p, g->save_path) : SAVE_IO_ERROR;
@@ -261,6 +265,10 @@ static bool floor_threat(const World *w)
 
 int game_music_track(const Game *g)
 {
+#ifdef GFX_HD
+    if (g->state == GS_PRACTICE)
+        return MUS_CRYPT;
+#endif
     if (g->state != GS_BATTLE && g->state != GS_MENU && g->state != GS_OFFLINE)
         return MUS_TITLE;
     if (floor_threat(&g->s.w))
@@ -275,14 +283,22 @@ void game_tick(Game *g, Input *in, uint32_t now)
     g->mouse = in->mouse;
     g->mx = in->mx;
     g->my = in->my;
-    game_mouse_ui(g, in);
-    game_ui_sounds(g, in);
-    game_hero_command(g, in);
+#ifdef GFX_HD
+    if (g->state != GS_PRACTICE)
+#endif
+    {
+        game_mouse_ui(g, in);
+        game_ui_sounds(g, in);
+        game_hero_command(g, in);
+    }
     if (g->toast_t > 0)
         g->toast_t--;
     if (in_pressed(in, BTN_DEBUG))
         g->p.show_fps = !g->p.show_fps;
     switch (g->state) {
+#ifdef GFX_HD
+    case GS_PRACTICE:     practice_tick(g, in); break;
+#endif
     case GS_TITLE:        title_tick(g, in, now); break;
     case GS_SLOTS:        slots_tick(g, in, now); break;
     case GS_CLASS_SELECT: class_select_tick(g, in, now); break;
@@ -332,6 +348,9 @@ void game_render(Game *g)
 {
     game_ui_frame();
     switch (g->state) {
+#ifdef GFX_HD
+    case GS_PRACTICE:     practice_render(g); break;
+#endif
     case GS_TITLE:        title_render(g); break;
     case GS_SLOTS:        slots_render(g); break;
     case GS_CLASS_SELECT: class_select_render(g); break;
