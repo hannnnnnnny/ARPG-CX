@@ -144,6 +144,38 @@ static void try_cast(World *w, Profile *p)
     }
 }
 
+#ifdef GFX_HD
+/* A held mouse attack can chase one foe, never the next one. Releasing
+ * cancels the chase immediately. A floor click is just a destination. */
+void practice_control(World *w, Profile *p)
+{
+    const HeroCommand *cmd = &w->cmd;
+    ControlRT *c = &w->ctl;
+    int target;
+    if (cmd->potion)
+        hero_drink_potion(w, true);
+    if (!cmd->hold)
+        c->target = -1;
+    if (cmd->click)
+        point_command(w, cmd);
+    if (cmd->mx || cmd->my) {
+        c->dest = false;
+        hero_walk_to(w, w->h.x + FX_FROM_INT(24 * cmd->mx), w->h.y + FX_FROM_INT(24 * cmd->my));
+    } else if (c->target >= 0 && w->mon[c->target].alive) {
+        const Monster *m = &w->mon[c->target];
+        if (dist_px(w->h.x, w->h.y, m->x, m->y) > w->h.engage)
+            hero_walk_to(w, m->x, m->y);
+    } else if (c->dest) {
+        follow(w, p);
+    }
+    if (cmd->cast != 0 && (c->target < 0 || !w->mon[c->target].alive))
+        return;
+    target = nearest_monster_to(w, w->h.x, w->h.y, w->st.b.skill[p->bar[0]].radius);
+    if (target >= 0 && !w->h.atk_cd)
+        hero_primary_attack(w, p, target);
+}
+#endif
+
 static void touch_surroundings(World *w, Profile *p)
 {
     int i;

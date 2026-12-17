@@ -357,6 +357,14 @@ void hero_update(World *w, Profile *p)
     }
     h->hp = MIN(w->st.max_hp, h->hp + w->st.regen / TICK_HZ);
     hero_gain_res(w, w->st.res_regen / TICK_HZ);
+#ifdef GFX_HD
+    if (w->practice) {
+        /* No idle planner, automatic potion or queued attacks in the arena. */
+        if (!hero_dodge_update(w))
+            practice_control(w, p);
+        return;
+    }
+#endif
     hero_drink_potion(w, false);
     if (w->cmd.active)
         w->ctl.manual_t = MANUAL_HOLD;

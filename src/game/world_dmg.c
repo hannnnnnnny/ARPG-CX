@@ -600,6 +600,13 @@ void kill_rewards(World *w, Profile *p, Monster *m)
     int levels;
     m->alive = 0;
     w->kills++;
+#ifdef GFX_HD
+    if (w->practice) {
+        effect(w, FX_GIB, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, 9, 14, gore_color(m));
+        world_sound(w, SND_KILL);
+        return;
+    }
+#endif
     w->minute_kills++;
     w->h.idle_ticks = 0;
     p->total_kills += 1;

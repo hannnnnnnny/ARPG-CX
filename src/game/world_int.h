@@ -52,6 +52,9 @@ void hero_drink_potion(World *w, bool force);
 #define MANUAL_HOLD (5 * TICK_HZ)   /* auto battle resumes after this long without input */
 bool hero_manual(const World *w, const Profile *p);
 void control_update(World *w, Profile *p);
+#ifdef GFX_HD
+void practice_control(World *w, Profile *p);
+#endif
 int  count_near(const World *w, int x, int y, int r);
 int  densest_pack(const World *w, int range, int r, int *count);
 /* A hit carrying skill i's numbers (mult scales the damage). */

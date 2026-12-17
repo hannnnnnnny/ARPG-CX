@@ -278,6 +278,9 @@ typedef struct {
     char boss_name[64];
     uint16_t accent;           /* build colour: staff orb, buff glow */
     bool boss_floor;
+#ifdef GFX_HD
+    bool practice;        /* desktop arena, no loot or progression */
+#endif
     int quota, kills;
     int stairs_x, stairs_y;    /* cell */
     HeroRT h;
