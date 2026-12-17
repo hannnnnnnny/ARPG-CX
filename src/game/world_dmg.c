@@ -328,6 +328,13 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
         log_hit(w, &l);
         on_hit_effects(w, m, h);
         hit_feel(w, m, &l, h);
+#ifdef GFX_HD
+        /* Crit sparks already come from hit_feel. Even a plain hit needs
+         * a point of contact on the same tick as SND_HIT. */
+        if (w->practice && !l.is_crit && !h->rune && !p->low_power)
+            effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0,
+                   9, 6, RGB565(255, 216, 117));
+#endif
     }
     if (!h->dot || (w->tick % 30) < DOT_EVERY)
         damage_floater(w, m, dmg, l.is_crit, l.is_vuln, l.is_op, h);

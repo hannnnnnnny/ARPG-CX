@@ -27,6 +27,10 @@ bool smooth_waypoint(const World *w, const int16_t field[MAP_H][MAP_W], fx x, fx
 /* Dodging (world_dodge.c). */
 #define DODGE_TICKS 9              /* 0.3 s roll, no damage taken */
 #define DODGE_CD 45
+#ifdef GFX_HD
+#define SKELETON_WINDUP 18
+#define SKELETON_REACH 16
+#endif
 #define SLAM_WINDUP 24             /* 0.8 s to get out */
 #define SLAM_RADIUS 44
 #define WEAK_TICKS (3 * TICK_HZ)

@@ -215,8 +215,17 @@ static void draw_monster(const World *w, const Monster *m)
     if (m->special == MS_BUTCHER)                    /* a pool of blood follows him */
         fx_ellipse(x, y + 6, 14 + ((w->tick >> 3) & 1), m->hp < m->max_hp * 0.4 ? RGB565(255, 40, 30)
                    : RGB565(150, 20, 20));
-    if (m->windup > 0)
-        draw_windup(m, x, y);
+    if (m->windup > 0) {
+#ifdef GFX_HD
+        if (w->practice) {
+            int r = SKELETON_REACH * (SKELETON_WINDUP - m->windup) / SKELETON_WINDUP;
+            gfx_circle(x, y, SKELETON_REACH, RGB565(255, 85, 52));
+            gfx_circle(x, y, r, RGB565(255, 185, 75));
+            font_draw_shadow(x - 2, top - 14, "!", RGB565(255, 184, 64), 0, 1);
+        } else
+#endif
+            draw_windup(m, x, y);
+    }
     if (m->weak_t > 0 && (w->tick & 4))                /* opened by a perfect dodge */
         fx_ellipse(x, y + 6, 18, RGB565(255, 200, 60));
     gfx_blit(spr_mon(m->type, frame, big), x - size / 2, top, flags);

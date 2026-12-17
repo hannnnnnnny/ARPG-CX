@@ -47,6 +47,7 @@ void practice_start(Game *g)
     prog_new(p, 0xACEu, CLASS_BARBARIAN);
     p->auto_battle = 0;
     p->dmg_numbers = g->p.dmg_numbers;
+    p->low_power = g->p.low_power;
     /* Frenzy, the non-bleeding basic. No damage continues on release. */
     memset(p->skill_rank, 0, sizeof p->skill_rank);
     p->skill_rank[1] = 1;

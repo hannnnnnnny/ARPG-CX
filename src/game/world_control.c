@@ -171,8 +171,15 @@ void practice_control(World *w, Profile *p)
     if (cmd->cast != 0 && (c->target < 0 || !w->mon[c->target].alive))
         return;
     target = nearest_monster_to(w, w->h.x, w->h.y, w->st.b.skill[p->bar[0]].radius);
-    if (target >= 0 && !w->h.atk_cd)
+    if (w->h.atk_cd)
+        return;
+    if (target >= 0)
         hero_primary_attack(w, p, target);
+    else if (cmd->cast == 0) {
+        /* A swing through air moves the hero sprite only. */
+        w->h.attack_t = 5;
+        w->h.atk_cd = 5;
+    }
 }
 #endif
 

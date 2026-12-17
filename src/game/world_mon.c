@@ -63,6 +63,23 @@ static void monster_act(World *w, Profile *p, Monster *m)
         speed /= 2;
     if (m->atk_cd > 0)
         m->atk_cd -= m->chill > 0 && (w->tick & 1) ? 0 : 1;
+#ifdef GFX_HD
+    /* Commit to the marked circle. Walking out is enough to avoid the blow. */
+    if (w->practice && m->type == MT_SKELETON) {
+        if (m->windup > 0) {
+            if (--m->windup == 0) {
+                m->atk_cd = (int16_t)d->atk_ticks;
+                if (dist <= SKELETON_REACH)
+                    hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
+            }
+            return;
+        }
+        if (dist <= SKELETON_REACH && m->atk_cd <= 0) {
+            m->windup = SKELETON_WINDUP;
+            return;
+        }
+    }
+#endif
     if (m->boss && boss_windup(w, p, m))
         return;
     if ((d->ranged && dist < 100 && los) || dist <= reach) {
