@@ -4,8 +4,9 @@
 
 An original action RPG for **Windows** (keyboard and mouse, sound, crisp
 Chinese text) and the **TI-Nspire CX / CX CAS (first generation)**, inspired
-by the systems of Diablo IV. Play the hero yourself, or let it fight on
-its own: the idle auto battle takes over whenever you let go. Your hero
+by the systems of Diablo IV. The Windows source build opens with a short
+manual fight on **Play**. In the campaign you can steer the hero or let
+auto battle take over after five seconds without input. Your hero
 descends endless procedurally generated dungeon floors alone: pathfinding,
 fighting, spending resource on core skills and building it back with basic
 skills, firing cooldowns, looting and taking the stairs. You shape the
@@ -372,7 +373,25 @@ files from `.tools/fonts12/` (the 12px monospaced BDF release).
 
 ## Controls
 
-### Playing the hero (Windows)
+### Play a short fight (Windows source build)
+
+Choose **Play** with Enter, pad A or a click. With an existing save,
+**Continue** is selected first. Each wave waits for your first action.
+The temporary hero never fights on its own. Campaign saves, rewards and
+offline time stay separate.
+
+- Move with WASD or the stick. Hold **1** or **X** on the pad to swing.
+  Click the floor to walk, or hold left click on a skeleton to chase and attack.
+- Walk out of the red ring or roll with Shift or pad B. Press Q for a potion.
+- After the first kill, choose Frost to freeze nearby enemies or Thunder
+  to strike both skeletons. Both trigger on contact with a three-second
+  cooldown. Esc or pad B skips the rune. The second wave starts at full health.
+- Esc or pad A pauses. Enter or A resumes, or restarts after victory or defeat.
+  Esc or B on the pause or result screen returns to the title.
+
+![Manual fight with the skeleton warning and default controls](docs/media/practice-en.png)
+
+### Playing the campaign (Windows)
 
 | Action | Keys and mouse |
 |---|---|
@@ -460,6 +479,7 @@ next to it and are converted on first load.
 sh tools/build_nspire.sh    # -> dist/AshenDepths.tns (Docker image bitling/ndless-sdk)
 sh tools/build_host.sh      # -> build/AshenDepthsDesktop.exe, tests.exe, ad_headless.exe, ad_sim.exe
 build/tests.exe
+sh tools/check_practice.sh  # HD game loop with scripted platform input (no native Windows window)
 build/ad_sim.exe 2          # 2 idle hours for each of the 18 builds
 ```
 
