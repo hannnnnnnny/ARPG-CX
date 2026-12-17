@@ -9,3 +9,5 @@ ${CC:-gcc} -std=c99 -DGFX_HD -Wall -Wextra -Wno-unused-parameter ${CFLAGS:--O1} 
 work=$(mktemp -d build/practice.XXXXXX)
 cd "$work"
 ../check_practice
+cmp baseline.sav practice1.sav
+echo "PASS  campaign file unchanged byte for byte"

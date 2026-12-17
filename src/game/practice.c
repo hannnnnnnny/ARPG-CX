@@ -59,6 +59,7 @@ void practice_start(Game *g)
     w->cls = p->cls;
     world_refresh_stats(w, p);
     w->st.aps = 2.6;
+    w->st.thorns = 0;  /* even starter armour reflects damage in the campaign */
     w->h.hp = w->st.max_hp;
     w->h.potions = 1;
     g->state = GS_PRACTICE;

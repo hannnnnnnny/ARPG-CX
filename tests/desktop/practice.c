@@ -199,6 +199,45 @@ static void clear(int rune)
     ready();
 }
 
+static void mouse_release(void)
+{
+    int i;
+    double hp;
+    fx x;
+    init();
+    /* Navigate the fresh title with directions and confirm. Continue and
+     * Load are disabled. Cycle Language once, then return to Play. */
+    step(BTN_DOWN);
+    step(0);
+    step(BTN_DOWN);
+    step(0);
+    step(BTN_OK);
+    assert(lang_get() == LANG_ZHS);
+    game_render(&game);
+    step(BTN_UP);
+    step(0);
+    step(BTN_UP);
+    step(BTN_OK);
+    ready();
+    step(0);
+    click(200, 104, 7);
+    x = w->h.x;
+    hold(0, 8);
+    assert(w->h.x == x && x > cell_center(7) && !w->hs.hits);
+    for (i = 0; i < 60 && !w->hs.hits; i++)
+        click(FX_TO_INT(w->mon[0].x), FX_TO_INT(w->mon[0].y), 1);
+    assert(w->hs.hits == 1);
+    hp = w->mon[0].hp;
+    hold(0, MANUAL_HOLD + 5);
+    assert(w->mon[0].hp == hp && game.arena == ARENA_FIGHT);
+    step(BTN_OK);
+    step(0);
+    click(160, 132, 1);
+    assert(game.state == GS_TITLE && !w->practice);
+    lang_set(LANG_EN);
+    puts("PASS  title navigation, Chinese Play, release cancels chase and damage");
+}
+
 static void mouse_run(void)
 {
     int i;
@@ -230,6 +269,7 @@ static void save_and_runner(void)
     saved.gold = 123456;
     saved.save_time = 100000;
     assert(save_write(&saved, slot) == SAVE_OK);
+    assert(save_write(&saved, "baseline.sav") == SAVE_OK);
     init();
     assert(game.has_save && game.p.gold == saved.gold);
     original = game.p;
@@ -263,6 +303,7 @@ int main(void)
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
+    mouse_release();
     mouse_run();
     save_and_runner();
     return 0;
