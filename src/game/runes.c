@@ -153,6 +153,19 @@ static void fire_effect(World *w, Profile *p, int x, int y)
     }
 }
 
+#ifdef GFX_HD
+/* Practice borrows the effect only. Its trigger requires direct contact,
+ * so no timed damage, retaliation or permanent rune unlock is involved. */
+void runes_practice_hit(World *w, Profile *p)
+{
+    if (w->rune_cd || !rune_is_effect(p->rune_eff))
+        return;
+    fire_effect(w, p, FX_TO_INT(w->h.x), FX_TO_INT(w->h.y));
+    w->rune_cd = RUNE_SWIFT_TICKS;
+    world_sound(w, p->rune_eff == RN_FROST ? SND_CAST_COLD : SND_CAST_LIGHTNING);
+}
+#endif
+
 void runes_on_crit(World *w, Profile *p, int target)
 {
     if (p->rune_trig != RN_RAGE || ++w->rune_crits < RUNE_RAGE_CRITS)

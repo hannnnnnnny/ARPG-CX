@@ -114,7 +114,8 @@ typedef struct {
 #ifdef GFX_HD
     /* Only the world buffer is reused. The selected slot stays in p. */
     Profile sparring;
-    enum { ARENA_READY, ARENA_FIGHT, ARENA_PAUSED, ARENA_WON, ARENA_LOST } arena, before_pause;
+    enum { ARENA_READY, ARENA_FIGHT, ARENA_CHOICE, ARENA_PAUSED, ARENA_WON, ARENA_LOST } arena, before_pause;
+    int rune_pick_arena;
 #endif
     uint32_t now;               /* wall clock of the current tick (unix seconds) */
     char toast[112];

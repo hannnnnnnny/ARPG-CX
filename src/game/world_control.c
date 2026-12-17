@@ -15,6 +15,7 @@
 #include "world_int.h"
 #include "events.h"
 #include "skills.h"
+#include "runes.h"
 #include "../core/sound.h"
 #include "../gfx/gfx.h"
 #include "../i18n/i18n.h"
@@ -173,9 +174,12 @@ void practice_control(World *w, Profile *p)
     target = nearest_monster_to(w, w->h.x, w->h.y, w->st.b.skill[p->bar[0]].radius);
     if (w->h.atk_cd)
         return;
-    if (target >= 0)
+    if (target >= 0) {
+        double hits = w->hs.hits;
         hero_primary_attack(w, p, target);
-    else if (cmd->cast == 0) {
+        if (w->hs.hits > hits)
+            runes_practice_hit(w, p);
+    } else if (cmd->cast == 0) {
         /* A swing through air moves the hero sprite only. */
         w->h.attack_t = 5;
         w->h.atk_cd = 5;
