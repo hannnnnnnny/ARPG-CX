@@ -139,7 +139,7 @@ bool plat_init(void)
     if (!RegisterClassA(&wc))
         return false;
     AdjustWindowRect(&r, style, FALSE);
-    g_wnd = CreateWindowA(wc.lpszClassName, "Ashen Depths", style,
+    g_wnd = CreateWindowA(wc.lpszClassName, "Draemvorn", style,
                           CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                           NULL, NULL, wc.hInstance, NULL);
     if (!g_wnd)
@@ -351,7 +351,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     crash_install();
     input_load_settings();      /* settings.ini next to the exe: key bindings, window */            /* after init_save_path, so crash.txt lands next to the exe */
     if (!plat_init()) {
-        MessageBoxA(NULL, "Could not create the game window.", "Ashen Depths", MB_ICONERROR);
+        MessageBoxA(NULL, "Could not create the game window.", "Draemvorn", MB_ICONERROR);
         return 1;
     }
     rc = run_game();

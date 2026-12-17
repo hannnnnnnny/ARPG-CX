@@ -1,6 +1,7 @@
 /*
  * game.h - top-level state machine:
  *
+ *   TITLE -> PRACTICE (desktop, temporary hero) -> replay or TITLE
  *   TITLE -> SLOTS -> CLASS SELECT -> CREATE (look + name) -> BATTLE
  *   TITLE -> CONTINUE / LOAD -> (offline report) -> BATTLE
  *   BATTLE <-> MENU [HERO|BAG|SKILLS|BOARD|TOWN|GOALS|EMBERS|OPTIONS]

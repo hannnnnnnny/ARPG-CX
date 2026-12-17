@@ -105,10 +105,19 @@ void game_mouse_ui(Game *g, Input *in)
     int delta;
     if (!in->mouse || g->state == GS_BATTLE)
         return;
-    replay_nav(g, in);
     if (in_pressed(in, BTN_WHEEL_UP))   in->pressed |= BTN_UP;
     if (in_pressed(in, BTN_WHEEL_DOWN)) in->pressed |= BTN_DOWN;
     if (in_pressed(in, BTN_MOUSE_R))    in->pressed |= BTN_BACK;
+#ifdef GFX_HD
+    if (g->state == GS_TITLE) {
+        /* Title buttons are hit-tested directly. Never replay an old menu
+         * row into Continue, even before the first title frame is drawn. */
+        g->nav_pending = 0;
+        g->nav_ok = false;
+        return;
+    }
+#endif
+    replay_nav(g, in);
     if (!in_click(in) || menu_tab_click(g, in))
         return;
     if (g->confirm != CF_NONE || g->state == GS_STORY || g->state == GS_OFFLINE) {

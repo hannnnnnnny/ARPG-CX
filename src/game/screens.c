@@ -274,8 +274,12 @@ void title_render(Game *g)
     char buf[128];
     title_backdrop(g->tick);
     font_draw_centered(13, "DRAEMVORN", C_TITLE, C_SHADE, 5);
-    font_draw_centered(56, practice_text("MANUAL FIGHT  /  NO SAVE", "手动战斗  /  不存档", "手動戰鬥  /  不存檔"),
-                       C_TEXT, C_SHADE, 1);
+    if (g->title_sel == TI_PLAY)
+        font_draw_centered(56, practice_text("MANUAL FIGHT  /  NO SAVE", "手动战斗  /  不存档", "手動戰鬥  /  不存檔"),
+                           C_TEXT, C_SHADE, 1);
+    else if (g->title_sel == TI_NEW || g->title_sel == TI_CONTINUE || g->title_sel == TI_LOAD)
+        font_draw_centered(56, practice_text("CAMPAIGN  /  SAVE SLOTS", "地牢  /  存档", "地牢  /  存檔"),
+                           C_TEXT, C_SHADE, 1);
     for (i = 0; i < TI_COUNT; i++) {
         bool on = g->title_sel == i, play = i == TI_PLAY;
         int y = title_y(i);
