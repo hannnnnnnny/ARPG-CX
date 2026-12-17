@@ -184,12 +184,23 @@ void game_hero_command(Game *g, const Input *in)
     c->my = (int8_t)(in_held(in, BTN_DOWN) - in_held(in, BTN_UP));
     c->potion = in_pressed(in, BTN_POTION);
     c->dodge = in_pressed(in, BTN_DODGE);
-    c->cast = key_cast(in);
-    mouse_command(in, c);
 #ifdef GFX_HD
-    if (g->state == GS_PRACTICE)
+    if (g->state == GS_PRACTICE) {
+        /* Fixed camera. Clamp floor clicks to the walkable room, never
+         * route clicks on its hints to the campaign skill/potion bar. */
         c->cast = in_held(in, BTN_SKILL1) ? 0 : -1;
+        if (in->mouse && in->my >= 24 && in->my < 172) {
+            c->click = in_click(in);
+            c->hold = in_held(in, BTN_MOUSE_L);
+            c->tx = FX_FROM_INT(CLAMP(in->mx, 53, 266));
+            c->ty = FX_FROM_INT(CLAMP(in->my, 53, 154));
+        }
+    } else
 #endif
+    {
+        c->cast = key_cast(in);
+        mouse_command(in, c);
+    }
     c->active = c->mx || c->my || c->click || c->hold || c->cast >= 0 || c->potion || c->dodge;
 }
 

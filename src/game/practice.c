@@ -8,6 +8,7 @@
 #include "../gfx/gfx.h"
 #include "../i18n/i18n.h"
 #include <string.h>
+#include <stdio.h>
 
 /* Desktop-only strings use the glyphs already shipped in the HD font. */
 const char *practice_text(const char *en, const char *hans, const char *hant)
@@ -49,6 +50,7 @@ void practice_start(Game *g)
     p->auto_battle = 0;
     p->dmg_numbers = g->p.dmg_numbers;
     p->low_power = g->p.low_power;
+    p->show_fps = g->p.show_fps;
     /* Frenzy, the non-bleeding basic. No damage continues on release. */
     memset(p->skill_rank, 0, sizeof p->skill_rank);
     p->skill_rank[1] = 1;
@@ -71,9 +73,18 @@ static void leave_room(Game *g)
     /* Campaign floor creation preserves some state across floors. */
     memset(&g->s.w, 0, sizeof g->s.w);
     g->state = GS_TITLE;
+    title_default(g);
 }
 
 static const int rewards[] = { RN_FROST, RN_THUNDER };
+enum { ACTION_X = 55, ACTION_W = 210, ACTION_H = 21, PRIMARY_Y = 99, TITLE_Y = 126 };
+
+static bool action_clicked(const Input *in, int y)
+{
+    return in_click(in) && in->mx >= ACTION_X && in->mx < ACTION_X + ACTION_W
+        && in->my >= y && in->my < y + ACTION_H;
+}
+
 enum { CARD_X = 24, CARD_Y = 80, CARD_STEP = 140, CARD_W = 132, CARD_H = 62 };
 
 static void second_wave(Game *g, int rune)
@@ -131,9 +142,9 @@ void practice_tick(Game *g, Input *in)
         return;
     }
     if (g->arena == ARENA_PAUSED || g->arena == ARENA_WON || g->arena == ARENA_LOST) {
-        if (in_back(in))
+        if (in_back(in) || action_clicked(in, TITLE_Y))
             leave_room(g);
-        else if (ok || in_click(in)) {
+        else if (ok || action_clicked(in, PRIMARY_Y)) {
             if (g->arena == ARENA_PAUSED)
                 g->arena = g->before_pause;
             else
@@ -170,6 +181,7 @@ static void render_choice(const Game *g)
 {
     int i;
     gfx_dim_rect(0, 0, SCREEN_W, SCREEN_H);
+    gfx_fill_rect(12, 31, 296, 140, RGB565(16, 12, 20));
     font_draw_centered(41, practice_text("CHOOSE A RUNE", "选择符文", "選擇符文"), 0xffff, 0, 2);
     font_draw_centered(63, practice_text("ON HIT  /  3 SEC COOLDOWN", "命中时触发  /  冷却3秒", "命中時觸發  /  冷卻3秒"),
                        0xffff, 0, 1);
@@ -178,7 +190,7 @@ static void render_choice(const Game *g)
         uint16_t color = rune_color(rewards[i]);
         const char *name = rune_name(rewards[i]);
         const char *desc = i == 0 ? practice_text("FREEZE NEARBY FOES", "冻结附近敌人", "凍結附近敵人")
-                                  : practice_text("BOLT BOTH FOES", "雷击两个敌人", "雷擊兩個敵人");
+                                  : practice_text("STRIKE BOTH FOES", "雷击两个敌人", "雷擊兩個敵人");
         gfx_fill_rect(x, CARD_Y, CARD_W, CARD_H, RGB565(23, 17, 23));
         gfx_rect(x, CARD_Y, CARD_W, CARD_H, color);
         if (g->rune_pick_arena == i)
@@ -191,15 +203,90 @@ static void render_choice(const Game *g)
                        0xffff, 0, 1);
 }
 
+#define INK   RGB565(16, 12, 20)
+#define GOLD  RGB565(255, 202, 105)
+#define LIGHT RGB565(244, 233, 216)
+#define TEAL  RGB565(110, 235, 216)
+
+static void action_button(int y, const char *label, bool primary)
+{
+    gfx_fill_rect(ACTION_X, y, ACTION_W, ACTION_H, primary ? RGB565(100, 44, 20) : INK);
+    gfx_rect(ACTION_X, y, ACTION_W, ACTION_H, primary ? GOLD : RGB565(111, 95, 85));
+    font_draw_centered(y + 7, label, primary ? GOLD : LIGHT, 0, 1);
+}
+
+static void render_result(const Game *g)
+{
+    bool paused = g->arena == ARENA_PAUSED;
+    bool won = g->arena == ARENA_WON;
+    const char *title = paused ? practice_text("PAUSED", "暂停", "暫停") :
+                        won ? practice_text("VICTORY", "战斗完成", "戰鬥完成")
+                            : practice_text("DEFEAT", "战斗失败", "戰鬥失敗");
+    gfx_dim_rect(0, 0, SCREEN_W, SCREEN_H);
+    gfx_fill_rect(39, 54, 242, 106, INK);
+    gfx_rect(39, 54, 242, 106, GOLD);
+    font_draw_centered(69, title, paused || won ? GOLD : RGB565(255, 120, 98), 0, 2);
+    action_button(PRIMARY_Y, paused ? practice_text("ENTER / A   RESUME", "ENTER / A   继续", "ENTER / A   繼續")
+                                    : practice_text("ENTER / A   PLAY AGAIN", "ENTER / A   再战", "ENTER / A   再戰"), true);
+    action_button(TITLE_Y, practice_text("ESC / B   TITLE", "ESC / B   返回主菜单", "ESC / B   返回主選單"), false);
+}
+
+static void gauge(int x, int width, double value, uint16_t color)
+{
+    gfx_fill_rect(x, 15, width, 4, RGB565(64, 51, 60));
+    gfx_fill_rect(x, 15, (int)(width * CLAMP(value, 0.0, 1.0)), 4, color);
+}
+
+static void status_bar(const Game *g)
+{
+    const World *w = &g->s.w;
+    int rune = g->sparring.rune_eff;
+    char buf[48];
+    gfx_fill_rect(0, 0, SCREEN_W, 24, INK);
+    snprintf(buf, sizeof buf, "%s %d/%d", practice_text("HP", "生命", "生命"),
+             (int)(w->h.hp + 0.5), (int)(w->st.max_hp + 0.5));
+    font_draw(9, 4, buf, LIGHT, 1);
+    gauge(9, 86, w->h.hp / w->st.max_hp, RGB565(239, 65, 69));
+    snprintf(buf, sizeof buf, "%s %d/%d", practice_text("KILLS", "击杀", "擊殺"), w->kills, w->quota);
+    font_draw(111, 4, buf, GOLD, 1);
+    gauge(111, 61, (double)w->kills / w->quota, GOLD);
+    font_draw(186, 4, practice_text("DODGE", "闪避", "閃避"), TEAL, 1);
+    gauge(186, 50, 1.0 - (double)w->h.dodge_cd / DODGE_CD, TEAL);
+    if (rune) {
+        font_draw(249, 4, rune_name(rune), rune_color(rune), 1);
+        gauge(249, 61, 1.0 - (double)w->rune_cd / RUNE_SWIFT_TICKS, rune_color(rune));
+    } else {
+        font_draw(249, 4, practice_text("MANUAL", "手动", "手動"), LIGHT, 1);
+    }
+}
+
+static void hints(const Game *g)
+{
+    char buf[80];
+    gfx_fill_rect(0, 172, SCREEN_W, 68, INK);
+    gfx_hline(0, 172, SCREEN_W, RGB565(118, 75, 47));
+    font_draw_centered(179, practice_text("HOLD LEFT CLICK ON A FOE TO CHASE AND STRIKE",
+                       "按住左键攻击敌人", "按住左鍵攻擊敵人"), GOLD, 0, 1);
+    font_draw_centered(194, practice_text("WASD MOVE    HOLD 1 ATTACK    SHIFT DODGE",
+                       "WASD 移动    按住 1 攻击    SHIFT 闪避", "WASD 移動    按住 1 攻擊    SHIFT 閃避"), LIGHT, 0, 1);
+    snprintf(buf, sizeof buf, practice_text("Q POTION (%d)    ESC PAUSE    AVOID RED RINGS",
+             "Q 药水 (%d)    ESC 暂停    离开红环", "Q 藥水 (%d)    ESC 暫停    離開紅環"), g->s.w.h.potions);
+    font_draw_centered(209, buf, LIGHT, 0, 1);
+    font_draw_centered(224, practice_text("PAD   STICK MOVE   X ATTACK   B DODGE   A PAUSE",
+                       "手柄   方向键移动   X 攻击   B 闪避   A 暂停",
+                       "手把   方向鍵移動   X 攻擊   B 閃避   A 暫停"), TEAL, 0, 1);
+}
+
 void practice_render(const Game *g)
 {
+    if (g->arena != ARENA_FIGHT)
+        render_set_alpha(256);
     render_world(&g->s.w, &g->sparring);
-    gfx_fill_rect(0, 200, SCREEN_W, 40, 0);
-    font_draw_centered(210, "WASD MOVE    HOLD 1 ATTACK    SHIFT DODGE", 0xffff, 0, 1);
+    status_bar(g);
+    hints(g);
     if (g->arena == ARENA_CHOICE)
         render_choice(g);
-    if (g->arena >= ARENA_PAUSED)
-        font_draw_centered(70, g->arena == ARENA_PAUSED ? "PAUSED" :
-                           g->arena == ARENA_WON ? "VICTORY" : "DEFEAT", 0xffff, 0, 2);
+    else if (g->arena == ARENA_PAUSED || g->arena == ARENA_WON || g->arena == ARENA_LOST)
+        render_result(g);
 }
 #endif

@@ -296,8 +296,14 @@ void game_tick(Game *g, Input *in, uint32_t now)
     }
     if (g->toast_t > 0)
         g->toast_t--;
-    if (in_pressed(in, BTN_DEBUG))
-        g->p.show_fps = !g->p.show_fps;
+    if (in_pressed(in, BTN_DEBUG)) {
+#ifdef GFX_HD
+        if (g->state == GS_PRACTICE)
+            g->sparring.show_fps = !g->sparring.show_fps;
+        else
+#endif
+            g->p.show_fps = !g->p.show_fps;
+    }
     switch (g->state) {
 #ifdef GFX_HD
     case GS_PRACTICE:     practice_tick(g, in); break;
@@ -378,6 +384,10 @@ void game_render(Game *g)
         confirm_render(g);
     if (g->toast_t > 0)
         render_toast(g);
+#ifdef GFX_HD
+    if (g->state == GS_PRACTICE ? g->sparring.show_fps : g->p.show_fps)
+#else
     if (g->p.show_fps)
+#endif
         render_perf(g);
 }

@@ -292,7 +292,7 @@ void title_render(Game *g)
         }
         font_draw_centered(y, label, !title_enabled(g, i) ? C_DIM : on ? C_SEL : C_TEXT, C_SHADE, play ? 2 : 1);
     }
-    font_draw_centered(171, practice_text("ENTER / PAD A / CLICK", "回车 / 手柄 A / 点击", "回車 / 手把 A / 點擊"),
+    font_draw_centered(171, practice_text("ENTER / PAD A / CLICK", "ENTER / 手柄 A / 点击", "ENTER / 手把 A / 點擊"),
                        C_SEL, C_SHADE, 1);
 #else
     static const char *const items[TI_COUNT] = { "CONTINUE", "NEW GAME", "LOAD GAME", "", "QUIT" };
