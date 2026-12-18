@@ -223,8 +223,12 @@ static void draw_monster(const World *w, const Monster *m)
         if (w->practice) {
             int radius = practice_reach(m), duration = practice_windup(m);
             int r = radius * (duration - m->windup) / duration;
-            uint16_t rim = m->type == MT_GOLEM && m->freeze ? RGB565(104, 188, 250) : RGB565(255, 85, 52);
-            uint16_t fill = m->type == MT_GOLEM && m->freeze ? RGB565(190, 238, 255) : RGB565(255, 185, 75);
+            bool iced = false;
+#ifndef PRACTICE_TOUCH
+            iced = m->freeze != 0;
+#endif
+            uint16_t rim = iced ? RGB565(104, 188, 250) : RGB565(255, 85, 52);
+            uint16_t fill = iced ? RGB565(190, 238, 255) : RGB565(255, 185, 75);
             gfx_circle(x, y, radius, rim);
             gfx_circle(x, y, r, fill);
             if (m->type == MT_GOLEM) {
@@ -234,7 +238,14 @@ static void draw_monster(const World *w, const Monster *m)
                     gfx_line(x, y + d * (radius - 4), x, y + d * (radius + 2), fill);
                 }
             }
-            font_draw_shadow(x - 2, top - 14, "!", RGB565(255, 184, 64), 0, 1);
+            if (iced) {
+                /* Six-point ice mark replaces the urgent exclamation. */
+                gfx_line(x - 4, top - 11, x + 4, top - 11, fill);
+                gfx_line(x - 2, top - 14, x + 2, top - 8, fill);
+                gfx_line(x - 2, top - 8, x + 2, top - 14, fill);
+            } else {
+                font_draw_shadow(x - 2, top - 14, "!", RGB565(255, 184, 64), 0, 1);
+            }
         } else
 #endif
             draw_windup(m, x, y);
