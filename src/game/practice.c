@@ -223,18 +223,22 @@ static void render_choice(const Game *g)
         int x = CARD_X + i * CARD_STEP;
         uint16_t color = rune_color(rewards[i]);
         const char *name = rune_name(rewards[i]);
-        const char *desc = i == 0 ? practice_text("FREEZE NEARBY FOES", "冻结附近敌人", "凍結附近敵人")
-                                  : practice_text("STRIKE BOTH FOES", "雷击两个敌人", "雷擊兩個敵人");
+        const char *desc = i == 0 ? practice_text("FREEZE WINDUPS", "冻结敌人和重击", "凍結敵人和重擊")
+                                  : practice_text("CHAIN TO NEARBY FOE", "连锁雷击附近敌人", "連鎖雷擊附近敵人");
         gfx_fill_rect(x, CARD_Y, CARD_W, CARD_H, RGB565(23, 17, 23));
         gfx_rect(x, CARD_Y, CARD_W, CARD_H, color);
-        if (g->rune_pick_arena == i)
+        if (g->rune_pick_arena == i) {
             gfx_rect(x - 2, CARD_Y - 2, CARD_W + 4, CARD_H + 4, 0xffff);
+            gfx_fill_rect(x + 3, CARD_Y + CARD_H - 5, CARD_W - 6, 2, color);
+        }
         font_draw(x + (CARD_W - font_text_width(name, 2)) / 2, CARD_Y + 11, name, color, 2);
         font_draw(x + (CARD_W - font_text_width(desc, 1)) / 2, CARD_Y + 39, desc, 0xffff, 1);
     }
-    font_draw_centered(158, practice_text("LEFT / RIGHT    ENTER / A    ESC / B SKIP",
-                       "左右选择    ENTER / A 确定    ESC / B 跳过", "左右選擇    ENTER / A 確定    ESC / B 跳過"),
-                       0xffff, 0, 1);
+    const char *nav = g->pad_active
+        ? practice_text("LEFT / RIGHT    A SELECT    B SKIP", "左右选择    A 确定    B 跳过", "左右選擇    A 確定    B 跳過")
+        : practice_text("LEFT / RIGHT    ENTER OR CLICK    ESC SKIP", "左右选择    ENTER 或点击    ESC 跳过",
+                        "左右選擇    ENTER 或點擊    ESC 跳過");
+    font_draw_centered(155, nav, 0xffff, 0, 1);
 }
 
 #define INK   RGB565(16, 12, 20)
