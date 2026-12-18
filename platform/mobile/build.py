@@ -1,9 +1,15 @@
 """Compile the disposable practice room and inline the WASM and notices."""
+from argparse import ArgumentParser
 from base64 import b64encode
 import os
 from pathlib import Path
 import shlex
 import subprocess
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+parser = ArgumentParser(description=__doc__)
+parser.add_argument("--zip", action="store_true", help="package the page with a stable timestamp")
+args = parser.parse_args()
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
@@ -27,5 +33,13 @@ html = html.replace("SOUND_HERE", (here / "sound.js").read_text(encoding="utf-8"
 html = html.replace("GAME_HERE", (here / "game.js").read_text(encoding="utf-8"))
 html = html.replace("EMBED_HERE", b64encode(wasm.read_bytes()).decode("ascii"))
 html = html.replace("LICENSE_HERE", notices)
-(out / "index.html").write_text(html, encoding="utf-8")
+(out / "index.html").write_bytes(html.encode("utf-8"))
 print(out / "index.html")
+
+if args.zip:
+    archive = out / "Draemvorn-mobile.zip"
+    with ZipFile(archive, "w") as bundle:
+        entry = ZipInfo("index.html")
+        entry.external_attr = 0o100644 << 16
+        bundle.writestr(entry, html.encode("utf-8"), compress_type=ZIP_DEFLATED, compresslevel=9)
+    print(archive)

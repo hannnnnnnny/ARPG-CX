@@ -1,4 +1,4 @@
-# Draemvorn mobile practice room · 弧光版 02
+# Draemvorn mobile practice room · 弧光版 03
 
 This standalone page wraps the HD practice room, its original sprites and
 the same 30 Hz simulation. It has no account, save slot, telemetry or network
@@ -10,11 +10,12 @@ calculator builds keep their own controls, range, visuals and audio.
 From the repository root with Python 3.9+ and Zig 0.14.1 on PATH, run
 
 ```sh
-python3 platform/mobile/build.py
+python3 platform/mobile/build.py --zip
 ```
 
 If Zig is installed as the Python package, use
 `ZIG='python3 -m ziglang' python3 platform/mobile/build.py`.
+The optional `--zip` flag writes `build/mobile/Draemvorn-mobile.zip` with only the page at its root.
 Open **build/mobile/index.html** in a browser with inline JavaScript,
 WebAssembly and Pointer Events enabled. The template under platform/mobile
 is build input. The generated HTML includes the reactor, scripts and license
@@ -43,6 +44,7 @@ bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
 ```sh
 sh tests/mobile/check.sh
 python3 platform/mobile/build.py
+node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
 sh tools/check_practice.sh
 sh tools/build_host.sh
@@ -57,3 +59,19 @@ observes Web Audio buffer starts and captures PNGs under build/mobile. The
 landscape run stands still while attacking so the first hit must land outside
 the skeleton's 16-pixel reach. It also exercises defeat, retry and mute.
 These checks do not verify physical phone speakers or Safari.
+
+### Input and contact checks
+
+The timing test advances browser presentation at 60 Hz. It reads the hero
+marker from the canvas as well as the underlying 30 Hz position. To compare
+with the original Arc 02 HTML, run
+`node tests/mobile/timing.cjs /path/to/arc02/index.html --baseline`.
+The baseline mode records the original input delays without enforcing the
+new thresholds. The current page must respond on the next update, drop
+cancelled taps and stop attacking on release. One deliberate dodge press
+can be made up to two ticks before it is ready. A held attack can connect
+on the last roll step or when the enemy comes within 38 pixels.
+
+The separate real-time check records actual Web Audio starts against the
+blade pose and enemy recoil on each ordinary first-wave contact. A hit can
+only begin once per strike, even if more than one enemy takes damage.
