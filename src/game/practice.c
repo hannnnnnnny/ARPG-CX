@@ -135,7 +135,15 @@ static void choose_rune(Game *g, Input *in, bool ok)
         game_sfx(g, SND_UI_OK);
         input_block_held(in);
     } else if (in_left(in) || in_right(in)) {
+#ifdef PRACTICE_TOUCH
         g->rune_pick_arena ^= 1;
+#else
+        /* A held stick repeats. Point at a card instead of toggling it. */
+        int pick = in_right(in) ? 1 : 0;
+        if (pick == g->rune_pick_arena)
+            return;
+        g->rune_pick_arena = pick;
+#endif
         game_sfx(g, SND_UI_MOVE);
     }
 }
