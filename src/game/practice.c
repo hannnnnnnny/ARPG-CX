@@ -103,10 +103,16 @@ static void second_wave(Game *g, int rune)
     memset(w->fx, 0, sizeof w->fx);
     memset(w->fl, 0, sizeof w->fl);
     for (i = 1; i <= 2; i++) {
+#ifdef PRACTICE_TOUCH
         spawn_monster(w, MT_SKELETON, 12, 3 + 2 * i, false, false);
+#else
+        /* The slower golem starts one tile closer. Both arrive together,
+         * then the skeleton strikes first and the larger ring gives time to walk. */
+        spawn_monster(w, i == 1 ? MT_SKELETON : MT_GOLEM, i == 1 ? 12 : 11, 3 + 2 * i, false, false);
+#endif
         w->mon[i].aggro = 1;
         w->mon[i].hp = w->mon[i].max_hp = 62;
-        w->mon[i].dmg = 15;
+        w->mon[i].dmg = w->mon[i].type == MT_GOLEM ? 25 : 15;
     }
     world_snapshot_positions(w);
     g->arena = ARENA_READY;
