@@ -176,11 +176,16 @@ void practice_control(World *w, Profile *p)
         return;
     if (target >= 0) {
         double hits = w->hs.hits;
+        int dy = FX_TO_INT(w->h.y - w->mon[target].y);
         hero_primary_attack(w, p, target);
-        if (w->hs.hits > hits)
+        w->swing_face = 0;
+        if (w->hs.hits > hits) {
+            w->swing_face = w->h.face;
+            w->swing_lift = (int8_t)CLAMP(dy * 2 / 3, -13, 10);
             runes_practice_hit(w, p);
+        }
     } else if (cmd->cast == 0) {
-        /* A swing through air moves the hero sprite only. */
+        w->swing_face = 0;  /* short empty swing, no impact */
         w->h.attack_t = 5;
         w->h.atk_cd = 5;
     }

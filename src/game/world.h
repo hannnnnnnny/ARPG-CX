@@ -280,6 +280,7 @@ typedef struct {
     bool boss_floor;
 #ifdef GFX_HD
     bool practice;        /* desktop arena, no loot or progression */
+    int8_t swing_face, swing_lift;  /* visual aim at contact, zero face on a miss */
 #endif
     int quota, kills;
     int stairs_x, stairs_y;    /* cell */

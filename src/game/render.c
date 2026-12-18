@@ -263,8 +263,13 @@ static void draw_hero(const World *w, const Profile *p)
     if (oh->used)
         fx_draw_offhand(oh->base, oh->rarity + 1, x, y, h->face, w->tick);
     gfx_blit(spr_hero_look(&look, frame), x - 8, y - 13, flags);
-    if (wp->used)
-        fx_draw_weapon(wp->base, wp->rarity + 1, x, y, h->face, h->attack_t, w->accent, w->tick);
+    if (wp->used) {
+#ifdef GFX_HD
+        /* The arena draws the active blade above the target, regardless of Y sorting. */
+        if (!w->practice || !h->attack_t)
+#endif
+            fx_draw_weapon(wp->base, wp->rarity + 1, x, y, h->face, h->attack_t, w->accent, w->tick);
+    }
     render_sig_aura(w, x, y);
     render_myth_aura(w, x, y);
 }
@@ -439,6 +444,11 @@ void render_world(const World *w, const Profile *p)
     draw_grounds(w);
     render_event_object(w, cam_x, cam_y);
     draw_entities(w, p);
+#ifdef GFX_HD
+    if (w->practice && w->h.attack_t && !w->h.dead_t && !w->h.dodge_t)
+        fx_practice_swing(w, ipx(w->h.px, w->h.x) - cam_x, ipx(w->h.py, w->h.y) - cam_y,
+                          p->equip[SLOT_WEAPON].rarity + 1, g_alpha, p->low_power);
+#endif
     draw_overlays(w);
     render_ambient(w, cam_x, cam_y);
     render_myth_tint(w, VIEW_H);

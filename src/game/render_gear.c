@@ -139,15 +139,58 @@ static void swing_tip(int hx, int hy, int f, int attack_t, int len, int *tx, int
     *ty = hy - isin(ang) * len / 127;
 }
 
-static void blade(int x, int y, int f, int attack_t, int mat, int len, int tick)
+static void draw_blade(int hx, int hy, int tx, int ty, int mat, int tick)
 {
-    int hx = x + f * 4, hy = y + 1, tx, ty;
-    swing_tip(hx, hy, f, attack_t, len, &tx, &ty);
     gfx_line(hx, hy, tx, ty, metal(mat));
     gfx_line(hx, hy + 1, tx, ty + 1, RGB565(110, 115, 130));
     gfx_fill_rect(hx - 1, hy - 1, 3, 3, RGB565(250, 210, 80));
     glint(tx, ty, mat, tick);
 }
+
+static void blade(int x, int y, int f, int attack_t, int mat, int len, int tick)
+{
+    int hx = x + f * 4, hy = y + 1, tx, ty;
+    swing_tip(hx, hy, f, attack_t, len, &tx, &ty);
+    draw_blade(hx, hy, tx, ty, mat, tick);
+}
+
+#ifdef GFX_HD
+/* Pose keys in 1/64 turns. Contact is immediate, followed by a short
+ * downswing and an eased return to the idle angle. The clock belongs to
+ * the existing attack, so rendering cannot delay a roll or the next hit. */
+void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool reduced)
+{
+    static const int hit[] = { 9, 3, -2, -5, -5, -2, 4, 8, 10 };
+    static const int miss[] = { 10, 3, -4, -3, 5, 10 };
+    bool landed = w->swing_face != 0;
+    const int *keys = landed ? hit : miss;
+    int duration = landed ? ARRAY_LEN(hit) - 1 : ARRAY_LEN(miss) - 1;
+    int phase = CLAMP(duration - w->h.attack_t, 0, duration - 1);
+    int face = landed ? w->swing_face : w->h.face;
+    int angle = keys[phase] + (keys[phase + 1] - keys[phase]) * alpha / 256;
+    int reach = landed ? MAX(0, 5 - phase) : 0;
+    int hx = x + face * (4 + reach / 2), hy = y + 1 - reach / 2;
+    int tx, ty, i;
+    angle += w->swing_lift * reach / 5;
+    tx = hx + face * isin(angle + 16) * 10 / 127;
+    ty = hy - isin(angle) * 10 / 127;
+    /* The taper stays inside the forward sweep. No orbit behind the hero. */
+    if (landed && !reduced && phase < 4) {
+        int span = MIN(10 - 2 * phase, 16 - angle);
+        int px = tx, py = ty;
+        for (i = 1; i <= span; i++) {
+            int r = 11 - i / 4;
+            int nx = hx + face * isin(angle + i + 16) * r / 127;
+            int ny = hy - isin(angle + i) * r / 127;
+            int fade = i + phase * 3;
+            gfx_line(px, py, nx, ny, RGB565(255 - 11 * fade, 226 - 12 * fade, 148 - 9 * fade));
+            px = nx;
+            py = ny;
+        }
+    }
+    draw_blade(hx, hy, tx, ty, mat, w->tick);
+}
+#endif
 
 static void hafted(int x, int y, int f, int attack_t, int mat, int kind, int tick)
 {

@@ -341,8 +341,12 @@ static bool cast_area(World *w, Profile *p, int idx, const SkillRT *s, bool nova
         return false;
     if (n < 1)
         return false;
-    tag(effect(w, nova || (s->flags & RF_NOVA) ? FX_NOVA : FX_SLASH, x, y, w->h.face, 0, s->radius, nova ? 14 : 10,
-               s->color), s);
+#ifdef GFX_HD
+    /* The arena basic draws its trail on the moving blade. */
+    if (!w->practice || s->cat != CAT_BASIC)
+#endif
+        tag(effect(w, nova || (s->flags & RF_NOVA) ? FX_NOVA : FX_SLASH, x, y, w->h.face, 0, s->radius, nova ? 14 : 10,
+                   s->color), s);
     area_hit(w, p, x, y, s->radius, idx, 1.0);
     return true;
 }
