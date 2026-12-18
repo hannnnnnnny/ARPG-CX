@@ -182,7 +182,7 @@ void practice_control(World *w, Profile *p)
         if (w->hs.hits > hits) {
             w->swing_face = w->h.face;
             w->swing_lift = (int8_t)CLAMP(dy * 2 / 3, -13, 10);
-            runes_practice_hit(w, p);
+            runes_practice_hit(w, p, target);
         }
     } else if (cmd->cast == 0) {
         w->swing_face = 0;  /* short empty swing, no impact */

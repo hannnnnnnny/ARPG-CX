@@ -163,13 +163,48 @@ static void fire_effect(World *w, Profile *p, int x, int y)
 }
 
 #ifdef GFX_HD
+#ifndef PRACTICE_TOUCH
+/* A killing blow can still conduct from the impact point. Never pick a
+ * distant enemy near the hero as an unrelated second lightning strike. */
+static void practice_chain(World *w, Profile *p, int target)
+{
+    Monster *origin = &w->mon[target];
+    Hit h = rune_hit(w, 1.5, EL_LIGHT, ST_NONE, 0);
+    int x = FX_TO_INT(origin->x), y = FX_TO_INT(origin->y) - 5;
+    int next = -1, i;
+    int64_t best = (int64_t)FX(PRACTICE_CHAIN_RADIUS) * FX(PRACTICE_CHAIN_RADIUS) + 1;
+    effect(w, FX_SKYBOLT, x, y, 0, 0, 10, 10, rune_color(RN_THUNDER));
+    if (origin->alive)
+        deal_damage(w, p, target, &h);
+    for (i = 0; i < w->nmon; i++) {
+        Monster *m = &w->mon[i];
+        int64_t dx = m->x - origin->x, dy = m->y - origin->y;
+        int64_t d = dx * dx + dy * dy;
+        if (m->alive && i != target && d < best && line_of_sight(w, origin->x, origin->y, m->x, m->y)) {
+            best = d;
+            next = i;
+        }
+    }
+    if (next >= 0) {
+        Monster *m = &w->mon[next];
+        effect(w, FX_BOLT, x, y, FX_TO_INT(m->x), FX_TO_INT(m->y) - 5, 0, 9, rune_color(RN_THUNDER));
+        deal_damage(w, p, next, &h);
+    }
+}
+#endif
+
 /* Practice borrows the effect only. Its trigger requires direct contact,
  * so no timed damage, retaliation or permanent rune unlock is involved. */
-void runes_practice_hit(World *w, Profile *p)
+void runes_practice_hit(World *w, Profile *p, int target)
 {
     if (w->rune_cd || !rune_is_effect(p->rune_eff))
         return;
-    fire_effect(w, p, FX_TO_INT(w->h.x), FX_TO_INT(w->h.y));
+#ifndef PRACTICE_TOUCH
+    if (p->rune_eff == RN_THUNDER)
+        practice_chain(w, p, target);
+    else
+#endif
+        fire_effect(w, p, FX_TO_INT(w->h.x), FX_TO_INT(w->h.y));
     w->rune_cd = RUNE_SWIFT_TICKS;
     world_sound(w, p->rune_eff == RN_FROST ? SND_CAST_COLD : SND_CAST_LIGHTNING);
 }

@@ -88,7 +88,7 @@ void touch_control(World *w, Profile *p, int period)
         h->attack_t = 8;
         h->atk_cd = period;
         hero_gain_res(w, -w->st.b.skill[skill].cost);
-        runes_practice_hit(w, p);
+        runes_practice_hit(w, p, target);
     } else {
         h->attack_t = h->atk_cd = 5;
         world_sound(w, SND_CAST_PHYS);
