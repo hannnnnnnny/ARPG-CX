@@ -1,5 +1,6 @@
 /* Integration checks at the desktop's logical input and platform boundaries. */
 #include "../../src/core/platform.h"
+#include "../../platform/desktop/pad.h"
 #include "../../src/game/game.h"
 #include "../../src/game/items.h"
 #include "../../src/game/render.h"
@@ -449,6 +450,79 @@ static void mouse_run(void)
     puts("PASS  pointer Play, chase, attack, rune selection, win and replay");
 }
 
+/* Raw XInput masks use the same decoder as the Windows poller. */
+static void pad(uint16_t mask, int n)
+{
+    uint32_t raw = pad_bits(mask, 0, 0, 0, 0);
+    hold(raw ? raw | INPUT_FROM_PAD : 0, n);
+}
+
+static void pad_run(void)
+{
+    assert(!pad_bits(0, 16000, -16000, 100, 100));
+    assert(pad_bits(0, 16001, -16001, 101, 101) ==
+           (BTN_RIGHT | BTN_DOWN | (BTN_SKILL1 << 4) | (BTN_SKILL1 << 5)));
+    assert(pad_bits(0x0040, 0, 0, 0, 0) == BTN_POTION);
+    init();
+    pad(PAD_DOWN, 1);
+    pad(0, 1);
+    pad(PAD_UP, 1);
+    assert(game.pad_active);
+    game_render(&game);
+    pad(PAD_A, 30);
+    ready();
+    pad(0, 1);
+    hold(pad_bits(0, 20000, 0, 0, 0) | INPUT_FROM_PAD, 5);
+    assert(w->h.x > cell_center(7));
+    pad(PAD_B, 1);
+    assert(w->h.dodge_cd && game.arena == ARENA_FIGHT);
+    pad(PAD_START, 28);
+    assert(game.arena == ARENA_PAUSED && !game.title_action);
+    pad(PAD_DOWN, 25);
+    assert(game.title_action);
+    pad(PAD_UP, 20);
+    assert(!game.title_action);
+    pad(PAD_A, 25);
+    assert(game.arena == ARENA_FIGHT);
+    pad(PAD_X, 220);
+    assert(game.arena == ARENA_CHOICE && game.rune_pick_arena == 0);
+    pad(PAD_RIGHT | PAD_X, 36);
+    assert(game.arena == ARENA_CHOICE && game.rune_pick_arena == 1);
+    game_render(&game);
+    pad(PAD_RIGHT | PAD_X | PAD_A, 40);
+    assert(game.arena == ARENA_READY && game.sparring.rune_eff == RN_THUNDER);
+    assert(w->h.x == cell_center(7) && w->h.hp == w->st.max_hp);
+    pad(0, 1);
+    pad(PAD_X, 400);
+    assert(game.arena == ARENA_WON && !game.title_action);
+    game_render(&game);
+    pad(PAD_A | PAD_X, 30);
+    ready();
+    pad(0, 1);
+    pad(PAD_X, 1);
+    pad(0, 850);
+    assert(game.arena == ARENA_LOST && game.pad_active);
+    pad(PAD_A, 35);
+    ready();
+    pad(0, 1);
+    pad(PAD_A, 1);
+    pad(PAD_DOWN, 24);
+    pad(PAD_A, 26);
+    assert(game.state == GS_TITLE && !game.quit);
+    pad(0, 1);
+    pad(PAD_A, 1);
+    pad(0, 1);
+    pad(PAD_START, 1);
+    pad(PAD_B, 25);
+    assert(game.state == GS_TITLE && !game.quit);
+    step(BTN_OK);
+    ready();
+    assert(!game.pad_active);
+    step(BTN_RIGHT);
+    assert(w->h.x > cell_center(7));
+    puts("PASS  XInput samples: title, stick, roll, pause, held rune choice, win/loss rematch, menu, keyboard return");
+}
+
 static void save_and_runner(void)
 {
     static Profile saved, loaded, original;
@@ -496,6 +570,7 @@ int main(void)
     potion_refill();
     mouse_release();
     mouse_run();
+    pad_run();
     save_and_runner();
     return 0;
 }
