@@ -314,6 +314,8 @@ English、简体中文、繁體中文、日本語、한국어。可在标题画�
 - 按 Esc 或手柄 A 暂停。按 Enter 或手柄 A 继续，战斗结束后同一按键可立即再战。
   在暂停或结算画面按 Esc 或手柄 B 返回主菜单。
 
+[构建和测试手机触屏练习房](platform/mobile/README.md)
+
 ![手动短战的骷髅攻击预警和默认按键](docs/media/practice-zh.png)
 
 ### 操作地牢英雄（Windows）

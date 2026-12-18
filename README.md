@@ -389,6 +389,8 @@ offline time stay separate.
 - Esc or pad A pauses. Enter or A resumes, or restarts after victory or defeat.
   Esc or B on the pause or result screen returns to the title.
 
+[Build and test the standalone touch practice room](platform/mobile/README.md)
+
 ![Manual fight with the skeleton warning and default controls](docs/media/practice-en.png)
 
 ### Playing the campaign (Windows)
