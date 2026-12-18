@@ -175,7 +175,7 @@ typedef struct {
  * keyboard and mouse; all zero on the calculator and in simulations). */
 typedef struct {
     bool active;          /* any steering input this tick */
-    int8_t mx, my;        /* WASD direction, -1..1 */
+    int8_t mx, my;        /* WASD -1..1, touch build -100..100 */
     bool click;           /* left button went down this tick */
     bool hold;            /* left button held */
     fx tx, ty;            /* cursor in world pixels */
@@ -279,6 +279,9 @@ typedef struct {
     uint16_t accent;           /* build colour: staff orb, buff glow */
     bool boss_floor;
 #ifdef GFX_HD
+#ifdef PRACTICE_TOUCH
+    int8_t stick_x, stick_y, sweep; /* percent movement and captured blade angle */
+#endif
     bool practice;        /* desktop arena, no loot or progression */
     int8_t swing_face, swing_lift;  /* visual aim at contact, zero face on a miss */
 #endif

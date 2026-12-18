@@ -197,6 +197,10 @@ void game_hero_command(Game *g, const Input *in)
     if (g->state == GS_PRACTICE) {
         /* Fixed camera. Clamp floor clicks to the walkable room, never
          * route clicks on its hints to the campaign skill/potion bar. */
+#ifdef PRACTICE_TOUCH
+        c->mx = c->mx ? c->mx * 100 : g->s.w.stick_x;
+        c->my = c->my ? c->my * 100 : g->s.w.stick_y;
+#endif
         c->cast = in_held(in, BTN_SKILL1) ? 0 : -1;
         if (in->mouse && in->my >= 24 && in->my < 172) {
             c->click = in_click(in);

@@ -101,8 +101,13 @@ static void nova(World *w, Profile *p, int x, int y, int r, const Hit *h, uint16
     int i;
     effect(w, FX_NOVA, x, y, 0, 0, r, 12, c);
     for (i = 0; i < w->nmon; i++)
-        if (w->mon[i].alive && dist_px(FX_FROM_INT(x), FX_FROM_INT(y), w->mon[i].x, w->mon[i].y) <= r)
+        if (w->mon[i].alive && dist_px(FX_FROM_INT(x), FX_FROM_INT(y), w->mon[i].x, w->mon[i].y) <= r) {
+#ifdef PRACTICE_TOUCH
+            if (w->practice && !line_of_sight(w, w->h.x, w->h.y, w->mon[i].x, w->mon[i].y))
+                continue;
+#endif
             deal_damage(w, p, i, h);
+        }
 }
 
 static void thunder(World *w, Profile *p)
@@ -115,6 +120,10 @@ static void thunder(World *w, Profile *p)
         for (i = 0; i < w->nmon; i++)
             if (w->mon[i].alive && !((done >> i) & 1u)) {
                 int d = dist_px(w->h.x, w->h.y, w->mon[i].x, w->mon[i].y);
+#ifdef PRACTICE_TOUCH
+                if (w->practice && !line_of_sight(w, w->h.x, w->h.y, w->mon[i].x, w->mon[i].y))
+                    continue;
+#endif
                 if (d < bd) { bd = d; best = i; }
             }
         if (best < 0)

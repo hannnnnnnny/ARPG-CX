@@ -4,6 +4,9 @@
  * returns false when casting now would be pointless, so the idle hero only
  * fires skills where they matter.
  */
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "world_int.h"
 #include "build.h"
 #include "../core/trig.h"
@@ -336,6 +339,10 @@ static bool cast_corpse(World *w, Profile *p, int idx, const SkillRT *s)
 
 static bool cast_area(World *w, Profile *p, int idx, const SkillRT *s, bool nova)
 {
+#ifdef PRACTICE_TOUCH
+    if (w->practice && s->cat == CAT_BASIC)
+        return touch_cleave(w, p, idx);
+#endif
     int x = hx(w), y = hy(w), n = count_near(w, x, y, s->radius);
     if (nova && s->cat == CAT_DEFENSIVE && n < 2 && !(n >= 1 && w->h.hp < w->st.max_hp * 0.6))
         return false;
