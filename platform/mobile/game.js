@@ -6,7 +6,7 @@ for (let n = 0; n < lut.length; n++)
     lut[n] = 0xff000000 | ((n & 31) << 19) | ((n >> 5 & 63) << 10) | (n >> 11 << 3);
 
 let w, read, mode = 'boot', stick = null, x = 0, y = 0;
-let taps = 0, keyboard = 0, prev = 0, acc = 0;
+let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
 const held = new Map(), A = 4096, D = 4194304, H = 262144;
 const keys = {
     KeyW: 4, KeyS: 8, KeyA: 1, KeyD: 2, ArrowUp: 4, ArrowDown: 8,
@@ -21,6 +21,7 @@ function clearPad() {
 
 function clearControls() {
     keyboard = taps = 0;
+    earlyRoll = false;
     clearPad();
     held.clear();
     document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
@@ -132,7 +133,10 @@ for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
         // sub-tick tap, but never replay a cancelled or stolen pointer.
         if (!held.delete(e.pointerId)) return;
         if (![...held.values()].includes(bit)) {
-            if (cancelled && !(keyboard & bit)) taps &= ~bit;
+            if (cancelled && !(keyboard & bit)) {
+                taps &= ~bit;
+                if (bit === D) earlyRoll = false;
+            }
             b.classList.remove('on');
         }
     }
@@ -191,6 +195,14 @@ function loop(now) {
         if (mode !== 'play') continue;
         let raw = keyboard | taps;
         for (const b of held.values()) raw |= b;
+        // One fresh roll press can land up to two updates early. Never
+        // buffer a basic attack or auto-repeat a held roll.
+        const cd = read(4);
+        if ((taps & D) && cd > 1 && cd <= 3) earlyRoll = true;
+        if (earlyRoll) {
+            if (cd > 1) raw &= ~D;
+            else { raw |= D; earlyRoll = false; }
+        }
         taps = 0;
         const events = w.tick(raw, x, y);
         sound(events);

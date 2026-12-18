@@ -1,0 +1,134 @@
+// Frame-step the actual page through Chromium touch events at 60 Hz.
+// Only the display clock is controlled. No direct WASM input or state edits.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const http = require('node:http');
+const fs = require('node:fs');
+const file = process.argv[2] || path.resolve(__dirname, '../../build/mobile/index.html');
+const baseline = process.argv.includes('--baseline');
+
+async function test(browser, url, width, height) {
+    const p = await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+    await p.addInitScript(() => {
+        let time = .05, queued = [];
+        window.requestAnimationFrame = f => queued.push(f);
+        window.advance = frames => {
+            for (let i = 0; i < frames; i++) {
+                time += 1000 / 60;
+                const batch = queued;
+                queued = [];
+                for (const f of batch) f(time);
+            }
+        };
+    });
+    await p.goto(url);
+    await p.locator('#go').tap();
+    const c = await p.context().newCDPSession(p);
+    // CDP may acknowledge an input before Chromium dispatches pointercancel.
+    // Step the clock only after every pointer in the sample reached the page.
+    let fingers = 0;
+    async function dispatch(type, ...touchPoints) {
+        const name = {Start:'pointerdown', Move:'pointermove', End:'pointerup', Cancel:'pointercancel'}[type];
+        await p.evaluate(([name, count]) => {
+            window.delivered = new Promise(resolve => {
+                function track() {
+                    if (--count) return;
+                    removeEventListener(name, track, true);
+                    resolve(true);
+                }
+                addEventListener(name, track, true);
+                setTimeout(() => resolve(false), 2000);
+            });
+        }, [name, touchPoints.length || fingers]);
+        await c.send('Input.dispatchTouchEvent', {type:'touch' + type, touchPoints});
+        assert(await p.evaluate(() => window.delivered), name + ' delivered');
+        fingers = touchPoints.length;
+    }
+    const point = async (id, name, offset=0) => {
+        const r = await p.locator('#' + name).boundingBox();
+        return {id, x:r.x+r.width/2+offset, y:r.y+r.height/2};
+    };
+    const right = await point(1,'pad',48), left = await point(1,'pad',-48);
+    const attack = await point(2,'atk'), dodge = await point(3,'roll');
+    const frame = frames => p.evaluate(n => {
+        advance(n);
+        // Read the mint arrow over the actual rendered hero.
+        const data = ctx.getImageData(0,128,canvas.width,9).data;
+        let marker = -1;
+        for (let i=0; i<data.length; i+=4)
+            if (data[i]<160 && data[i+1]>185 && data[i+2]>165) {
+                marker = i/4 % canvas.width;
+                break;
+            }
+        return {tick:read(14),x:read(8),marker,attack:read(11),hits:read(10),roll:read(12),cd:read(4)};
+    }, frames);
+    const start = await frame(0);
+    await dispatch('Start', right);
+    const press = await frame(2);
+    await dispatch('Move', left);
+    const reverse = await frame(2);
+    await dispatch('End');
+    const release = await frame(2);
+    await dispatch('Start', attack);
+    await dispatch('Cancel');
+    const canceled = await frame(2);
+    console.log(width, 'down/reverse/release x', [start,press,reverse,release].map(s=>s.x),
+        'marker pixels', [start,press,reverse,release].map(s=>s.marker), 'canceled attack', canceled.attack);
+    if (!baseline) {
+        assert(press.x > start.x && reverse.x < press.x && release.x === reverse.x);
+        assert(start.marker >= 0 && press.marker > start.marker && reverse.marker < press.marker);
+        assert.equal(canceled.attack, 0);
+    }
+    await frame(12);
+    await dispatch('Start', right, attack, dodge);
+    const rolling = await frame(2);
+    const last = await frame(16);
+    const next = await frame(2);
+    await dispatch('End');
+    const stopped = await frame(30);
+    console.log(width, 'roll ticks left',rolling.roll,last.roll,'attack on final/next tick',
+        last.attack,next.attack,'hits after release',stopped.hits-next.hits);
+    assert(rolling.roll && !last.roll && next.attack && stopped.hits===next.hits);
+    if (!baseline) {
+        assert(last.attack);
+        assert.equal(stopped.attack, 0);
+        await dispatch('Start', left);
+        const moving = await frame(2);
+        await dispatch('Cancel');
+        const resting = await frame(4);
+        assert.equal(resting.x, moving.x);
+        await frame(2 * (resting.cd - 3));
+        await dispatch('Start', dodge);
+        await dispatch('End');
+        assert.equal((await frame(4)).roll, 0);
+        assert.equal((await frame(2)).roll, 8);
+        // Attack while rolling and lift before the final step.
+        await dispatch('Start', attack);
+        await frame(4);
+        await dispatch('End');
+        const released = await frame(24);
+        assert.equal(released.hits, stopped.hits);
+        assert.equal(released.attack, 0);
+        console.log(width, 'stick cancel, two-tick roll grace and no release follow-up PASS');
+    }
+    await p.close();
+}
+
+(async()=>{
+    const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+    const html = fs.readFileSync(file);
+    const server = http.createServer((req,res) => {
+        res.setHeader('content-type','text/html; charset=utf-8');
+        res.end(html);
+    });
+    try {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        const url = 'http://127.0.0.1:' + server.address().port;
+        await test(browser,url,390,844);
+        await test(browser,url,844,390);
+    } finally {
+        server.close();
+        await browser.close();
+    }
+})().catch(e=>{console.error(e.message.slice(0,400));process.exitCode=1;});
