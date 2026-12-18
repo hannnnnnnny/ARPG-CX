@@ -41,10 +41,25 @@ API(start)(void)
 API(tick)(int buttons, int x, int y)
 {
     sounds = 0;
-    g.s.w.stick_x = CLAMP(x, -100, 100);
-    g.s.w.stick_y = CLAMP(y, -100, 100);
+    World *w = &g.s.w;
+    int old_x = w->cmd.mx, old_y = w->cmd.my;
+    int roll = w->h.dodge_t, tick = w->tick;
+    w->stick_x = CLAMP(x, -100, 100);
+    w->stick_y = CLAMP(y, -100, 100);
     input_feed(&in, buttons);
     practice_tick(&g, &in);
+    /* At alpha=0 the desktop interpolator normally presents the previous
+     * position. On input edges lead with 2/3 of the actual collision-tested
+     * step. Keep smooth interpolation during sustained travel. */
+    if (tick != w->tick) {
+        int dx = w->cmd.mx - old_x, dy = w->cmd.my - old_y;
+        bool steer = (w->cmd.mx || w->cmd.my) &&
+                     (dx * dx + dy * dy > 900 || (!old_x && !old_y));
+        if ((!roll && (w->h.dodge_t || steer)) || (roll && !w->h.dodge_t)) {
+            w->h.px += (w->h.x - w->h.px) * 2 / 3;
+            w->h.py += (w->h.y - w->h.py) * 2 / 3;
+        }
+    }
     return sounds;
 }
 

@@ -127,10 +127,17 @@ for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
         taps |= bit;
         b.classList.add('on');
     };
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => {
-        held.delete(e.pointerId);
-        b.classList.remove('on');
-    };
+    function finish(e, cancelled) {
+        // Normal up is followed by lostpointercapture. Keep a deliberate
+        // sub-tick tap, but never replay a cancelled or stolen pointer.
+        if (!held.delete(e.pointerId)) return;
+        if (![...held.values()].includes(bit)) {
+            if (cancelled && !(keyboard & bit)) taps &= ~bit;
+            b.classList.remove('on');
+        }
+    }
+    b.onpointerup = e => finish(e, false);
+    b.onpointercancel = b.onlostpointercapture = e => finish(e, true);
 }
 
 const pad = $('pad');
@@ -171,6 +178,7 @@ onkeydown = e => {
 };
 onkeyup = e => keyboard &= ~(keys[e.code] || 0);
 onblur = pause;
+window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 oncontextmenu = e => e.preventDefault();
 
