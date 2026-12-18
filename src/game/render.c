@@ -295,14 +295,16 @@ static void draw_hero(const World *w, const Profile *p)
         return;
     }
     shadow(x, y + 7, 5);
-#ifdef PRACTICE_TOUCH
+#ifdef GFX_HD
     if (w->practice) {
         uint16_t mint = RGB565(100, 230, 201);
         fx_ellipse(x, y + 4, 8, RGB565(42, 129, 114));
         fx_arc(x, y + 4, 8, 6, 20, mint);
+#ifdef PRACTICE_TOUCH
         gfx_line(x - 3, y - 18, x, y - 15, mint);
         gfx_line(x, y - 15, x + 3, y - 18, mint);
         gfx_hline(x - 2, y - 18, 5, mint);
+#endif
     }
 #endif
     if (h->barrier > 0)                    /* barrier: a pale shell around the hero */

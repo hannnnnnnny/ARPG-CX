@@ -314,11 +314,15 @@ static const char *warning(const World *w)
     bool frozen = false, danger = false;
     for (int i = 0; i < w->nmon; i++) {
         const Monster *m = &w->mon[i];
-        if (!m->alive || !m->windup)
+        if (!m->alive)
             continue;
-        if (m->freeze)
+        if (m->freeze) {
             frozen = true;
-        else if (m->type == MT_GOLEM)
+            continue;
+        }
+        if (!m->windup)
+            continue;
+        if (m->type == MT_GOLEM)
             return practice_text("HEAVY SLAM    LEAVE THE LARGE RING", "重击    离开大红环", "重擊    離開大紅環");
         else
             danger = true;
@@ -326,7 +330,7 @@ static const char *warning(const World *w)
     if (danger)
         return practice_text("STEP OUT OF THE RED RING", "离开红环", "離開紅環");
     if (frozen)
-        return practice_text("FROZEN    WINDUP PAUSED", "冻结    攻击暂停", "凍結    攻擊暫停");
+        return practice_text("FROZEN    ATTACKS PAUSED", "冻结    攻击暂停", "凍結    攻擊暫停");
     return NULL;
 }
 
@@ -341,8 +345,10 @@ static void controls(const Game *g)
     font_draw_centered(179, wave, GOLD, 0, 1);
     if (alert)
         font_draw_centered(194, alert, LIGHT, 0, 1);
-    else if (g->pad_active)
+    else if (g->pad_active && g->arena == ARENA_READY)
         font_draw_centered(194, practice_text("MOVE OR ATTACK TO ENGAGE", "移动或攻击开始战斗", "移動或攻擊開始戰鬥"), LIGHT, 0, 1);
+    else if (g->pad_active)
+        font_draw_centered(194, practice_text("STEP AWAY BEFORE THE RING FILLS", "红环充满前离开", "紅環充滿前離開"), LIGHT, 0, 1);
     else
         font_draw_centered(194, practice_text("HOLD LEFT CLICK ON A FOE TO CHASE AND STRIKE",
                            "按住左键攻击敌人", "按住左鍵攻擊敵人"), LIGHT, 0, 1);
@@ -391,7 +397,6 @@ void practice_render(const Game *g)
         render_set_alpha(256);
     render_world(&g->s.w, &g->sparring);
     status_bar(g);
-
     if (g->arena == ARENA_CHOICE)
         render_choice(g);
     else if (g->arena == ARENA_PAUSED || g->arena == ARENA_WON || g->arena == ARENA_LOST)
