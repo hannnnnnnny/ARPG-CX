@@ -31,10 +31,18 @@ enum {
     BTN_DODGE   = 1u << 22  /* shift / pad B in battle: dodge roll */
 };
 
+#ifdef GFX_HD
+/* Sample metadata. Stripped before repeat and held-button processing. */
+#define INPUT_FROM_PAD (1u << 23)
+#endif
+
 typedef struct {
     uint32_t held, pressed, released, blocked, raw_prev;
     uint32_t repeat_mask; /* buttons that auto-repeat while held */
     int      repeat_timer;
+#ifdef GFX_HD
+    bool     pad;         /* origin of the last active sample, not connection status */
+#endif
     bool     mouse;       /* a pointer is available (desktop) */
     int      mx, my;      /* pointer in logical 320x240 pixels */
 } Input;

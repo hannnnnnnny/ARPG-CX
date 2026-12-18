@@ -195,7 +195,8 @@ uint32_t plat_read_buttons(void)
     pump_messages();
     if (GetForegroundWindow() != g_wnd)
         return g_last_buttons = 0;
-    return g_last_buttons = input_keys() | input_pad() | mouse_bits();   /* settings.ini bindings, gamepad */
+    uint32_t keys = input_keys() | mouse_bits(), pad = input_pad();
+    return g_last_buttons = keys | pad | (pad && !keys ? INPUT_FROM_PAD : 0);
 }
 
 bool plat_read_mouse(int *x, int *y)

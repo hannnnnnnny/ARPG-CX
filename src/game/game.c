@@ -287,6 +287,7 @@ void game_tick(Game *g, Input *in, uint32_t now)
     g->mx = in->mx;
     g->my = in->my;
 #ifdef GFX_HD
+    g->pad_active = in->pad;
     if (g->state != GS_PRACTICE)
 #endif
     {
