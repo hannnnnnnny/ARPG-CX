@@ -269,9 +269,10 @@ static void render_result(const Game *g)
     const char *title_label = practice_text("TITLE", "返回主菜单", "返回主選單");
     action_button(PRIMARY_Y, again, !g->title_action);
     action_button(TITLE_Y, title_label, g->title_action);
-    font_draw_centered(88, g->pad_active ? practice_text("A SELECT    B TITLE", "A 确定    B 主菜单", "A 確定    B 主選單")
-                                        : practice_text("ENTER SELECT    ESC TITLE", "ENTER 确定    ESC 主菜单", "ENTER 確定    ESC 主選單"),
-                       LIGHT, 0, 1);
+    char summary[56];
+    snprintf(summary, sizeof summary, practice_text("%d / 3 KILLS    %d SEC", "击杀 %d / 3    %d 秒", "擊殺 %d / 3    %d 秒"),
+             g->s.w.kills, g->s.w.tick / TICK_HZ);
+    font_draw_centered(88, summary, LIGHT, 0, 1);
 }
 
 static void gauge(int x, int width, double value, uint16_t color)
@@ -303,21 +304,81 @@ static void status_bar(const Game *g)
     }
 }
 
-static void hints(const Game *g)
+/* Keep incoming attacks above the control strip even near the room edge. */
+static const char *warning(const World *w)
 {
-    char buf[80];
+    bool frozen = false, danger = false;
+    for (int i = 0; i < w->nmon; i++) {
+        const Monster *m = &w->mon[i];
+        if (!m->alive || !m->windup)
+            continue;
+        if (m->freeze)
+            frozen = true;
+        else if (m->type == MT_GOLEM)
+            return practice_text("HEAVY SLAM    LEAVE THE LARGE RING", "重击    离开大红环", "重擊    離開大紅環");
+        else
+            danger = true;
+    }
+    if (danger)
+        return practice_text("STEP OUT OF THE RED RING", "离开红环", "離開紅環");
+    if (frozen)
+        return practice_text("FROZEN    WINDUP PAUSED", "冻结    攻击暂停", "凍結    攻擊暫停");
+    return NULL;
+}
+
+static void controls(const Game *g)
+{
+    char buf[100];
+    const World *w = &g->s.w;
+    const char *alert = warning(w);
+    const char *wave = w->nmon == 1
+        ? practice_text("WAVE 1/2    SKELETON", "第一波    骷髅", "第一波    骷髏")
+        : practice_text("WAVE 2/2    SKELETON + GOLEM", "第二波    骷髅 + 石像", "第二波    骷髏 + 石像");
+    font_draw_centered(179, wave, GOLD, 0, 1);
+    if (alert)
+        font_draw_centered(194, alert, LIGHT, 0, 1);
+    else if (g->pad_active)
+        font_draw_centered(194, practice_text("MOVE OR ATTACK TO ENGAGE", "移动或攻击开始战斗", "移動或攻擊開始戰鬥"), LIGHT, 0, 1);
+    else
+        font_draw_centered(194, practice_text("HOLD LEFT CLICK ON A FOE TO CHASE AND STRIKE",
+                           "按住左键攻击敌人", "按住左鍵攻擊敵人"), LIGHT, 0, 1);
+    if (g->pad_active) {
+        font_draw_centered(209, practice_text("STICK MOVE    HOLD X ATTACK    B DODGE",
+                           "方向键移动    按住 X 攻击    B 闪避", "方向鍵移動    按住 X 攻擊    B 閃避"), LIGHT, 0, 1);
+        snprintf(buf, sizeof buf, practice_text("PRESS LS POTION (%d)    A PAUSE",
+                 "按下 LS 药水 (%d)    A 暂停", "按下 LS 藥水 (%d)    A 暫停"), w->h.potions);
+    } else {
+        font_draw_centered(209, practice_text("WASD MOVE    HOLD 1 ATTACK    SHIFT DODGE",
+                           "WASD 移动    按住 1 攻击    SHIFT 闪避", "WASD 移動    按住 1 攻擊    SHIFT 閃避"), LIGHT, 0, 1);
+        snprintf(buf, sizeof buf, practice_text("Q POTION (%d)    ESC PAUSE",
+                 "Q 药水 (%d)    ESC 暂停", "Q 藥水 (%d)    ESC 暫停"), w->h.potions);
+    }
+    font_draw_centered(224, buf, TEAL, 0, 1);
+}
+
+static void footer(const Game *g)
+{
     gfx_fill_rect(0, 172, SCREEN_W, 68, INK);
     gfx_hline(0, 172, SCREEN_W, RGB565(118, 75, 47));
-    font_draw_centered(179, practice_text("HOLD LEFT CLICK ON A FOE TO CHASE AND STRIKE",
-                       "按住左键攻击敌人", "按住左鍵攻擊敵人"), GOLD, 0, 1);
-    font_draw_centered(194, practice_text("WASD MOVE    HOLD 1 ATTACK    SHIFT DODGE",
-                       "WASD 移动    按住 1 攻击    SHIFT 闪避", "WASD 移動    按住 1 攻擊    SHIFT 閃避"), LIGHT, 0, 1);
-    snprintf(buf, sizeof buf, practice_text("Q POTION (%d)    ESC PAUSE    AVOID RED RINGS",
-             "Q 药水 (%d)    ESC 暂停    离开红环", "Q 藥水 (%d)    ESC 暫停    離開紅環"), g->s.w.h.potions);
-    font_draw_centered(209, buf, LIGHT, 0, 1);
-    font_draw_centered(224, practice_text("PAD   STICK MOVE   X ATTACK   B DODGE   A PAUSE",
-                       "手柄   方向键移动   X 攻击   B 闪避   A 暂停",
-                       "手把   方向鍵移動   X 攻擊   B 閃避   A 暫停"), TEAL, 0, 1);
+    if (g->arena == ARENA_CHOICE) {
+        const char *receipt = g->potion_refilled
+            ? practice_text("POTION REFILLED    1/1", "药水恢复    1/1", "藥水恢復    1/1")
+            : practice_text("POTION READY    1/1", "药水    1/1", "藥水    1/1");
+        font_draw_centered(184, receipt, TEAL, 0, 1);
+        font_draw_centered(201, practice_text("NEXT    SKELETON + GOLEM    FULL HP",
+                           "第二波    骷髅 + 石像    生命恢复", "第二波    骷髏 + 石像    生命恢復"), GOLD, 0, 1);
+        font_draw_centered(218, practice_text("WALK OUT OF THE LARGE RING BEFORE THE SLAM",
+                           "石像重击前离开大红环", "石像重擊前離開大紅環"), LIGHT, 0, 1);
+    } else if (g->arena == ARENA_WON || g->arena == ARENA_LOST || g->arena == ARENA_PAUSED) {
+        const char *nav = g->pad_active
+            ? practice_text("UP / DOWN    A SELECT    B TITLE", "上下选择    A 确定    B 返回主菜单", "上下選擇    A 確定    B 返回主選單")
+            : practice_text("UP / DOWN    ENTER OR CLICK    ESC TITLE", "上下选择    ENTER 或点击    ESC 返回主菜单",
+                            "上下選擇    ENTER 或點擊    ESC 返回主選單");
+        font_draw_centered(191, nav, GOLD, 0, 1);
+        font_draw_centered(212, practice_text("TRIAL ONLY    NO SAVE", "试炼不存档", "試煉不存檔"), LIGHT, 0, 1);
+    } else {
+        controls(g);
+    }
 }
 
 void practice_render(const Game *g)
@@ -326,10 +387,11 @@ void practice_render(const Game *g)
         render_set_alpha(256);
     render_world(&g->s.w, &g->sparring);
     status_bar(g);
-    hints(g);
+
     if (g->arena == ARENA_CHOICE)
         render_choice(g);
     else if (g->arena == ARENA_PAUSED || g->arena == ARENA_WON || g->arena == ARENA_LOST)
         render_result(g);
+    footer(g);
 }
 #endif
