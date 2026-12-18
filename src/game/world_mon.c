@@ -67,17 +67,24 @@ static void monster_act(World *w, Profile *p, Monster *m)
     /* Commit to the marked circle. Walking out is enough to avoid the blow. */
     if (w->practice && (m->type == MT_SKELETON || m->type == MT_GOLEM)) {
         int radius = practice_reach(m);
+        bool inside = dist <= radius;
+        if (m->type == MT_GOLEM) {
+            /* The normal octagonal distance can hit outside a diagonal
+             * edge of the circular warning. Measure the actual radius. */
+            int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
+            inside = dx * dx + dy * dy <= (int64_t)FX_FROM_INT(radius) * FX_FROM_INT(radius);
+        }
         if (m->windup > 0) {
             if (--m->windup == 0) {
                 m->atk_cd = (int16_t)d->atk_ticks;
-                if (dist <= radius)
+                if (inside)
                     hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
                 if (m->type == MT_GOLEM && !p->low_power)
                     effect(w, FX_BOOM, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, radius, 7, RGB565(255, 152, 60));
             }
             return;
         }
-        if (dist <= radius && m->atk_cd <= 0) {
+        if (inside && m->atk_cd <= 0) {
             m->windup = practice_windup(m);
             return;
         }

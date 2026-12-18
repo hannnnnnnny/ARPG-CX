@@ -273,7 +273,13 @@ static void heavy(void)
     double hp = w->h.hp;
     step(0);
     assert(!m->windup && w->h.hp < hp && heard(SND_HURT));
-    puts("PASS  staying in the ring takes damage on the last tick");
+    second(RN_NONE);
+    m->x = w->h.x + FX(20);
+    m->y = w->h.y + FX(20);
+    m->windup = 1;
+    step(BTN_SKILL1); /* 28.28 pixels, outside the 28-pixel ring. */
+    assert(!m->windup && w->h.hp == w->st.max_hp && !heard(SND_HURT));
+    puts("PASS  slam lands on the final tick and misses outside the diagonal edge");
 }
 
 static void clear(int rune)
