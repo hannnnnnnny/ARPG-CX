@@ -117,6 +117,7 @@ typedef struct {
     Profile sparring;
     enum { ARENA_READY, ARENA_FIGHT, ARENA_CHOICE, ARENA_PAUSED, ARENA_WON, ARENA_LOST } arena, before_pause;
     int rune_pick_arena;
+    bool potion_refilled;     /* first-clear receipt, never saved */
 #endif
     uint32_t now;               /* wall clock of the current tick (unix seconds) */
     char toast[112];

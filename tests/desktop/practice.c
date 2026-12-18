@@ -350,6 +350,42 @@ static void rune_effects(void)
     puts("PASS  Frost holds a live warning, Thunder chains at 44 but not 45 or through a wall");
 }
 
+static void potion_refill(void)
+{
+    int i;
+    first_clear();
+    assert(w->h.potions == 1 && !game.potion_refilled);
+    init();
+    step(BTN_OK);
+    step(0);
+    for (i = 0; i < 170 && w->h.hp == w->st.max_hp; i++)
+        step(BTN_SKILL1);
+    assert(w->h.hp < w->st.max_hp);
+    step(BTN_POTION);
+    assert(w->h.potion_cd && !w->h.potions && heard(SND_POTION));
+    hold(BTN_SKILL1, 90);
+    assert(game.arena == ARENA_CHOICE && w->h.potions == 1 && !w->h.potion_cd && game.potion_refilled);
+    hold(0, 120);
+    assert(w->h.potions == 1);
+    step(BTN_BACK);
+    step(0);
+    for (i = 0; i < 200 && w->h.hp == w->st.max_hp; i++)
+        step(BTN_SKILL1);
+    double hp = w->h.hp;
+    step(BTN_POTION);
+    assert(w->h.hp > hp && !w->h.potions);
+    step(BTN_BACK);
+    step(0);
+    step(BTN_OK);
+    assert(!w->h.potions);
+    hold(BTN_SKILL1, 310);
+    assert(game.arena == ARENA_WON && !w->h.potions);
+    step(BTN_OK);
+    ready();
+    assert(!game.potion_refilled && w->h.potions == 1 && !w->h.potion_cd);
+    puts("PASS  spent potion refilled once, no stacking or farming, clean rematch");
+}
+
 static void mouse_release(void)
 {
     int i;
@@ -457,6 +493,7 @@ int main(void)
     clear(RN_NONE);
     heavy();
     rune_effects();
+    potion_refill();
     mouse_release();
     mouse_run();
     save_and_runner();

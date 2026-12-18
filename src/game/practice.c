@@ -65,6 +65,7 @@ void practice_start(Game *g)
     g->state = GS_PRACTICE;
     g->arena = ARENA_READY;
     g->rune_pick_arena = 0;
+    g->potion_refilled = false;
     g->nav_pending = g->toast_t = 0;
     g->nav_ok = false;
 }
@@ -179,6 +180,15 @@ void practice_tick(Game *g, Input *in)
         g->arena = w->h.dead_t ? ARENA_LOST : ARENA_WON;
         input_block_held(in);
     } else if (w->kills == 1 && w->nmon == 1) {
+#ifndef PRACTICE_TOUCH
+        /* First clear is the only transition with one spawned foe. Refill
+         * a spent charge now, never on pause, choice input or subsequent kills. */
+        if (!w->h.potions) {
+            w->h.potions = 1;
+            w->h.potion_cd = 0;
+            g->potion_refilled = true;
+        }
+#endif
         g->arena = ARENA_CHOICE;
         input_block_held(in);
     }
