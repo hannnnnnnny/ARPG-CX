@@ -117,6 +117,7 @@ typedef struct {
     Profile sparring;
     enum { ARENA_READY, ARENA_FIGHT, ARENA_CHOICE, ARENA_PAUSED, ARENA_WON, ARENA_LOST } arena, before_pause;
     int rune_pick_arena;
+    bool title_action;        /* pause/end screen selection, primary by default */
     bool pad_active;          /* prompt device survives release and menu changes */
     bool potion_refilled;     /* first-clear receipt, never saved */
 #endif

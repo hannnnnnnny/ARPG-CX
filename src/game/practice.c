@@ -66,6 +66,7 @@ void practice_start(Game *g)
     g->arena = ARENA_READY;
     g->rune_pick_arena = 0;
     g->potion_refilled = false;
+    g->title_action = false;
     g->nav_pending = g->toast_t = 0;
     g->nav_ok = false;
 }
@@ -158,7 +159,13 @@ void practice_tick(Game *g, Input *in)
         return;
     }
     if (g->arena == ARENA_PAUSED || g->arena == ARENA_WON || g->arena == ARENA_LOST) {
-        if (in_back(in) || action_clicked(in, TITLE_Y))
+        if (in_up(in) || in_down(in)) {
+            bool menu = in_down(in);
+            if (menu != g->title_action)
+                game_sfx(g, SND_UI_MOVE);
+            g->title_action = menu;
+        }
+        if (in_back(in) || action_clicked(in, TITLE_Y) || (ok && g->title_action))
             leave_room(g);
         else if (ok || action_clicked(in, PRIMARY_Y)) {
             if (g->arena == ARENA_PAUSED)
@@ -172,6 +179,7 @@ void practice_tick(Game *g, Input *in)
         return;
     }
     if (back || ok) {
+        g->title_action = false;
         g->before_pause = g->arena;
         g->arena = ARENA_PAUSED;
         input_block_held(in);
@@ -185,6 +193,7 @@ void practice_tick(Game *g, Input *in)
     game_world_sounds(g);
     w->snd = 0;
     if (w->h.dead_t || w->kills >= w->quota) {
+        g->title_action = false;
         g->arena = w->h.dead_t ? ARENA_LOST : ARENA_WON;
         input_block_held(in);
     } else if (w->kills == 1 && w->nmon == 1) {
@@ -251,9 +260,14 @@ static void render_result(const Game *g)
     gfx_fill_rect(39, 54, 242, 106, INK);
     gfx_rect(39, 54, 242, 106, GOLD);
     font_draw_centered(69, title, paused || won ? GOLD : RGB565(255, 120, 98), 0, 2);
-    action_button(PRIMARY_Y, paused ? practice_text("ENTER / A   RESUME", "ENTER / A   继续", "ENTER / A   繼續")
-                                    : practice_text("ENTER / A   PLAY AGAIN", "ENTER / A   再战", "ENTER / A   再戰"), true);
-    action_button(TITLE_Y, practice_text("ESC / B   TITLE", "ESC / B   返回主菜单", "ESC / B   返回主選單"), false);
+    const char *again = paused ? practice_text("RESUME", "继续", "繼續")
+                               : practice_text("PLAY AGAIN", "再战", "再戰");
+    const char *title_label = practice_text("TITLE", "返回主菜单", "返回主選單");
+    action_button(PRIMARY_Y, again, !g->title_action);
+    action_button(TITLE_Y, title_label, g->title_action);
+    font_draw_centered(88, g->pad_active ? practice_text("A SELECT    B TITLE", "A 确定    B 主菜单", "A 確定    B 主選單")
+                                        : practice_text("ENTER SELECT    ESC TITLE", "ENTER 确定    ESC 主菜单", "ENTER 確定    ESC 主選單"),
+                       LIGHT, 0, 1);
 }
 
 static void gauge(int x, int width, double value, uint16_t color)
