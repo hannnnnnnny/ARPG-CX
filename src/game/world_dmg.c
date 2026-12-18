@@ -179,6 +179,13 @@ static void damage_floater(World *w, const Monster *m, double dmg, bool crit, bo
     int x = FX_TO_INT(m->x) + rng_range(&w->rng, -5, 5), y = FX_TO_INT(m->y) - (h->dot ? 6 : 12);
     if (w->dmg_numbers == DMGNUM_OFF || (w->dmg_numbers == DMGNUM_BIG && !crit && !op && !m->boss))
         return;
+#ifdef GFX_HD
+    if (w->practice) {
+        /* Keep the warning above the skull clear even as numbers stack. */
+        x += m->x >= w->h.x ? 17 : -17;
+        y -= 6;
+    }
+#endif
     fmt_num(buf, sizeof buf, dmg);
     if (h->dot)
         c = h->element == EL_PHYS ? RGB565(230, 60, 60) : element_color((Element)h->element);
@@ -274,8 +281,11 @@ static void hit_feel(World *w, Monster *m, const HitLog *l, const Hit *h)
     fx dx, dy;
     if (h->dot || (!l->is_crit && !h->sig))
         return;
-    effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0, l->is_crit ? 10 : 7, 6,
-           l->is_crit ? RGB565(255, 240, 150) : gore_color(m));
+#ifdef GFX_HD
+    if (!w->practice)
+#endif
+        effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0, l->is_crit ? 10 : 7, 6,
+               l->is_crit ? RGB565(255, 240, 150) : gore_color(m));
     if (m->boss || m->special || m->goblin)
         return;
     step_toward(w->h.x, w->h.y, m->x, m->y, l->is_crit ? FX(3) : FX(2), &dx, &dy);
@@ -329,11 +339,14 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
         on_hit_effects(w, m, h);
         hit_feel(w, m, &l, h);
 #ifdef GFX_HD
-        /* Crit sparks already come from hit_feel. Even a plain hit needs
-         * a point of contact on the same tick as SND_HIT. */
-        if (w->practice && !l.is_crit && !h->rune && !p->low_power)
-            effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0,
-                   9, 6, RGB565(255, 216, 117));
+        if (w->practice && !h->rune && !p->low_power) {
+            int face = m->x > w->h.x ? 1 : -1;
+            /* Local contact instead of whitening the entire skeleton.
+             * x2 carries the direction in which the flecks fly. */
+            m->flash = 0;
+            effect(w, FX_SPARK, FX_TO_INT(m->x) - face * 2, FX_TO_INT(m->y) - 5,
+                   face, 0, l.is_crit ? 10 : 7, 5, RGB565(255, 206, 104));
+        }
 #endif
     }
     if (!h->dot || (w->tick % 30) < DOT_EVERY)
