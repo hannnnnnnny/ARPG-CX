@@ -286,6 +286,10 @@ static void hit_feel(World *w, Monster *m, const HitLog *l, const Hit *h)
 #endif
         effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0, l->is_crit ? 10 : 7, 6,
                l->is_crit ? RGB565(255, 240, 150) : gore_color(m));
+#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+    if (w->practice && (m->windup || m->freeze))
+        return; /* A critical hit must not move the telegraphed danger zone. */
+#endif
     if (m->boss || m->special || m->goblin)
         return;
     step_toward(w->h.x, w->h.y, m->x, m->y, l->is_crit ? FX(3) : FX(2), &dx, &dy);
