@@ -1,6 +1,8 @@
 /* Integration checks at the desktop's logical input and platform boundaries. */
 #include "../../src/core/platform.h"
 #include "../../src/game/game.h"
+#include "../../src/game/items.h"
+#include "../../src/game/render.h"
 #include "../../src/game/runner.h"
 #include "../../src/game/runes.h"
 #include "../../src/game/world_int.h"
@@ -164,6 +166,57 @@ static void contact(void)
     puts("PASS  silent whiff, same-tick spark and hit sound, walk out of warning");
 }
 
+/* To compare the same sequence against cc8ce76 at 30 Hz (see
+ * docs/media/practice-swing.gif), run the following from either build.
+ * build/ad_headless_hd --script 'O:1 -:8 1:6 -:4 R:20 1:45 -:18'
+ *     --record 0:102:1:build/swing --sounds build/swing.log
+ * The runner records before input, so sound tick 54 appears in frame 55. */
+static void recovery(void)
+{
+    int i;
+    fx x;
+    static uint16_t first[FB_W * FB_H];
+    assert(item_weapon_kind(&game.sparring.equip[SLOT_WEAPON]) == WK_SWORD);
+    /* The opening air swing must not produce an arc, spark or contact sound. */
+    for (i = 0; i < 5; i++) {
+        step(BTN_SKILL1);
+        assert(!w->swing_face && !w->hs.hits && !visible(FX_SLASH) && !visible(FX_SPARK));
+        assert(!heard(SND_HIT) && !heard(SND_CRIT) && !heard(SND_CAST_PHYS));
+        game_render(&game);
+    }
+    for (i = 0; i < 150 && !w->hs.hits; i++)
+        step(BTN_SKILL1);
+    assert(heard(SND_HIT) && w->swing_face == 1 && visible(FX_SPARK) && !visible(FX_SLASH));
+    assert(!w->mon[0].flash && !w->sig.hitstop);
+    world_snapshot_positions(w);   /* only the blade can interpolate between these draws */
+    render_set_alpha(0);
+    game_render(&game);
+    memcpy(first, fb, sizeof first);
+    render_set_alpha(256);
+    game_render(&game);
+    assert(memcmp(first, fb, sizeof first) != 0);
+    x = w->h.x;
+    step(BTN_LEFT);
+    assert(w->h.x < x && w->h.attack_t && !heard(SND_HIT));
+    x = w->h.x;
+    step(BTN_LEFT | BTN_DODGE);
+    assert(w->h.x < x && w->h.dodge_t && w->h.attack_t && !heard(SND_HIT));
+    hold(0, 7);
+    assert(!w->h.attack_t && !visible(FX_SPARK) && w->hs.hits == 1);
+
+    init();
+    game.p.low_power = 1;
+    step(BTN_OK);
+    for (i = 0; i < 150 && !w->hs.hits; i++)
+        step(BTN_SKILL1);
+    assert(heard(SND_HIT) && !visible(FX_SPARK) && !visible(FX_SLASH));
+    game_render(&game);
+    init();
+    step(BTN_OK);
+    ready();
+    puts("PASS  clean misses, interpolated contact, immediate movement and dodge, low power");
+}
+
 static void clear(int rune)
 {
     int i;
@@ -300,6 +353,7 @@ int main(void)
     gfx_bind(fb);
     manual_and_loss();
     contact();
+    recovery();
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
