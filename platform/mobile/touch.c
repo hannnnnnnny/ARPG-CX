@@ -69,12 +69,24 @@ void touch_control(World *w, Profile *p, int period)
         if (ABS(mx) > 12)
             h->face = mx > 0 ? 1 : -1;
     }
+    touch_strike(w, p, period);
+}
+
+/* Can also run on the final step of a roll without moving twice. */
+void touch_strike(World *w, Profile *p, int period)
+{
+    HeroRT *h = &w->h;
+    int mx = w->cmd.mx, my = w->cmd.my;
     if (h->attack_t && w->swing_face)
         h->face = w->swing_face;
-    if (w->cmd.cast != 0 || h->atk_cd)
+    if (w->cmd.cast != 0 || (h->atk_cd && w->swing_face))
         return;
 
+    /* Allow a held empty swing to connect as soon as the foe crosses
+     * its edge. A landed swing still pays the full Frenzy cooldown. */
     int target = touch_target(w), skill = p->bar[0];
+    if (h->atk_cd && target < 0)
+        return;
     const Monster *m = target < 0 ? NULL : &w->mon[target];
     int dx = m ? m->x - h->x : mx, dy = m ? m->y - h->y : my;
     if (!dx && !dy)
