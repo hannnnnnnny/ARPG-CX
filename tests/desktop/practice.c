@@ -1,6 +1,7 @@
 /* Integration checks at the desktop's logical input and platform boundaries. */
 #include "../../src/core/platform.h"
 #include "../../platform/desktop/pad.h"
+#include "../../platform/desktop/viewport.h"
 #include "../../src/game/game.h"
 #include "../../src/game/items.h"
 #include "../../src/game/render.h"
@@ -525,6 +526,34 @@ static void pad_run(void)
     puts("PASS  XInput samples: title, stick, roll, pause, held rune choice, win/loss rematch, menu, keyboard return");
 }
 
+static void window_sizes(bool saved)
+{
+    static const int windows[][2] = { {640,480}, {1280,720}, {1280,960}, {1920,1080} };
+    for (int i = 0; i < ARRAY_LEN(windows); i++) {
+        int cw = windows[i][0], ch = windows[i][1], s, x, y, mx, my;
+        layout(cw, ch, &s, &x, &y);
+        assert(s >= 1 && x >= 0 && y >= 0 && x + FB_W * s <= cw && y + FB_H * s <= ch);
+        assert(!view_pointer(x - 1, y + 1, s, x, y, &mx, &my));
+        assert(!view_pointer(x + FB_W * s, y, s, x, y, &mx, &my));
+        assert(!view_pointer(x, y + FB_H * s, s, x, y, &mx, &my));
+        init();
+        assert(game.has_save == saved && game.title_sel == (saved ? 1 : 0));
+        lang_set(i % 2 ? LANG_ZHS : LANG_EN);
+        game_render(&game);
+        assert(view_pointer(cw / 2, y + 82 * GFX_S * s, s, x, y, &mx, &my));
+        click(mx, my, 3);
+        ready();
+        step(0);
+        step(BTN_BACK);
+        step(0);
+        assert(view_pointer(cw / 2, y + 133 * GFX_S * s, s, x, y, &mx, &my));
+        click(mx, my, 3);
+        assert(game.state == GS_TITLE && !game.quit);
+        lang_set(LANG_EN);
+    }
+    printf("PASS  %s title, trial and return at four desktop viewport sizes\n", saved ? "existing" : "fresh");
+}
+
 static void save_and_runner(void)
 {
     static Profile saved, loaded, original;
@@ -549,6 +578,7 @@ static void save_and_runner(void)
     step(BTN_BACK);
     assert(game.state == GS_TITLE && !w->practice);
     assert(save_load(&loaded, slot) == SAVE_OK && loaded.save_time == saved.save_time);
+    window_sizes(true);
     runner_kills = 0;
     assert(run_game() == 0);
     assert(frames > 400 && runner_kills == 3);
@@ -573,6 +603,7 @@ int main(void)
     mouse_release();
     mouse_run();
     pad_run();
+    window_sizes(false);
     save_and_runner();
     return 0;
 }

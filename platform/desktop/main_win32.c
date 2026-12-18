@@ -21,6 +21,7 @@
 #include "crash_win32.h"
 #include "music_win32.h"
 #include "input_win32.h"
+#include "viewport.h"
 
 static HWND      g_wnd;
 static int       g_view_scale = 1, g_view_x, g_view_y;  /* where the frame sits in the window */
@@ -202,16 +203,9 @@ uint32_t plat_read_buttons(void)
 bool plat_read_mouse(int *x, int *y)
 {
     POINT pt;
-    int fx, fy;
     if (GetForegroundWindow() != g_wnd || !GetCursorPos(&pt) || !ScreenToClient(g_wnd, &pt))
         return false;
-    fx = (pt.x - g_view_x) / g_view_scale;
-    fy = (pt.y - g_view_y) / g_view_scale;
-    if (pt.x < g_view_x || pt.y < g_view_y || fx >= FB_W || fy >= FB_H)
-        return false;
-    *x = fx / GFX_S;
-    *y = fy / GFX_S;
-    return true;
+    return view_pointer(pt.x, pt.y, g_view_scale, g_view_x, g_view_y, x, y);
 }
 
 void plat_sound(int id, int volume) { audio_play(id, volume); }
@@ -227,14 +221,6 @@ static void to_rgb32(const uint16_t *fb, uint32_t *out, int cols)
             uint32_t r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
             out[y * FB_W + x] = ((r * 255 / 31) << 16) | ((g * 255 / 63) << 8) | (b * 255 / 31);
         }
-}
-
-/* Largest integer scale that fits keeps pixels crisp; the frame is centred. */
-static void layout(int cw, int ch, int *scale, int *ox, int *oy)
-{
-    *scale = MAX(1, MIN(cw / FB_W, ch / FB_H));
-    *ox = (cw - FB_W * *scale) / 2;
-    *oy = (ch - FB_H * *scale) / 2;
 }
 
 bool plat_side_panels(void)
