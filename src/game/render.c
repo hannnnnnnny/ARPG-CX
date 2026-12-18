@@ -221,9 +221,19 @@ static void draw_monster(const World *w, const Monster *m)
     if (m->windup > 0) {
 #ifdef GFX_HD
         if (w->practice) {
-            int r = SKELETON_REACH * (SKELETON_WINDUP - m->windup) / SKELETON_WINDUP;
-            gfx_circle(x, y, SKELETON_REACH, RGB565(255, 85, 52));
-            gfx_circle(x, y, r, RGB565(255, 185, 75));
+            int radius = practice_reach(m), duration = practice_windup(m);
+            int r = radius * (duration - m->windup) / duration;
+            uint16_t rim = m->type == MT_GOLEM && m->freeze ? RGB565(104, 188, 250) : RGB565(255, 85, 52);
+            uint16_t fill = m->type == MT_GOLEM && m->freeze ? RGB565(190, 238, 255) : RGB565(255, 185, 75);
+            gfx_circle(x, y, radius, rim);
+            gfx_circle(x, y, r, fill);
+            if (m->type == MT_GOLEM) {
+                int d;
+                for (d = -1; d <= 1; d += 2) {
+                    gfx_line(x + d * (radius - 4), y, x + d * (radius + 2), y, fill);
+                    gfx_line(x, y + d * (radius - 4), x, y + d * (radius + 2), fill);
+                }
+            }
             font_draw_shadow(x - 2, top - 14, "!", RGB565(255, 184, 64), 0, 1);
         } else
 #endif
