@@ -65,17 +65,20 @@ static void monster_act(World *w, Profile *p, Monster *m)
         m->atk_cd -= m->chill > 0 && (w->tick & 1) ? 0 : 1;
 #ifdef GFX_HD
     /* Commit to the marked circle. Walking out is enough to avoid the blow. */
-    if (w->practice && m->type == MT_SKELETON) {
+    if (w->practice && (m->type == MT_SKELETON || m->type == MT_GOLEM)) {
+        int radius = practice_reach(m);
         if (m->windup > 0) {
             if (--m->windup == 0) {
                 m->atk_cd = (int16_t)d->atk_ticks;
-                if (dist <= SKELETON_REACH)
+                if (dist <= radius)
                     hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
+                if (m->type == MT_GOLEM && !p->low_power)
+                    effect(w, FX_BOOM, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, radius, 7, RGB565(255, 152, 60));
             }
             return;
         }
-        if (dist <= SKELETON_REACH && m->atk_cd <= 0) {
-            m->windup = SKELETON_WINDUP;
+        if (dist <= radius && m->atk_cd <= 0) {
+            m->windup = practice_windup(m);
             return;
         }
     }
@@ -113,6 +116,12 @@ static void separate(World *w)
             dy = a->y - b->y;
             if (ABS(dx) < FX(9) && ABS(dy) < FX(9)) {
                 fx px = dx >= 0 ? FX(0.4) : -FX(0.4), py = dy >= 0 ? FX(0.4) : -FX(0.4);
+#ifdef GFX_HD
+                /* Never slide a committed slam out from under its warning. */
+                if (w->practice && (a->type == MT_GOLEM || b->type == MT_GOLEM)
+                    && (a->windup || b->windup || a->freeze || b->freeze))
+                    continue;
+#endif
                 move_body(w, &a->x, &a->y, px, py, MON_HALF);
                 move_body(w, &b->x, &b->y, -px, -py, MON_HALF);
             }

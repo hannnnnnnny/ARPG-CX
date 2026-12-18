@@ -30,6 +30,10 @@ bool smooth_waypoint(const World *w, const int16_t field[MAP_H][MAP_W], fx x, fx
 #ifdef GFX_HD
 #define SKELETON_WINDUP 18
 #define SKELETON_REACH 16
+#define GOLEM_WINDUP 36
+#define GOLEM_REACH 28
+static inline int practice_reach(const Monster *m) { return m->type == MT_GOLEM ? GOLEM_REACH : SKELETON_REACH; }
+static inline int practice_windup(const Monster *m) { return m->type == MT_GOLEM ? GOLEM_WINDUP : SKELETON_WINDUP; }
 #endif
 #define SLAM_WINDUP 24             /* 0.8 s to get out */
 #define SLAM_RADIUS 44
