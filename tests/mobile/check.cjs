@@ -39,7 +39,8 @@ async function run(browser, url, width, height, rune) {
         const start = AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start = function (...args) {
             const name = Object.keys(bank).find(k => bank[k] === this.buffer);
-            events.push({name, tick: read(14), hits: read(10), range: read(15) - read(8)});
+            events.push({name, tick: read(14), hits: read(10), range: read(15) - read(8),
+                recoil: read(17), pose: read(11)});
             if (name === 'impact' && !window.firstFrame)
                 requestAnimationFrame(() => window.firstFrame = canvas.toDataURL());
             return start.apply(this, args);
@@ -64,16 +65,23 @@ async function run(browser, url, width, height, rune) {
     await touch('End');
     await shot('choice');
     assert.equal((await stats())[0], 2, 'release must not choose a rune');
-    const {events, rms, frame} = await page.evaluate(() => {
+    const {events, rms, peak, frame} = await page.evaluate(() => {
         const rms = Object.values(bank).map(buf => {
             const v = buf.getChannelData(0);
             return Math.sqrt(v.reduce((a, b) => a + b * b, 0) / v.length);
         });
-        return {events: window.events, rms, frame: window.firstFrame};
+        const peak = bank.impact.getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+        return {events: window.events, rms, peak, frame: window.firstFrame};
     });
-    assert(rms[1] > rms[0] * 2 && rms[0] > .001);
+    assert(rms[1] > rms[0] * 4 && rms[0] > .001);
+    assert(peak < .95 && rms[1] > .16 && rms[1] <= .171);
     const hits = events.filter(e => e.name === 'impact');
-    assert(hits.length && hits.every(e => e.hits > 0));
+    // In wave one each ordinary hit must start exactly one impact sample
+    // on the contact pose. The dead foe no longer ages its recoil counter.
+    assert(hits.length >= 3 && hits.every((e, i) => e.hits === i + 1 && e.pose === 8));
+    assert(hits.slice(0, -1).every(e => e.recoil === 3));
+    assert.equal(hits.length, await page.evaluate(() => read(10)));
+    assert(events.filter(e => !e.hits).every(e => !e.recoil && e.name !== 'impact'));
     assert.equal(new Set(hits.map(e => e.tick)).size, hits.length);
     if (rune === 'frost') assert(hits[0].range > 25 && hits[0].range <= 38);
     fs.writeFileSync(path.join(dir, width + '-contact.png'), Buffer.from(frame.split(',')[1], 'base64'));

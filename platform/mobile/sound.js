@@ -22,8 +22,9 @@ function texture(kind, seconds) {
         } else if (kind === 'impact' || kind === 'hurt') {
             phase += 2 * Math.PI * (82 + 120 * Math.exp(-t * 36)) / rate;
             const body = (.44 * Math.sin(phase) + .22 * Math.sin(phase * 2.22)) * Math.exp(-t * 23);
-            const crack = (.65 * air + .35 * noise) * Math.exp(-t * 74);
-            sample = body + .85 * low * Math.exp(-t * 16) + (kind === 'impact' ? crack : 0);
+            const crack = (.44 * air + .28 * noise) * Math.exp(-t * 84);
+            const knock = .20 * Math.sin(phase * 3.7) * Math.exp(-t * 52);
+            sample = body + .85 * low * Math.exp(-t * 16) + (kind === 'impact' ? crack + knock : 0);
         } else if (kind === 'thunder') {
             sample = (.7 * low + .17 * air * Math.sin(t * 108)) * (1 - u);
         } else {
@@ -31,13 +32,26 @@ function texture(kind, seconds) {
         }
         out[i] = Math.tanh(sample) * Math.min(1, t * 1100, (seconds - t) * 100);
     }
+    if (kind === 'impact') {
+        // Match impact energy across randomized attacks and sample rates.
+        // Only the short crest approaches the soft ceiling; the master
+        // limiter still handles simultaneous damage and rune events.
+        let energy = 0;
+        for (const v of out) energy += v * v;
+        const scale = .17 / Math.sqrt(energy / out.length);
+        for (let i = 0; i < out.length; i++) {
+            const v = out[i] * scale;
+            out[i] = Math.abs(v) < .75 ? v :
+                Math.sign(v) * (.75 + .19 * Math.tanh((Math.abs(v) - .75) / .19));
+        }
+    }
     return buffer;
 }
 
 function unlock() {
     try {
         if (!ac) {
-            ac = new (window.AudioContext || window.webkitAudioContext)();
+            ac = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
             master = ac.createGain();
             master.gain.value = mute ? 0 : .8;
             // Smooth saturation is transparent below 70% of full scale.
@@ -82,7 +96,8 @@ function playCue(name, lane, volume) {
 function sound(bits) {
     if (!bank || mute || !bits) return;
     // The dodge also uses PHYSICAL. Only an actual attack starts a swing.
-    if ((bits & PHYSICAL) && !read(12)) playCue('swing', 'air', .46);
+    if ((bits & PHYSICAL) && !read(12))
+        playCue('swing', 'air', bits & HIT ? .22 : .46);
     if (bits & HIT) playCue('impact', 'blade', .85);
     if (bits & (HURT | DEATH)) playCue('hurt', 'hurt', .41);
     if (bits & LIGHTNING) playCue('thunder', 'magic', .52);
