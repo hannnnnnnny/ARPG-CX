@@ -217,6 +217,63 @@ static void recovery(void)
     puts("PASS  clean misses, interpolated contact, immediate movement and dodge, low power");
 }
 
+static void first_clear(void)
+{
+    init();
+    step(BTN_OK);
+    step(0);
+    hold(BTN_SKILL1, 160);
+    assert(game.arena == ARENA_CHOICE && w->kills == 1);
+    step(0);
+}
+
+static void second(int rune)
+{
+    first_clear();
+    if (rune == RN_THUNDER) {
+        step(BTN_RIGHT);
+        step(0);
+    }
+    step(rune ? BTN_OK : BTN_BACK);
+    step(0);
+    assert(game.arena == ARENA_READY && game.sparring.rune_eff == rune);
+    assert(w->nmon == 3 && w->mon[1].type == MT_SKELETON && w->mon[2].type == MT_GOLEM);
+}
+
+static void heavy(void)
+{
+    int tick, i;
+    fx x, y;
+    Monster *m = &w->mon[2];
+    second(RN_NONE);
+    tick = w->tick;
+    hold(0, 90);
+    assert(w->tick == tick && w->h.hp == w->st.max_hp);
+    for (i = 0; i < 180 && !m->windup; i++)
+        step(BTN_SKILL1);
+    assert(m->windup == GOLEM_WINDUP && w->h.hp == w->st.max_hp);
+    assert(GOLEM_WINDUP > SKELETON_WINDUP && GOLEM_REACH > SKELETON_REACH);
+    x = m->x;
+    y = m->y;
+    hold(BTN_LEFT, GOLEM_WINDUP);
+    assert(!m->windup && x == m->x && y == m->y && w->h.hp == w->st.max_hp);
+    assert(visible(FX_BOOM));
+    /* Roll much too early, come back, then finish on plain attacks. */
+    step(BTN_RIGHT | BTN_DODGE);
+    hold(BTN_SKILL1, 420);
+    assert(game.arena == ARENA_WON && !w->perfect_dodges);
+    printf("PASS  delayed slam, walk-out and early roll, plain win tick %d at %.0f HP\n", w->tick, w->h.hp);
+    second(RN_NONE);
+    for (i = 0; i < 180 && !m->windup; i++)
+        step(BTN_SKILL1);
+    hold(0, GOLEM_WINDUP - 1);
+    assert(m->windup == 1);
+    double hp = w->h.hp;
+    step(0);
+    assert(!m->windup && w->h.hp < hp && heard(SND_HURT));
+    puts("PASS  staying in the ring takes damage on the last tick");
+}
+
 static void clear(int rune)
 {
     int i;
@@ -357,6 +414,7 @@ int main(void)
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
+    heavy();
     mouse_release();
     mouse_run();
     save_and_runner();
