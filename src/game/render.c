@@ -8,6 +8,9 @@
  * Legendary and better loot stands in a pillar of light you can see from
  * across the room, like in Diablo IV.
  */
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "render.h"
 #include "render_fx.h"
 #include "world_int.h"
@@ -233,6 +236,23 @@ static void draw_monster(const World *w, const Monster *m)
         gfx_rect(x - size / 2, top, size, size, RGB565(140, 210, 255));
     status_marks(w, m, x, top);
     render_monster_extras(w, m, x, top);
+#ifdef PRACTICE_TOUCH
+    if (w->practice) {
+        /* The paired brass brackets mean an attack can reach this foe.
+         * Keep both the warning ring and the space above the bar free. */
+        gfx_fill_rect(x - 10, top - 5, 20, 4, RGB565(23, 13, 19));
+        draw_hp_bar(x - 9, top - 4, 18, m->hp / m->max_hp,
+                    m->freeze ? RGB565(119, 216, 255) : RGB565(241, 84, 62));
+        if (touch_target(w) == m - w->mon) {
+            uint16_t gold = RGB565(255, 215, 122);
+            gfx_hline(x - 12, top - 6, 4, gold);
+            gfx_hline(x + 9, top - 6, 4, gold);
+            gfx_line(x - 12, top - 6, x - 12, top - 2, gold);
+            gfx_line(x + 12, top - 6, x + 12, top - 2, gold);
+        }
+        return;
+    }
+#endif
     if (m->hp < m->max_hp)
         draw_hp_bar(x - size / 3, top - 3, size * 2 / 3, m->hp / m->max_hp,
                     m->vuln ? RGB565(200, 110, 255) : big ? RGB565(255, 120, 40) : RGB565(220, 40, 40));
@@ -254,6 +274,16 @@ static void draw_hero(const World *w, const Profile *p)
         return;
     }
     shadow(x, y + 7, 5);
+#ifdef PRACTICE_TOUCH
+    if (w->practice) {
+        uint16_t mint = RGB565(100, 230, 201);
+        fx_ellipse(x, y + 4, 8, RGB565(42, 129, 114));
+        fx_arc(x, y + 4, 8, 6, 20, mint);
+        gfx_line(x - 3, y - 18, x, y - 15, mint);
+        gfx_line(x, y - 15, x + 3, y - 18, mint);
+        gfx_hline(x - 2, y - 18, 5, mint);
+    }
+#endif
     if (h->barrier > 0)                    /* barrier: a pale shell around the hero */
         fx_arc(x, y - 3, 11, w->tick, 40, RGB565(220, 230, 255));
     if (h->buff_t[BUFF_ULT] > 0 || h->buff_t[BUFF_BERSERK] > 0)

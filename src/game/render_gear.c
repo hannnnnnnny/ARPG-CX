@@ -3,6 +3,9 @@
  * code so they can swing, and take the colour of their material (rarity):
  * legendary and better gear glints.
  */
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "render_fx.h"
 #include "items.h"
 #include "skills.h"
@@ -155,6 +158,49 @@ static void blade(int x, int y, int f, int attack_t, int mat, int len, int tick)
 }
 
 #ifdef GFX_HD
+#ifdef PRACTICE_TOUCH
+/* A short steel core drives a longer tapered cutting edge. The first
+ * frame crosses the captured aim, then the tip follows through, the
+ * trail catches up and the weapon folds back to its resting pose. */
+void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool reduced)
+{
+    bool hit = w->swing_face != 0;
+    int phase = (hit ? 8 : 5) - w->h.attack_t;
+    int face = hit ? w->swing_face : w->h.face;
+    int t = MAX(0, phase * 256 + alpha - 128);
+    int advance = MIN(HALF_SWEEP, t * HALF_SWEEP / 512);
+    int angle = w->sweep + face * advance;
+    int back = CLAMP((t - 512) / (hit ? 5 : 2), 0, 256);
+    int hx = x + face * 4, hy = y - 3;
+    int tx = x + isin(angle + 16) * 18 / 127, ty = hy + isin(angle) * 18 / 127;
+    int i;
+    if (!reduced && phase < 4) {
+        int start = MAX(-HALF_SWEEP, advance - 11 + phase * 2);
+        int px = 0, py = 0;
+        for (i = start; i <= advance; i++) {
+            int a = w->sweep + face * i;
+            int fade = advance - i + phase * 3;
+            int radius = BLADE_REACH - fade / 4;
+            int nx = x + isin(a + 16) * radius / 127;
+            int ny = hy + isin(a) * radius / 127;
+            uint16_t c = hit ? RGB565(255 - 9 * fade, 236 - 11 * fade, 156 - 7 * fade)
+                             : RGB565(166 - 6 * fade, 185 - 7 * fade, 198 - 7 * fade);
+            if (i > start) {
+                gfx_line(px, py, nx, ny, c);
+                if (fade < 6)
+                    gfx_line(px, py + 1, nx, ny + 1, c);
+            }
+            if (i == advance && phase < 3)
+                gfx_line(tx, ty, nx, ny, c);
+            px = nx;
+            py = ny;
+        }
+    }
+    tx += (x + face * 9 - tx) * back / 256;
+    ty += (y - 7 - ty) * back / 256;
+    draw_blade(hx, hy + 4 * back / 256, tx, ty, mat, w->tick);
+}
+#else
 /* Pose keys in 1/64 turns. Contact is immediate, followed by a short
  * downswing and an eased return to the idle angle. The clock belongs to
  * the existing attack, so rendering cannot delay a roll or the next hit. */
@@ -190,6 +236,7 @@ void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool re
     }
     draw_blade(hx, hy, tx, ty, mat, w->tick);
 }
+#endif
 #endif
 
 static void hafted(int x, int y, int f, int attack_t, int mat, int kind, int tick)
