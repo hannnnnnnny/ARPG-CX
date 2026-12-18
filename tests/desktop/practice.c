@@ -294,9 +294,11 @@ static void clear(int rune)
     for (i = 0; i < 140 && !w->rune_cd; i++)
         step(BTN_SKILL1);
     if (rune == RN_FROST) {
+        assert(w->mon[2].windup > 0 && w->mon[2].windup < GOLEM_WINDUP);
         assert(visible(FX_NOVA) && w->mon[1].freeze && w->mon[2].freeze && heard(SND_CAST_COLD));
     } else if (rune == RN_THUNDER) {
-        assert(visible(FX_SKYBOLT) && heard(SND_CAST_LIGHTNING));
+        assert(w->mon[2].windup > 0 && w->mon[2].windup < GOLEM_WINDUP);
+        assert(visible(FX_SKYBOLT) && visible(FX_BOLT) && heard(SND_CAST_LIGHTNING));
         assert(!w->mon[1].freeze && !w->mon[2].freeze);
         assert(w->mon[1].hp < w->mon[1].max_hp && w->mon[2].hp < w->mon[2].max_hp);
     }

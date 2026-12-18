@@ -112,6 +112,10 @@ static void second_wave(Game *g, int rune)
          * then the skeleton strikes first and the larger ring gives time to walk. */
         spawn_monster(w, i == 1 ? MT_SKELETON : MT_GOLEM, i == 1 ? 12 : 11, 3 + 2 * i, false, false);
 #endif
+        /* Give the heavy time to show its tell before a stationary
+         * player's first Frost strike connects with the skeleton. */
+        if (w->mon[i].type == MT_GOLEM)
+            w->mon[i].x -= FX(6);
         w->mon[i].aggro = 1;
         w->mon[i].hp = w->mon[i].max_hp = 62;
         w->mon[i].dmg = w->mon[i].type == MT_GOLEM ? 25 : 15;
