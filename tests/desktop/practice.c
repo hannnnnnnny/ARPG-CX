@@ -309,6 +309,47 @@ static void clear(int rune)
     ready();
 }
 
+/* Identical attacking and warning positions for both choices. */
+static void charged_pair(int rune, int gap)
+{
+    second(rune);
+    w->mon[1].x = w->h.x + FX(16);
+    w->mon[2].x = w->mon[1].x + FX_FROM_INT(gap);
+    w->mon[1].y = w->mon[2].y = w->h.y;
+    w->mon[2].windup = 6;
+    step(BTN_SKILL1);
+    assert(w->rune_cd == RUNE_SWIFT_TICKS - 1);
+}
+
+static void rune_effects(void)
+{
+    Monster *m = &w->mon[2];
+    charged_pair(RN_FROST, 10);
+    assert(m->freeze && m->windup == 6 && visible(FX_NOVA) && !visible(FX_BOLT));
+    game_render(&game);
+    hold(0, m->freeze - 1);
+    assert(m->freeze == 1 && m->windup == 6);
+    step(0);
+    assert(!m->freeze && m->windup == 12);
+    step(0);
+    assert(m->windup == 11);
+    charged_pair(RN_THUNDER, 10);
+    assert(!m->freeze && m->windup == 5 && m->hp < m->max_hp && visible(FX_BOLT));
+    game_render(&game);
+    charged_pair(RN_THUNDER, PRACTICE_CHAIN_RADIUS);
+    assert(m->hp < m->max_hp && visible(FX_BOLT));
+    charged_pair(RN_THUNDER, PRACTICE_CHAIN_RADIUS + 1);
+    assert(m->hp == m->max_hp && !visible(FX_BOLT) && visible(FX_SKYBOLT));
+    second(RN_THUNDER);
+    w->mon[1].x = w->h.x + FX(16);
+    m->x = w->mon[1].x + FX(32);
+    m->y = w->mon[1].y = w->h.y;
+    w->cell[6][9] = CELL_WALL;
+    step(BTN_SKILL1);
+    assert(heard(SND_CAST_LIGHTNING) && !visible(FX_BOLT) && m->hp == m->max_hp);
+    puts("PASS  Frost holds a live warning, Thunder chains at 44 but not 45 or through a wall");
+}
+
 static void mouse_release(void)
 {
     int i;
@@ -415,6 +456,7 @@ int main(void)
     clear(RN_THUNDER);
     clear(RN_NONE);
     heavy();
+    rune_effects();
     mouse_release();
     mouse_run();
     save_and_runner();
