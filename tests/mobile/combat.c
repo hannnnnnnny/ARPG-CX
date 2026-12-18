@@ -72,6 +72,33 @@ int main(void)
     w->cell[6][8] = CELL_WALL;
     swing(false);
 
+    /* A held miss can connect on the very next tick if the enemy
+     * crosses into reach. Neither cancellation nor the full hit cooldown
+     * permits an extra attack. */
+    setup(39, 0);
+    swing(false);
+    assert(!w->mon[0].recoil_t);
+    w->mon[0].x = w->h.x + FX(37);
+    swing(true);
+    assert(w->mon[0].recoil_t == 3 && w->mon[0].recoil_x == 3 && !w->mon[0].recoil_y);
+    for (int i = 0; i < 4; i++) {
+        input_feed(&input, BTN_SKILL1);
+        practice_tick(&game, &input);
+    }
+    assert(!w->mon[0].recoil_t && w->hs.hits == 1);
+    for (int i = 0; i < 30; i++) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+    }
+    assert(w->hs.hits == 1);
+    setup(39, 0);
+    swing(false);
+    w->mon[0].x = w->h.x + FX(37);
+    input_feed(&input, 0);
+    practice_tick(&game, &input);
+    assert(!w->hs.hits && !w->mon[0].recoil_t);
+    puts("PASS held range entry, recoil decay, full cooldown and clean release");
+
     setup(20, 0);
     w->nmon = 4;
     w->mon[1] = w->mon[2] = w->mon[3] = w->mon[0];
