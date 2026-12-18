@@ -252,7 +252,16 @@ static void draw_monster(const World *w, const Monster *m)
     }
     if (m->weak_t > 0 && (w->tick & 4))                /* opened by a perfect dodge */
         fx_ellipse(x, y + 6, 18, RGB565(255, 200, 60));
-    gfx_blit(spr_mon(m->type, frame, big), x - size / 2, top, flags);
+    int sprite_x = x - size / 2, sprite_y = top;
+#ifdef PRACTICE_TOUCH
+    if (m->recoil_t) {
+        /* Three frames of give. Keep the bar, shadow and warning fixed. */
+        sprite_x += m->recoil_x * m->recoil_t / 3;
+        sprite_y += m->recoil_y * m->recoil_t / 3;
+        flags &= ~BLIT_WHITE;
+    }
+#endif
+    gfx_blit(spr_mon(m->type, frame, big), sprite_x, sprite_y, flags);
     if (m->freeze)
         gfx_rect(x - size / 2, top, size, size, RGB565(140, 210, 255));
     status_marks(w, m, x, top);

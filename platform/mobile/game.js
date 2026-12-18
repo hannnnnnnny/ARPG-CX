@@ -80,7 +80,7 @@ function show(s) {
     hud();
     paint();
     $('hint').textContent = s === 'play' ? '金色标记可命中　·　红圈蓄满前闪避' :
-        s === 'choice' ? '第一波已清除 · 生命将回满' : '灰烬试炼 · 弧光版 02';
+        s === 'choice' ? '第一波已清除 · 生命将回满' : '灰烬试炼 · 弧光版 03';
     if (s === 'start')
         panel('灰烬试炼', '左手摇杆移动，右手长按攻击<br>青色脚环是你，金色标记出现就能打中', '开始战斗', begin);
     if (s === 'pause') panel('已暂停', '战场已冻结', '继续战斗', () => show('play'));
@@ -192,13 +192,21 @@ function loop(now) {
         let raw = keyboard | taps;
         for (const b of held.values()) raw |= b;
         taps = 0;
-        sound(w.tick(raw, x, y));
+        const events = w.tick(raw, x, y);
+        sound(events);
         const s = read(0);
         if (s === 2 || s === 4 || s === 5) {
             show(s === 2 ? 'choice' : s === 4 ? 'win' : 'loss');
             break;
         }
         hud();
+        // Even after a late browser frame, present contact before the next
+        // simulation step can move the blade away. Carry forward spare time.
+        if (events & HIT) {
+            paint(256);
+            requestAnimationFrame(loop);
+            return;
+        }
     }
     if (mode === 'play' && read(0) === 1) paint(Math.round(256 * acc / step));
     requestAnimationFrame(loop);

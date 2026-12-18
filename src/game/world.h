@@ -67,6 +67,10 @@ typedef struct {
     fx      px, py;      /* position at the previous tick (render interpolation) */
     double  hp, max_hp, dmg;
     int16_t atk_cd, flash, anim, slam_cd;
+#ifdef PRACTICE_TOUCH
+    int8_t recoil_x, recoil_y;
+    uint8_t recoil_t;            /* sprite only, never displaces the warning */
+#endif
     int16_t windup;      /* boss slam wind-up ticks left (a ring fills on the ground) */
     int16_t weak_t;      /* opened by a perfect dodge: takes WEAK_MULT damage */
     uint8_t dodged;      /* the hero rolled out of this wind-up */

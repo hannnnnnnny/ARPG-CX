@@ -167,7 +167,9 @@ void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool re
     bool hit = w->swing_face != 0;
     int phase = (hit ? 8 : 5) - w->h.attack_t;
     int face = hit ? w->swing_face : w->h.face;
-    int t = MAX(0, phase * 256 + alpha - 128);
+    /* Keep contact on the captured axis for its first tick, even at
+     * the end of an interpolated frame. The hero stays fully steerable. */
+    int t = hit ? MAX(0, (phase - 1) * 256 + alpha) : MAX(0, phase * 256 + alpha - 128);
     int advance = MIN(HALF_SWEEP, t * HALF_SWEEP / 512);
     int angle = w->sweep + face * advance;
     int back = CLAMP((t - 512) / (hit ? 5 : 2), 0, 256);

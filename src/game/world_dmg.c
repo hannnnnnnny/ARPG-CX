@@ -345,6 +345,15 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
 #ifdef GFX_HD
         if (w->practice && !h->rune && !p->low_power) {
             int face = m->x > w->h.x ? 1 : -1;
+#ifdef PRACTICE_TOUCH
+            /* Pin the contact to the struck edge. Recoil is visual only,
+             * including against a skeleton already committed to a swing. */
+            fx rx, ry;
+            step_toward(w->h.x, w->h.y, m->x, m->y, FX(3), &rx, &ry);
+            m->recoil_x = (int8_t)((rx + SIGN(rx) * FX(0.5)) / FX_ONE);
+            m->recoil_y = (int8_t)((ry + SIGN(ry) * FX(0.5)) / FX_ONE);
+            m->recoil_t = 4;  /* monsters_update ages it on this tick */
+#endif
             /* Local contact instead of whitening the entire skeleton.
              * x2 carries the direction in which the flecks fly. */
             m->flash = 0;

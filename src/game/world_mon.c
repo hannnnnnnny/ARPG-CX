@@ -157,6 +157,9 @@ void monsters_update(World *w, Profile *p)
             continue;
         m->anim++;
         if (m->flash > 0) m->flash--;
+#ifdef PRACTICE_TOUCH
+        if (m->recoil_t) m->recoil_t--;
+#endif
         tick_statuses(w, p, i);
         if (!m->alive)
             continue;

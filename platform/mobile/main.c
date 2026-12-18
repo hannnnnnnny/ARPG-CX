@@ -91,6 +91,7 @@ API(readout)(int key)
     case 14: return w->tick;
     case 15: return FX_TO_INT(w->mon[0].x);
     case 16: return w->mon[0].windup;
+    case 17: return w->mon[0].recoil_t;
     default: return 0;
     }
 }
