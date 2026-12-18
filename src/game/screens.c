@@ -275,7 +275,7 @@ void title_render(Game *g)
     title_backdrop(g->tick);
     font_draw_centered(13, "DRAEMVORN", C_TITLE, C_SHADE, 5);
     if (g->title_sel == TI_PLAY)
-        font_draw_centered(56, practice_text("MANUAL FIGHT  /  NO SAVE", "手动战斗  /  不存档", "手動戰鬥  /  不存檔"),
+        font_draw_centered(56, practice_text("2 WAVES    MANUAL    NO SAVE", "两波手动战斗    不存档", "兩波手動戰鬥    不存檔"),
                            C_TEXT, C_SHADE, 1);
     else if (g->title_sel == TI_NEW || g->title_sel == TI_CONTINUE || g->title_sel == TI_LOAD)
         font_draw_centered(56, practice_text("CAMPAIGN  /  SAVE SLOTS", "地牢  /  存档", "地牢  /  存檔"),
@@ -285,7 +285,7 @@ void title_render(Game *g)
         int y = title_y(i);
         const char *label = items[i];
         if (play)
-            label = practice_text("PLAY", "开始战斗", "開始戰鬥");
+            label = practice_text("PLAY TRIAL", "开始试炼", "開始試煉");
         if (i == TI_LANG) {
             snprintf(buf, sizeof buf, "LANGUAGE / %s", lang_name(g->p.lang));
             label = buf;
@@ -296,8 +296,10 @@ void title_render(Game *g)
         }
         font_draw_centered(y, label, !title_enabled(g, i) ? C_DIM : on ? C_SEL : C_TEXT, C_SHADE, play ? 2 : 1);
     }
-    font_draw_centered(171, practice_text("ENTER / PAD A / CLICK", "ENTER / 手柄 A / 点击", "ENTER / 手把 A / 點擊"),
-                       C_SEL, C_SHADE, 1);
+    const char *prompt = g->pad_active
+        ? practice_text("STICK / D-PAD MOVE    A SELECT", "方向键选择    A 确定", "方向鍵選擇    A 確定")
+        : practice_text("UP / DOWN    ENTER OR CLICK", "上下选择    ENTER 或点击", "上下選擇    ENTER 或點擊");
+    font_draw_centered(170, prompt, C_SEL, C_SHADE, 1);
 #else
     static const char *const items[TI_COUNT] = { "CONTINUE", "NEW GAME", "LOAD GAME", "", "QUIT" };
     int i;
