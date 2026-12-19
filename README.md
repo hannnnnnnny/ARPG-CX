@@ -375,20 +375,27 @@ files from `.tools/fonts12/` (the 12px monospaced BDF release).
 
 ### Play a short fight (Windows source build)
 
-Choose **Play Trial** with Enter, pad A or a click. With an existing save,
-**Continue** is selected first. Each wave waits for your first action.
-The temporary hero never fights on its own. Campaign saves, rewards and
-offline time stay separate.
+Choose **Manual Run** with Enter, pad A or a click. If you have a save,
+**Continue** stays selected. Move up once to pick the run. Each wave waits
+for your first action. The temporary hero never fights on its own.
+Campaign saves, rewards and offline time stay separate.
 
 - Move with WASD or the stick. Hold **1** or **X** on the pad to swing.
   Click the floor to walk, or hold left click on a foe to chase and attack.
-- Walk out of the red ring or roll with Shift or pad B. Press Q or click the left stick for a potion.
-- The first clear refills a spent potion. In wave two a slow golem joins a skeleton.
-  Frost pauses nearby attacks. Thunder jumps once from the struck foe to a
-  nearby enemy within 44 pixels and line of sight. Both trigger on contact with a three-second
-  cooldown. Esc or pad B skips the rune. The second wave starts at full health.
-- Esc or pad A pauses. Enter or A resumes, or restarts after victory or defeat.
-  Use Up/Down to select an action. Esc or B returns to the title from either screen.
+- Walk out of the red ring or roll with Shift or pad B. Use Q or press the
+  left stick to drink a potion. At half health or lower, a clickable reminder
+  appears once per run for three seconds if you have a potion ready.
+- The first clear refills a spent potion. Wave two starts at full health
+  against a skeleton and a golem. Choose **Frost** to delay the slam or let
+  the enemies group up and use **Thunder** to hit both. The chain jumps once
+  within 44 pixels and line of sight. Both runes trigger on contact with a
+  three-second cooldown. Use Left/Right and Enter or A, or click a card.
+  Esc, right click or pad B skips the rune.
+- Esc, right click or pad A pauses. Enter or A resumes. After a win or loss,
+  check your waves, rune and time, then press Enter or A to play again.
+  Immediate rematches alternate your starting side in the first wave.
+  Choose **Title** with Up/Down and confirm, click it, or use Esc or pad B
+  from the pause or result screen. Returning to the title resets the sequence.
 
 [Build and test the standalone touch practice room](platform/mobile/README.md)
 
