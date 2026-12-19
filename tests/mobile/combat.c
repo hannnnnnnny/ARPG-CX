@@ -96,6 +96,12 @@ static void weapons(bool heavy)
     assert(w->strike_count == 1 && w->blade_hand == !heavy);
     setup(reach, 0);
     w->weapon_heavy = heavy;
+    game.sparring.rune_eff = RN_FROST;
+    w->mon[0].hp = w->mon[0].max_hp = 300;
+    swing(true);
+    assert(w->mon[0].freeze && w->rune_cd == RUNE_SWIFT_TICKS - 1);
+    setup(reach, 0);
+    w->weapon_heavy = heavy;
     w->mon[0].x++;
     swing(false);
     assert(!w->strike_count);

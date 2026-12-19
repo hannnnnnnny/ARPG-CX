@@ -201,7 +201,16 @@ void runes_practice_hit(World *w, Profile *p, int target)
 {
     if (w->rune_cd || !rune_is_effect(p->rune_eff))
         return;
-#ifndef PRACTICE_TOUCH
+#ifdef PRACTICE_TOUCH
+    if (w->weapon_heavy && p->rune_eff == RN_FROST) {
+        /* A 48-unit contact can lie outside a hero-centred 40-unit nova.
+         * Keep its radius and centre the burst between hand and foe. */
+        const Monster *m = &w->mon[target];
+        Hit h = rune_hit(w, 1.2, EL_COLD, ST_FREEZE, TICK_HZ * 3 / 2);
+        nova(w, p, FX_TO_INT((m->x + w->h.x) / 2), FX_TO_INT((m->y + w->h.y) / 2),
+             40, &h, rune_color(RN_FROST));
+    } else
+#else
     if (p->rune_eff == RN_THUNDER)
         practice_chain(w, p, target);
     else
