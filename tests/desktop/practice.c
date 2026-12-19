@@ -436,6 +436,30 @@ static void mouse_release(void)
     puts("PASS  title navigation, Chinese Play, release cancels chase and damage");
 }
 
+static void mouse_skip(void)
+{
+    init();
+    click(160, 82, 1);
+    step(0);
+    click(200, 104, 100);
+    assert(game.arena == ARENA_CHOICE);
+    step(0);
+    hold(BTN_MOUSE_R, 30);
+    assert(game.arena == ARENA_READY && !game.sparring.rune_eff);
+    step(0);
+    step(BTN_MOUSE_R);
+    assert(game.arena == ARENA_PAUSED);
+    step(0);
+    click(160, 108, 20);
+    assert(game.arena == ARENA_READY && !w->h.dodge_cd);
+    step(0);
+    step(BTN_MOUSE_R);
+    step(0);
+    hold(BTN_MOUSE_R, 20);
+    assert(game.state == GS_TITLE && !game.quit);
+    puts("PASS  mouse-only skip, pause, held resume and exit");
+}
+
 static void mouse_run(void)
 {
     int i;
@@ -619,6 +643,7 @@ int main(void)
     rune_effects();
     potion_refill();
     mouse_release();
+    mouse_skip();
     mouse_run();
     pad_run();
     window_sizes(false);

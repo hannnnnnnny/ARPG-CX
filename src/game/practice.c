@@ -157,6 +157,11 @@ void practice_tick(Game *g, Input *in)
 {
     World *w = &g->s.w;
     bool ok = in_ok(in) && !in_pressed(in, BTN_AUTO);
+#ifndef PRACTICE_TOUCH
+    /* Practice bypasses game_mouse_ui, including its normal right-click Back. */
+    if (in->mouse && in_pressed(in, BTN_MOUSE_R))
+        in->pressed |= BTN_BACK;
+#endif
     bool back = in_back(in) && !in_pressed(in, BTN_DODGE);
     if (g->arena == ARENA_CHOICE) {
         choose_rune(g, in, ok);
@@ -243,8 +248,8 @@ static void render_choice(const Game *g)
     }
     const char *nav = g->pad_active
         ? practice_text("LEFT / RIGHT    A SELECT    B SKIP", "左右选择    A 确定    B 跳过", "左右選擇    A 確定    B 跳過")
-        : practice_text("LEFT / RIGHT    ENTER OR CLICK    ESC SKIP", "左右选择    ENTER 或点击    ESC 跳过",
-                        "左右選擇    ENTER 或點擊    ESC 跳過");
+        : practice_text("LEFT RIGHT   ENTER/CLICK   ESC/RIGHT CLICK SKIP", "左右选择  ENTER 或点击    ESC 或右键跳过",
+                        "左右選擇  ENTER 或點擊    ESC 或右鍵跳過");
     font_draw_centered(155, nav, 0xffff, 0, 1);
 }
 
@@ -363,8 +368,8 @@ static void controls(const Game *g)
     } else {
         font_draw_centered(209, practice_text("WASD MOVE    HOLD 1 ATTACK    SHIFT DODGE",
                            "WASD 移动    按住 1 攻击    SHIFT 闪避", "WASD 移動    按住 1 攻擊    SHIFT 閃避"), LIGHT, 0, 1);
-        snprintf(buf, sizeof buf, practice_text("Q POTION (%d)    ESC PAUSE",
-                 "Q 药水 (%d)    ESC 暂停", "Q 藥水 (%d)    ESC 暫停"), w->h.potions);
+        snprintf(buf, sizeof buf, practice_text("Q POTION (%d)    ESC / RIGHT CLICK PAUSE",
+                 "Q 药水 (%d)    ESC 或右键暂停", "Q 藥水 (%d)    ESC 或右鍵暫停"), w->h.potions);
     }
     font_draw_centered(224, buf, TEAL, 0, 1);
 }
