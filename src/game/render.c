@@ -42,6 +42,10 @@ static int ipx(fx prev, fx cur)
     fx d = cur - prev;
     if (d > FX(24) || d < -FX(24))
         return FX_TO_INT(cur);
+#ifdef PRACTICE_TOUCH
+    /* Symmetric rounding makes a short rightward nudge as visible as left. */
+    prev += FX(0.5);
+#endif
     return FX_TO_INT(prev + (fx)((int64_t)d * g_alpha / 256));
 }
 

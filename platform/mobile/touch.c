@@ -77,7 +77,7 @@ void touch_strike(World *w, Profile *p, int period)
 {
     HeroRT *h = &w->h;
     int mx = w->cmd.mx, my = w->cmd.my;
-    if (h->attack_t && w->swing_face)
+    if (!mx && !my && h->attack_t && w->swing_face)
         h->face = w->swing_face;
     if (w->cmd.cast != 0 || (h->atk_cd && w->swing_face))
         return;

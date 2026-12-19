@@ -54,7 +54,7 @@ API(tick)(int buttons, int x, int y)
     if (tick != w->tick) {
         int dx = w->cmd.mx - old_x, dy = w->cmd.my - old_y;
         bool steer = (w->cmd.mx || w->cmd.my) &&
-                     (dx * dx + dy * dy > 900 || (!old_x && !old_y));
+                     (dx * dx + dy * dy > 900 || w->cmd.mx * old_x + w->cmd.my * old_y <= 0);
         if ((!roll && (w->h.dodge_t || steer)) || (roll && !w->h.dodge_t)) {
             w->h.px += (w->h.x - w->h.px) * 2 / 3;
             w->h.py += (w->h.y - w->h.py) * 2 / 3;

@@ -27,7 +27,14 @@ function clearControls() {
     document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
 }
 
+let presentedTick = -1, presentedAlpha = 0;
 function paint(alpha = 256) {
+    // A contact frame presents the current pose immediately. Never draw
+    // an earlier time on the following rAF within the same logic tick.
+    const tick = read(14);
+    if (presentedTick === tick && alpha < presentedAlpha) alpha = presentedAlpha;
+    presentedTick = tick;
+    presentedAlpha = alpha;
     const ptr = w.frame(alpha);
     const src = new Uint16Array(w.memory.buffer, ptr, 640 * 480);
     for (let row = 0, k = 0; row < canvas.height; row++) {
@@ -74,6 +81,8 @@ function panel(title, sub, label, fn) {
 function show(s) {
     clearControls();
     mode = s;
+    presentedTick = -1;
+    acc = 0;
     document.body.dataset.stage = s;
     $('controls').hidden = s !== 'play';
     $('modal').hidden = s === 'play';
@@ -151,7 +160,9 @@ function move(e) {
     const dx = e.clientX - r.x - r.width / 2, dy = e.clientY - r.y - r.height / 2;
     const len = Math.hypot(dx, dy), radius = r.width * .26;
     const k = Math.min(1, radius / (len || 1));
-    const speed = Math.min(1, Math.max(0, (len - 6) / (radius - 6)));
+    // A quiet centre for finger jitter, then a quick walking band.
+    const travel = Math.max(0, Math.min(1, (len - 3) / (radius - 3)));
+    const speed = travel ? .20 + .80 * Math.sqrt(travel) : 0;
     x = Math.round(100 * speed * dx / (len || 1));
     y = Math.round(100 * speed * dy / (len || 1));
     $('thumb').style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
