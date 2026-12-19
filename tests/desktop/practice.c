@@ -100,6 +100,7 @@ static void ready(void)
     assert(w->tick == 0 && !w->kills && !w->hs.hits && w->nmon == 1);
     assert(w->h.hp == w->st.max_hp && !w->h.dodge_cd && !w->h.atk_cd);
     assert(!game.sparring.rune_eff && !game.sparring.auto_battle && !w->rune_cd);
+    assert(game.recovery_t < 0);
     assert(!game.sparring.total_kills && !game.sparring.gold);
     game_render(&game);
 }
@@ -611,6 +612,71 @@ static void pad_run(void)
     puts("PASS  XInput samples: title, stick, roll, pause, held rune choice, win/loss rematch, menu, keyboard return");
 }
 
+static bool heal_drawn(void)
+{
+    game_render(&game);
+    return fb[220 * GFX_S * FB_W + 14 * GFX_S] == RGB565(255, 202, 105);
+}
+
+static void take_hits(void)
+{
+    step(BTN_RIGHT);
+    for (int i = 0; i < 600 && w->h.hp > w->st.max_hp / 2; i++) {
+        assert(game.recovery_t <= 0);
+        step(0);
+    }
+    assert(game.arena == ARENA_FIGHT && w->h.hp <= w->st.max_hp / 2);
+}
+
+static void heal_prompt(void)
+{
+    for (int run = 0; run < 3; run++) {
+        init();
+        step(BTN_OK);
+        take_hits();
+        assert(game.recovery_t == 3 * TICK_HZ && heal_drawn());
+        double hp = w->h.hp;
+        step(BTN_BACK);
+        hold(0, 4 * TICK_HZ);
+        assert(!heal_drawn() && game.recovery_t == 3 * TICK_HZ);
+        step(BTN_OK);
+        assert(heal_drawn() && w->h.hp == hp);
+        if (run == 2) {
+            hold(0, 3 * TICK_HZ);
+            assert(!game.recovery_t && !heal_drawn() && w->h.hp <= hp && w->h.potions);
+            for (int i = 0; i < 600 && game.arena == ARENA_FIGHT; i++) {
+                step(0);
+                assert(!game.recovery_t);
+            }
+            assert(game.arena == ARENA_LOST && !heal_drawn());
+            step(BTN_OK);
+            ready();
+            continue;
+        }
+        if (run == 0)
+            step(BTN_POTION);
+        else
+            pad(PAD_LS, 1);
+        assert(heard(SND_POTION) && w->h.hp > hp && !w->h.potions && !heal_drawn());
+        printf("PASS  %s potion %.0f -> %.0f HP after taking hits\n", run ? "stick" : "Q", hp, w->h.hp);
+        hold(BTN_SKILL1, 160);
+        assert(game.arena == ARENA_CHOICE && game.potion_refilled && !game.recovery_t);
+        step(BTN_BACK);
+        take_hits();
+        assert(w->h.potions && !game.recovery_t && !heal_drawn());
+    }
+    init();
+    step(BTN_OK);
+    step(BTN_RIGHT);
+    for (int i = 0; i < 300 && w->h.hp == w->st.max_hp; i++)
+        step(0);
+    step(BTN_POTION);
+    assert(!w->h.potions);
+    take_hits();
+    assert(!heal_drawn() && !w->h.potion_cd);
+    puts("PASS  heal cue freezes unseen on pause, expires once, respects refill, empty charge and death");
+}
+
 static void window_sizes(bool saved)
 {
     static const int windows[][2] = { {640,480}, {1280,720}, {1280,960}, {1920,1080} };
@@ -628,6 +694,12 @@ static void window_sizes(bool saved)
         assert(view_pointer(cw / 2, y + 82 * GFX_S * s, s, x, y, &mx, &my));
         click(mx, my, 3);
         ready();
+        take_hits();
+        assert(heal_drawn());
+        assert(view_pointer(x + 110 * GFX_S * s, y + 228 * GFX_S * s, s, x, y, &mx, &my));
+        double hp = w->h.hp;
+        click(mx, my, 1);
+        assert(w->h.hp > hp && heard(SND_POTION) && !w->h.potions && !heal_drawn());
         step(0);
         step(BTN_BACK);
         step(0);
@@ -703,6 +775,7 @@ int main(void)
     mouse_skip();
     mouse_run();
     pad_run();
+    heal_prompt();
     window_sizes(false);
     save_and_runner();
     return 0;
