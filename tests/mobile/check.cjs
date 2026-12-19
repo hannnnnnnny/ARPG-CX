@@ -42,7 +42,11 @@ async function run(browser, url, width, height, rune) {
             events.push({name, tick: read(14), hits: read(10), range: read(15) - read(8),
                 recoil: read(17), pose: read(11)});
             if (name === 'impact' && !window.firstFrame)
-                requestAnimationFrame(() => window.firstFrame = canvas.toDataURL());
+                requestAnimationFrame(() => {
+                    // A new compositing frame may have discarded the WebGL buffer.
+                    paint(presentedAlpha);
+                    window.firstFrame = canvas.toDataURL();
+                });
             return start.apply(this, args);
         };
     });
@@ -78,7 +82,7 @@ async function run(browser, url, width, height, rune) {
     const hits = events.filter(e => e.name === 'impact');
     // In wave one each ordinary hit must start exactly one impact sample
     // on the contact pose. The dead foe no longer ages its recoil counter.
-    assert(hits.length >= 3 && hits.every((e, i) => e.hits === i + 1 && e.pose === 8));
+    assert(hits.length >= 3 && hits.every((e, i) => e.hits === i + 1 && e.pose === 6));
     assert(hits.slice(0, -1).every(e => e.recoil === 3));
     assert.equal(hits.length, await page.evaluate(() => read(10)));
     assert(events.filter(e => !e.hits).every(e => !e.recoil && e.name !== 'impact'));

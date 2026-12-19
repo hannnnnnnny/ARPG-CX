@@ -11,6 +11,14 @@ const baseline = process.argv.includes('--baseline');
 async function test(browser, url, width, height) {
     const p = await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
     await p.addInitScript(() => {
+        // Track the first submitted ground ring vertex. Project it onto
+        // the canvas at subpixel precision, without synchronous readback.
+        const upload = WebGLRenderingContext.prototype.bufferSubData;
+        WebGLRenderingContext.prototype.bufferSubData = function(target,offset,vertices) {
+            if (target===this.ARRAY_BUFFER && vertices.length)
+                window.ringX = (vertices[0]-32)*this.canvas.width/256;
+            return upload.apply(this,arguments);
+        };
         let time = .05, queued = [];
         window.requestAnimationFrame = f => queued.push(f);
         window.advance = frames => {
@@ -53,14 +61,17 @@ async function test(browser, url, width, height) {
     const attack = await point(2,'atk'), dodge = await point(3,'roll');
     const frame = frames => p.evaluate(n => {
         advance(n);
-        // Read the mint arrow over the actual rendered hero.
-        const data = ctx.getImageData(0,128,canvas.width,9).data;
-        let marker = -1;
-        for (let i=0; i<data.length; i+=4)
-            if (data[i]<160 && data[i+1]>185 && data[i+2]>165) {
-                marker = i/4 % canvas.width;
-                break;
-            }
+        let marker = window.ringX;
+        if (marker === undefined) {
+            // Older 2D baseline builds used a mint arrow.
+            const data = ctx.getImageData(0,128,canvas.width,9).data;
+            marker = -1;
+            for (let i=0; i<data.length; i+=4)
+                if (data[i]<160 && data[i+1]>185 && data[i+2]>165) {
+                    marker = i/4 % canvas.width;
+                    break;
+                }
+        }
         return {tick:read(14),x:read(8),marker,attack:read(11),hits:read(10),roll:read(12),cd:read(4)};
     }, frames);
     const start = await frame(0);
@@ -113,7 +124,7 @@ async function test(browser, url, width, height) {
         console.log(width, 'stick cancel, two-tick roll grace and no release follow-up PASS');
     }
     // A fresh run isolates shallow input and forward movement across
-    // contact. Sample canvas pixels, including frames between logic ticks.
+    // contact. Include frames between logic ticks.
     await p.reload();
     await p.locator('#go').tap();
     const origin = await frame(0);
