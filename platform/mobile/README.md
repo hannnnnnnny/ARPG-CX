@@ -1,9 +1,15 @@
-# Draemvorn mobile practice room · 弧光版 04
+# Draemvorn · 弧光版 05 · 3D
 
-This standalone page wraps the HD practice room, its original sprites and
-the same 30 Hz simulation. It has no account, save slot, telemetry or network
-dependencies. The web build alone defines `PRACTICE_TOUCH`. Windows and
-calculator builds keep their own controls, range, visuals and audio.
+A fixed tilted camera looks into an original low-poly crypt. The mobile
+WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
+for the room and one for the moving meshes. Resolution is capped at 1.75x
+and 896 pixels wide. The WASM reactor runs the same planar 30 Hz practice
+simulation. It exports interpolated positions, weapon angles, reach and
+live warning radii. The page needs WebGL and shows a message if unavailable.
+
+There are no accounts, save slots, telemetry or network dependencies. The
+web build alone defines `PRACTICE_TOUCH`. Desktop and calculator controls,
+presentation and save formats are independent of this scene.
 
 ## Build
 
@@ -23,9 +29,12 @@ notices. Only that HTML is needed for hosting. Keep generated files under build/
 
 ## Play
 
-Tap 开始战斗. Drag the left stick to control direction and speed. The mint
-ring marks the hero. Gold brackets mark the selected reachable enemy. Hold
-攻击 to slash while moving. The blade turns to the target at the start of
+Tap a weapon to start. 双刃 (1) alternates short blades every 6 ticks
+with 38 units of reach and a 79° arc. 重刃 (2) sweeps every 13 ticks with
+48 units of reach and a 135° arc. Both strike immediately in range.
+Drag the left stick to control direction and speed. The mint ring marks
+the hero. Gold diamonds mark the selected reachable enemy. Hold the
+right attack button to slash while moving. Aim is captured at the start of
 each swing, and can catch another enemy within the forward arc. A grey
 sweep with only air noise is a miss. Move out of the filling red circle
 or tap 闪避 to roll. 药水 heals once per run. After the duel, pick a path
@@ -41,7 +50,8 @@ from the opposite side. Hold attack across the change or release to wait.
   Each leg can hit each enemy once. Both techniques recharge in 1.6 seconds.
 - 霜冻 (1) freezes nearby enemies. 雷击 (2) strikes multiple targets.
   Both have a three-second cooldown. 只用普攻 (Esc) keeps the basic attack.
-- Tap 再战一次 after either ending. No choice or reward carries over.
+- Tap 再战一次 to keep your weapon or the switch button to start with the
+  other one. Both give you a fresh hero and a fresh path choice.
 
 Keyboard controls are WASD or arrows, Space to attack, Shift to dodge, Q to
 heal, Esc to pause and Enter to start or resume. The page honors the system
@@ -60,12 +70,14 @@ python3 platform/mobile/build.py
 node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
 node tests/mobile/paths.cjs
+node tests/mobile/room.cjs
+node tests/mobile/loadouts.cjs
 sh tools/check_practice.sh
 sh tools/build_host.sh
 build/tests
 ```
 
-The C fixtures cover non-contact hits up to 38 logical pixels, one fixed-point
+The C fixtures cover both ranges (38 and 48 logical units), one fixed-point
 unit beyond the edge, oblique angles, secondary targets, walls, rune damage,
 sound flags and mid-swing controls. The browser test serves the built file
 on ephemeral localhost, drives real pointer events in portrait and landscape,
@@ -77,14 +89,20 @@ These checks do not verify physical phone speakers or Safari.
 ### Input and contact checks
 
 The timing test advances browser presentation at 60 Hz. It reads the hero
-marker from the canvas as well as the underlying 30 Hz position. To compare
+ring vertex in the WebGL upload and the underlying 30 Hz position. To compare
 with the original Arc 02 HTML, run
 `node tests/mobile/timing.cjs /path/to/arc02/index.html --baseline`.
 The baseline mode records the original input delays without enforcing the
 new thresholds. The current page must respond on the next update, drop
 cancelled taps and stop attacking on release. One deliberate dodge press
 can be made up to two ticks before it is ready. A held attack can connect
-on the last roll step or when the enemy comes within 38 pixels.
+on the last roll step or when the enemy enters range.
+
+The room test checks occlusion by reversing the order of overlapping
+meshes in a copy of the scene, then drives the actual page with touches.
+It checks switching, rotation, audio unavailable and the WebGL error
+message. The separate reactor test clears both weapons with each of the
+four paths and with ordinary attacks.
 
 The timing check also samples an 8 CSS pixel nudge and forward travel
 through contact. Compare with a built Arc 03 page by passing its path and
