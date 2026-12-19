@@ -362,6 +362,10 @@ static void controls(const Game *g)
     const char *wave = w->nmon == 1
         ? practice_text("WAVE 1/2    SKELETON", "第一波    骷髅", "第一波    骷髏")
         : practice_text("WAVE 2/2    SKELETON + GOLEM", "第二波    骷髅 + 石像", "第二波    骷髏 + 石像");
+    if (w->nmon == 1 && g->arena == ARENA_READY)
+        wave = g->start_right
+            ? practice_text("WAVE 1/2    SKELETON ON LEFT", "第一波    骷髅在左边", "第一波    骷髏在左邊")
+            : practice_text("WAVE 1/2    SKELETON ON RIGHT", "第一波    骷髅在右边", "第一波    骷髏在右邊");
     font_draw_centered(179, wave, GOLD, 0, 1);
     if (alert)
         font_draw_centered(194, alert, LIGHT, 0, 1);
