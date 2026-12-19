@@ -1,5 +1,6 @@
 /* Import-free WASI reactor. Only the disposable practice room is reachable. */
 #include "game/game.h"
+#include "touch.h"
 #include "game/world_int.h"
 #include "game/render.h"
 #include "gfx/gfx.h"
@@ -36,6 +37,18 @@ API(start)(void)
     practice_start(&g);
     sounds = 0;
     return 1;
+}
+
+/* The two techniques and plain route use the normal skip transition.
+ * Original runes still go through the engine's left/right choice. */
+API(technique)(int id)
+{
+    if (g.arena != ARENA_CHOICE || id < TOUCH_PLAIN || id > TOUCH_RETURN)
+        return 0;
+    g.s.w.technique = id;
+    input_feed(&in, BTN_BACK);
+    practice_tick(&g, &in);
+    return g.arena == ARENA_READY;
 }
 
 API(tick)(int buttons, int x, int y)
@@ -92,6 +105,13 @@ API(readout)(int key)
     case 15: return FX_TO_INT(w->mon[0].x);
     case 16: return w->mon[0].windup;
     case 17: return w->mon[0].recoil_t;
+    case 18: return w->technique;
+    case 19: return w->breaks;
+    case 20: return w->counters;
+    case 21: return w->outward_hits;
+    case 22: return w->return_hits;
+    case 23: return w->nmon;
+    case 24: return (int)w->h.barrier;
     default: return 0;
     }
 }

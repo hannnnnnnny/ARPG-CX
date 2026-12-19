@@ -227,10 +227,7 @@ static void draw_monster(const World *w, const Monster *m)
         if (w->practice) {
             int radius = practice_reach(m), duration = practice_windup(m);
             int r = radius * (duration - m->windup) / duration;
-            bool iced = false;
-#ifndef PRACTICE_TOUCH
-            iced = m->freeze != 0;
-#endif
+            bool iced = m->freeze != 0;
             uint16_t rim = iced ? RGB565(104, 188, 250) : RGB565(255, 85, 52);
             uint16_t fill = iced ? RGB565(190, 238, 255) : RGB565(255, 185, 75);
             gfx_circle(x, y, radius, rim);

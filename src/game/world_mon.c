@@ -164,7 +164,7 @@ void monsters_update(World *w, Profile *p)
         if (!m->alive)
             continue;
         if (m->freeze > 0) {
-#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+#ifdef GFX_HD
             /* A nearly complete warning should never fire on thaw. */
             if (w->practice && m->freeze == 1 && m->windup)
                 m->windup = MAX(m->windup, 12);

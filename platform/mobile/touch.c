@@ -72,6 +72,26 @@ void touch_control(World *w, Profile *p, int period)
     touch_strike(w, p, period);
 }
 
+/* An ordinary close hit creates a window. Catching a committed
+ * warning additionally protects the player from the other attacker. */
+static void break_guard(World *w, Monster *m)
+{
+    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
+    if (!m->alive || w->rune_cd || dx * dx + dy * dy > (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH))
+        return;
+    if (m->windup) {
+        w->counters++;
+        hero_add_barrier(w, .20);
+        w->h.barrier_t = 36;
+    }
+    w->breaks++;
+    m->windup = 0;
+    m->stun = 25;
+    m->weak_t = 32;
+    w->rune_cd = 48;
+    world_sound(w, SND_CAST_FIRE);
+}
+
 /* Can also run on the final step of a roll without moving twice. */
 void touch_strike(World *w, Profile *p, int period)
 {
@@ -100,7 +120,10 @@ void touch_strike(World *w, Profile *p, int period)
         h->attack_t = 8;
         h->atk_cd = period;
         hero_gain_res(w, -w->st.b.skill[skill].cost);
-        runes_practice_hit(w, p, target);
+        if (w->technique == TOUCH_BREAK)
+            break_guard(w, &w->mon[target]);
+        else
+            runes_practice_hit(w, p, target);
     } else {
         h->attack_t = h->atk_cd = 5;
         world_sound(w, SND_CAST_PHYS);

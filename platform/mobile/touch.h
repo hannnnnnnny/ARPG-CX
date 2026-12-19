@@ -3,6 +3,8 @@
 
 #include "game/world_int.h"
 
+enum { TOUCH_PLAIN, TOUCH_BREAK, TOUCH_RETURN };
+#define BREAK_REACH 26
 #define BLADE_REACH 38
 #define HALF_SWEEP 9  /* 1/64 turns, about 51 degrees either side */
 void touch_control(World *w, Profile *p, int period);
