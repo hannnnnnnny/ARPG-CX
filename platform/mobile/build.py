@@ -30,6 +30,7 @@ licenses = [root / "LICENSE", *sorted(root.glob("assets/fonts*/**/*.txt"))]
 notices = "\n".join(p.read_text(encoding="utf-8").replace("--", "- -") for p in licenses)
 html = (here / "index.html").read_text(encoding="utf-8")
 html = html.replace("SOUND_HERE", (here / "sound.js").read_text(encoding="utf-8"))
+html = html.replace("ROOM_HERE", (here / "room.js").read_text(encoding="utf-8"))
 html = html.replace("GAME_HERE", (here / "game.js").read_text(encoding="utf-8"))
 html = html.replace("EMBED_HERE", b64encode(wasm.read_bytes()).decode("ascii"))
 html = html.replace("LICENSE_HERE", notices)

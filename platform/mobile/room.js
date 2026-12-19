@@ -269,3 +269,52 @@ function createRoom(canvas) {
             diamond(0,0,bar+4,1.6,0xffde6d);
         }
     }
+    function effect(s,i,t,still) {
+        const kind=s[i],age=s[i+4]/s[i+5],r=s[i+3];
+        at(s[i+1],s[i+2],still?0:t*.33);
+        if(kind===4) {
+            const c=s[i+3]?mint:0xd799ff;
+            solid(0,0,10,3,15,2,c);
+            for(const q of [-1,1]) solid(q*2,q*6,10,5,2,2,0xf9edff);
+        } else if(kind===5) {
+            if(still || age>.75) return;
+            for(let k=0;k<4;k++){
+                const a=k*Math.PI/2;
+                diamond(cos(a)*(3+6*age),sin(a)*(3+6*age),12,2.7-2*age,0xffe6a3);
+            }
+        } else if(kind===6) {
+            solid(0,0,2,2,2,still?14:39*(1-age),0xffeb7b,.4);
+        } else if(kind===7 || kind===8) {
+            if(!still) ring(0,0,.7,r*age,1.5,kind===7?0x8dd6ff:0xe57b44);
+        } else if(kind===9) {
+            at(s[i+1],s[i+2]+16);
+            solid(0,0,25,2,9,1,mint);
+            solid(0,0,25,9,2,1,mint);
+        }
+    }
+    function resize(){
+        const scale=Math.min(1.75,window.devicePixelRatio||1);
+        const width=Math.min(896,Math.round(canvas.clientWidth*scale));
+        if(width && canvas.width!==width){
+            canvas.width=width;
+            canvas.height=Math.round(width*5/8);
+        }
+        gl.viewport(0,0,canvas.width,canvas.height);
+    }
+    resize();
+    function render(scene,alpha,still) {
+        const t=read(14)+alpha;
+        n=0;
+        knight(scene,t,alpha,still);
+        for(let i=16;scene[i];i+=16){
+            if(scene[i]<=3) foe(scene,i,t,still);
+            else effect(scene,i,t,still);
+        }
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        draw(stone,fixed);
+        gl.bindBuffer(gl.ARRAY_BUFFER,actors);
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,n));
+        draw(actors,n/6);
+    }
+    return {render,resize};
+}

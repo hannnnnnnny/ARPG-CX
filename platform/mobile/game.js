@@ -1,10 +1,5 @@
 const canvas = document.querySelector('canvas');
-const ctx = canvas.getContext('2d', {alpha: false});
-const im = ctx.createImageData(canvas.width, canvas.height);
-const pixels = new Uint32Array(im.data.buffer), lut = new Uint32Array(65536);
-for (let n = 0; n < lut.length; n++)
-    lut[n] = 0xff000000 | ((n & 31) << 19) | ((n >> 5 & 63) << 10) | (n >> 11 << 3);
-
+let room;
 let w, read, mode = 'boot', stick = null, x = 0, y = 0;
 let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
 const held = new Map(), A = 4096, D = 4194304, H = 262144;
@@ -36,13 +31,12 @@ function paint(alpha = 256) {
     presentedTick = tick;
     presentedAlpha = alpha;
     const ptr = w.frame(alpha);
-    const src = new Uint16Array(w.memory.buffer, ptr, 640 * 480);
-    for (let row = 0, k = 0; row < canvas.height; row++) {
-        let i = (row + 40) * 640 + 64;
-        for (let col = 0; col < canvas.width; col++) pixels[k++] = lut[src[i++]];
-    }
-    ctx.putImageData(im, 0, 0);
+    room.render(new Float32Array(w.memory.buffer,ptr),alpha/256,quiet.matches);
 }
+
+window.addEventListener('resize', () => {
+    if (room && read) { room.resize(); paint(); }
+});
 
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const paths = ['普攻', '破势', '回刃'];
@@ -109,7 +103,7 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '初战告捷 · 满血迎战夹击与纵列' : '灰烬试炼 · 弧光版 04');
+        ? '初战告捷 · 满血迎战夹击与纵列' : '灰烬试炼 · 弧光版 05 · 3D');
     if (s === 'start')
         panel('灰烬试炼', '左手摇杆移动，右手长按攻击<br>青色脚环是你，金色标记出现就能打中', '开始战斗', begin);
     if (s === 'pause') panel('已暂停', '战场已冻结', '继续战斗', () => show('play'));
@@ -267,6 +261,13 @@ function loop(now) {
 
 (async () => {
     try {
+        room = createRoom(canvas);
+        if (!room) throw Error('WebGL');
+        canvas.addEventListener('webglcontextlost', e => {
+            e.preventDefault();
+            pause();
+            $('modal').textContent = '3D 画面已中断，请重新加载。';
+        });
         const bytes = Uint8Array.from(atob('EMBED_HERE'), c => c.charCodeAt(0));
         w = (await WebAssembly.instantiate(bytes, {})).instance.exports;
         w._initialize();
@@ -278,7 +279,8 @@ function loop(now) {
         show('start');
         requestAnimationFrame(loop);
     } catch (e) {
-        $('modal').textContent = '游戏未能加载，请用 Safari 打开。';
+        $('modal').textContent = room ? '游戏未能加载，请重新打开。'
+            : '此浏览器无法启动 WebGL 3D，请用支持 WebGL 的 Safari 打开。';
         console.error(e);
     }
 })();
