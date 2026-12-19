@@ -712,6 +712,82 @@ static void window_sizes(bool saved)
     printf("PASS  %s title, trial and return at four desktop viewport sizes\n", saved ? "existing" : "fresh");
 }
 
+/* Start with a real slot selected. Traverse the same outcome sequence with
+ * each device, including skip on the mirrored opening and loss in wave two. */
+static void saved_routes(void)
+{
+    enum { KEYS, MOUSE, PAD };
+    for (int device = KEYS; device <= PAD; device++) {
+        bool mouse = device == MOUSE;
+        uint32_t ok = device == PAD ? pad_bits(PAD_A, 0, 0, 0, 0) | INPUT_FROM_PAD : BTN_OK;
+        uint32_t hit = device == PAD ? pad_bits(PAD_X, 0, 0, 0, 0) | INPUT_FROM_PAD : BTN_SKILL1;
+        uint32_t skip = device == PAD ? pad_bits(PAD_B, 0, 0, 0, 0) | INPUT_FROM_PAD : BTN_BACK;
+        init();
+        assert(game.title_sel == 1);
+        if (mouse)
+            click(160, 82, 3);
+        else {
+            if (device == PAD) pad(PAD_UP, 1);
+            else step(BTN_UP);
+            hold(ok, 3);
+        }
+        for (int run = 0; run < 2; run++) {
+            ready();
+            assert(game.start_right == (run == 1));
+            step(0);
+            if (mouse) click(FX_TO_INT(w->mon[0].x), 104, 160);
+            else hold(hit, 160);
+            assert(game.arena == ARENA_CHOICE);
+            step(0);
+            if (mouse) {
+                if (run) hold(BTN_MOUSE_R, 20);
+                else click(90, 100, 20);
+            } else
+                hold(run ? skip : ok, 20);
+            assert(game.arena == ARENA_READY && !w->h.dodge_cd && !w->rune_cd);
+            assert(game.sparring.rune_eff == (run ? RN_NONE : RN_FROST));
+            step(0);
+            if (run) {
+                if (mouse) click(145, 104, 1);
+                else step(hit);
+                hold(0, 800);
+                assert(game.arena == ARENA_LOST && w->kills == 1 && !w->rune_cd);
+            } else {
+                if (mouse) {
+                    for (int i = 1; i <= 2; i++) {
+                        if (w->mon[i].alive)
+                            click(FX_TO_INT(w->mon[i].x), FX_TO_INT(w->mon[i].y), 250);
+                        step(0);
+                    }
+                } else
+                    hold(hit, 400);
+                assert(game.arena == ARENA_WON && w->kills == 3);
+            }
+            assert(!game.title_action && game.pad_active == (device == PAD));
+            game_render(&game);
+            step(0);
+            if (mouse) click(160, 108, 20);
+            else hold(ok, 20);
+        }
+        ready();
+        assert(!game.start_right);
+        step(0);
+        if (mouse) step(BTN_MOUSE_R);
+        else step(ok);
+        assert(game.arena == ARENA_PAUSED);
+        step(0);
+        if (mouse) click(160, 132, 3);
+        else {
+            if (device == PAD) pad(PAD_DOWN, 1);
+            else step(BTN_DOWN);
+            hold(ok, 3);
+        }
+        assert(game.state == GS_TITLE && game.title_sel == 1 && !game.quit);
+        printf("PASS  saved %s route: Frost win, retry, skip, loss, retry, exit to Continue\n",
+               mouse ? "mouse" : device == PAD ? "pad" : "keyboard");
+    }
+}
+
 static void launch(bool existing)
 {
     runner_saved = existing;
@@ -748,6 +824,7 @@ static void save_and_runner(void)
     step(BTN_BACK);
     assert(game.state == GS_TITLE && !w->practice);
     assert(save_load(&loaded, slot) == SAVE_OK && loaded.save_time == saved.save_time);
+    saved_routes();
     window_sizes(true);
     launch(true);
     assert(save_load(&loaded, slot) == SAVE_OK && loaded.gold == saved.gold &&
