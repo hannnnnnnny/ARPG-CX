@@ -16,7 +16,7 @@ const char *practice_text(const char *en, const char *hans, const char *hant)
     return lang_get() == LANG_ZHS ? hans : lang_get() == LANG_ZHT ? hant : en;
 }
 
-static void practice_room(World *w)
+static void practice_room(World *w, bool start_right)
 {
     int x, y;
     memset(w, 0, sizeof *w);
@@ -33,16 +33,17 @@ static void practice_room(World *w)
             w->cell[y][x] = CELL_FLOOR;
             w->var[y][x] = (uint8_t)rng_range(&w->rng, 0, 7);
         }
-    w->h.x = cell_center(7);
+    w->h.x = cell_center(start_right ? 12 : 7);
     w->h.y = cell_center(6);
-    w->h.face = 1;
-    spawn_monster(w, MT_SKELETON, 12, 6, false, false);
+    w->h.face = start_right ? -1 : 1;
+    spawn_monster(w, MT_SKELETON, start_right ? 7 : 12, 6, false, false);
+    w->mon[0].face = -w->h.face;
     w->mon[0].aggro = 1;
     w->mon[0].dmg = 14;
     world_snapshot_positions(w);
 }
 
-void practice_start(Game *g)
+static void begin_run(Game *g, bool start_right)
 {
     World *w = &g->s.w;
     Profile *p = &g->sparring;
@@ -55,7 +56,8 @@ void practice_start(Game *g)
     memset(p->skill_rank, 0, sizeof p->skill_rank);
     p->skill_rank[1] = 1;
     p->bar[0] = 1;
-    practice_room(w);
+    g->start_right = start_right;
+    practice_room(w, start_right);
     w->cls = p->cls;
     world_refresh_stats(w, p);
     w->st.aps = 2.6;
@@ -69,6 +71,11 @@ void practice_start(Game *g)
     g->title_action = false;
     g->nav_pending = g->toast_t = 0;
     g->nav_ok = false;
+}
+
+void practice_start(Game *g)
+{
+    begin_run(g, false);
 }
 
 static void leave_room(Game *g)
@@ -179,8 +186,13 @@ void practice_tick(Game *g, Input *in)
         else if (ok || action_clicked(in, PRIMARY_Y)) {
             if (g->arena == ARENA_PAUSED)
                 g->arena = g->before_pause;
-            else
+            else {
+#ifdef PRACTICE_TOUCH
                 practice_start(g);
+#else
+                begin_run(g, !g->start_right);
+#endif
+            }
         } else
             return;
         game_sfx(g, SND_UI_OK);

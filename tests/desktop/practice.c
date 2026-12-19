@@ -159,7 +159,7 @@ static void contact(void)
         step(0);
     assert(w->mon[0].windup == SKELETON_WINDUP);
     hp = w->h.hp;
-    hold(BTN_LEFT, SKELETON_WINDUP);
+    hold(game.start_right ? BTN_RIGHT : BTN_LEFT, SKELETON_WINDUP);
     assert(w->h.hp == hp && !heard(SND_HURT) && !w->mon[0].windup);
     assert(w->mon[0].hp == enemy && !w->perfect_dodges);
     hold(0, 32 * TICK_HZ);

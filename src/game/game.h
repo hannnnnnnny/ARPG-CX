@@ -119,6 +119,7 @@ typedef struct {
     int rune_pick_arena;
     bool title_action;        /* pause/end screen selection, primary by default */
     bool pad_active;          /* prompt device survives release and menu changes */
+    bool start_right;         /* alternate the opening side on immediate rematches */
     bool potion_refilled;     /* first-clear receipt, never saved */
 #endif
     uint32_t now;               /* wall clock of the current tick (unix seconds) */
