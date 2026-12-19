@@ -79,6 +79,23 @@ body[data-stage=choice] #modal{gap:7px;padding:3px 10px}
  .picks .option{height:52px}
  #plain{height:32px}
 }
+.arms{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,400px)}
+.arms button{background:linear-gradient(150deg,#254245,#101f29);color:#9fffea;border:1px solid #559d98;
+height:104px;font-size:18px;align-content:center;gap:4px;box-shadow:inset 0 0 0 3px #100d1755}
+.arms #cleaver{background:linear-gradient(150deg,#662e1f,#2a1517);border-color:#c58949;color:#ffd592}
+.arms small{font-weight:500;font-size:12px}
+#swap{height:40px;color:#ffce80;border:0;background:none;padding:0 20px}
+body[data-stage=win] #modal,body[data-stage=loss] #modal{gap:6px}
+@media(max-height:730px){
+ #modal{gap:6px}
+ h2{font-size:21px}
+ .arms button{height:86px}
+ #go.action{height:44px}
+ #swap{height:34px}
+}
+@media(orientation:portrait) and (max-height:670px){
+ body[data-stage=win] #deck,body[data-stage=loss] #deck{height:184px}
+}
 @media(prefers-reduced-motion:reduce){#hp{transition:none}button:active,.on{transform:none}}
 </style></head><body>
 <main>

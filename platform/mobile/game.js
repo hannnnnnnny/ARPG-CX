@@ -39,6 +39,13 @@ window.addEventListener('resize', () => {
 });
 
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+const weapons = ['双刃','重刃'];
+let heavy = 0;
+function insignia(id) {
+    const path = id ? 'M5 28 16 17 M9 15 17 23 M13 16 23 3 29 5 27 13 18 20 Z M18 17 26 9'
+        : 'M5 28 22 4 27 3 25 9 9 24 M5 18 13 24 M27 28 10 4 5 3 7 9 23 24 M27 18 19 24';
+    return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="' + path + '"/></svg>';
+}
 const paths = ['普攻', '破势', '回刃'];
 const waves = ['初战', '夹击', '纵列'];
 function buildName() {
@@ -56,7 +63,7 @@ function hud() {
     label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
     label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
     label($('rune'), wave ? buildName() + (style || read(6) ?
-        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : '');
+        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : weapons[heavy]);
     label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
     label($('heal'), '药水 ' + read(5));
@@ -104,14 +111,23 @@ function show(s) {
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
         ? '初战告捷 · 满血迎战夹击与纵列' : '灰烬试炼 · 弧光版 05 · 3D');
-    if (s === 'start')
-        panel('灰烬试炼', '左手摇杆移动，右手长按攻击<br>青色脚环是你，金色标记出现就能打中', '开始战斗', begin);
+    if (s === 'start') {
+        $('modal').innerHTML = '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>' +
+            '<div class=arms><button id=go>' + insignia(0) +
+            '双刃<small>近身快攻 · 左右连斩</small></button><button id=cleaver>' +
+            insignia(1) + '重刃<small>长距横扫 · 一击多敌</small></button></div>';
+        activate('go', () => begin(0));
+        activate('cleaver', () => begin(1));
+    }
     if (s === 'pause') panel('已暂停', '战场已冻结', '继续战斗', () => show('play'));
     if (s === 'win' || s === 'loss') {
         const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
             '去程 ' + read(21) + ' 击 · 回程 ' + read(22) + ' 击'][read(18)];
         panel(s === 'win' ? '三战全胜' : '倒在了灰烬中',
-            buildName() + ' · ' + (read(14) / 30).toFixed(1) + ' 秒<br>' + summary, '再战一次', begin);
+            weapons[heavy] + ' · ' + buildName() + ' · ' + (read(14) / 30).toFixed(1) + ' 秒<br>' + summary,
+            '再战一次', () => begin(heavy));
+        $('modal').insertAdjacentHTML('beforeend', '<button id=swap>换' + weapons[1-heavy] + '开战</button>');
+        activate('swap', () => begin(1-heavy));
     }
     if (s === 'choice') {
         $('modal').innerHTML = '<h2>选择战法</h2><div class=picks>' +
@@ -124,9 +140,11 @@ function show(s) {
     }
 }
 
-function begin() {
+function begin(id) {
     unlock();
-    w.start();
+    heavy = id;
+    w.start(id);
+    $('atk').innerHTML = insignia(id) + (id ? '横扫' : '连斩');
     show('play');
     sound(POTION);
 }
@@ -211,6 +229,8 @@ onkeydown = e => {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
             ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
         if (pick) choose(pick);
+    } else if (['start','win','loss'].includes(mode) && ['Digit1','Digit2'].includes(e.code)) {
+        begin(Number(e.code === 'Digit2'));
     } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
 };
 onkeyup = e => keyboard &= ~(keys[e.code] || 0);
