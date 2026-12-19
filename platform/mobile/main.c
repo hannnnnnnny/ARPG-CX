@@ -13,6 +13,7 @@ static Game g;
 static Input in;
 static uint16_t fb[FB_W * FB_H];
 static int sounds;
+static bool reduced;
 
 void plat_sound(int id, int volume) { if (id >= 0 && id < 30) sounds |= 1u << id; }
 void plat_music(int track, int volume) {}
@@ -35,6 +36,7 @@ API(start)(void)
     memset(&g, 0, sizeof g);
     input_init(&in);
     practice_start(&g);
+    g.sparring.low_power = reduced;
     sounds = 0;
     return 1;
 }
@@ -76,6 +78,13 @@ API(tick)(int buttons, int x, int y)
     return sounds;
 }
 
+API(motion)(int quiet)
+{
+    reduced = quiet != 0;
+    g.sparring.low_power = reduced;
+    return reduced;
+}
+
 API(frame)(int alpha)
 {
     render_set_alpha(alpha);
@@ -112,6 +121,11 @@ API(readout)(int key)
     case 22: return w->return_hits;
     case 23: return w->nmon;
     case 24: return (int)w->h.barrier;
+    case 25:
+        for (int i = 0; i < w->nmon; i++)
+            if (w->mon[i].alive && w->mon[i].weak_t) return 1;
+        return 0;
+    case 26: return w->pj[0].alive ? (w->pj[0].returned ? 2 : 1) : 0;
     default: return 0;
     }
 }

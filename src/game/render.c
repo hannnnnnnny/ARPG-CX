@@ -251,15 +251,23 @@ static void draw_monster(const World *w, const Monster *m)
 #endif
             draw_windup(m, x, y);
     }
+#ifdef PRACTICE_TOUCH
+    if (m->weak_t && w->practice) {
+        /* Fixed broken chevron over an exposed target, outside the ring. */
+        uint16_t c = RGB565(255, 166, 91);
+        gfx_line(x - 5, top - 12, x, top - 8, c);
+        gfx_line(x, top - 8, x + 5, top - 12, c);
+    } else
+#endif
     if (m->weak_t > 0 && (w->tick & 4))                /* opened by a perfect dodge */
         fx_ellipse(x, y + 6, 18, RGB565(255, 200, 60));
     int sprite_x = x - size / 2, sprite_y = top;
 #ifdef PRACTICE_TOUCH
+    if (w->practice) flags &= ~BLIT_WHITE;
     if (m->recoil_t) {
         /* Three frames of give. Keep the bar, shadow and warning fixed. */
         sprite_x += m->recoil_x * m->recoil_t / 3;
         sprite_y += m->recoil_y * m->recoil_t / 3;
-        flags &= ~BLIT_WHITE;
     }
 #endif
     gfx_blit(spr_mon(m->type, frame, big), sprite_x, sprite_y, flags);
@@ -299,6 +307,9 @@ static void draw_hero(const World *w, const Profile *p)
     int frame = h->moving ? 2 + ((h->anim >> 3) & 1) : ((h->anim >> 5) & 1);
     unsigned flags = (h->face < 0 ? BLIT_FLIP_X : 0) | (h->flash ? BLIT_WHITE : 0);
     const Item *wp = &p->equip[SLOT_WEAPON], *oh = &p->equip[SLOT_OFFHAND];
+#ifdef PRACTICE_TOUCH
+    if (p->low_power) flags &= ~BLIT_WHITE;
+#endif
     hero_look_from(&look, p);
     if (h->dead_t > 0) {
         gfx_blit(spr_hero_look(&look, 0), x - 8, y - 8, BLIT_FLIP_Y);
@@ -453,6 +464,23 @@ static int collect(const World *w, DrawItem *items)
     return n;
 }
 
+#ifdef PRACTICE_TOUCH
+static void draw_returning_blade(const World *w, const Proj *b, bool quiet)
+{
+    int x = ipx(b->px, b->x) - cam_x, y = ipx(b->py, b->y) - cam_y - 4;
+    int a = quiet ? 0 : (w->tick * 5 + 5 * g_alpha / 256) & 63;
+    uint16_t c = b->returned ? RGB565(125, 255, 211) : RGB565(209, 161, 255);
+    if (!quiet)
+        gfx_line(x - 3 * b->vx / FX_ONE, y - 3 * b->vy / FX_ONE, x, y, c);
+    for (int i = 0; i < 64; i += 32) {
+        int dx = isin(a + i + 16) * 7 / 127, dy = isin(a + i) * 7 / 127;
+        gfx_line(x, y, x + dx, y + dy, 0xffff);
+        gfx_line(x + dx, y + dy, x + dx / 2 - dy / 2, y + dy / 2 + dx / 2, c);
+    }
+    gfx_rect(x - 2, y - 2, 5, 5, c);
+}
+#endif
+
 static void draw_entities(const World *w, const Profile *p)
 {
     DrawItem items[MAX_MON + MAX_DROP + MAX_PROJ + MAX_ALLY + 1];
@@ -464,6 +492,12 @@ static void draw_entities(const World *w, const Profile *p)
         case DI_DROP: draw_drop(w, &w->dr[items[i].idx]); break;
         case DI_MON:  draw_monster(w, &w->mon[items[i].idx]); break;
         case DI_PROJ:
+#ifdef PRACTICE_TOUCH
+            if (w->practice && pj->ret) {
+                draw_returning_blade(w, pj, p->low_power);
+                break;
+            }
+#endif
             if (pj->sig & SIGP_GIANT)
                 render_sig_giant(pj, ipx(pj->px, pj->x) - cam_x, ipx(pj->py, pj->y) - cam_y);
             else

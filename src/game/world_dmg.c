@@ -1,3 +1,6 @@
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 /*
  * world_dmg.c - the damage pipeline (Diablo IV style buckets), status
  * effects, lucky hits, damage numbers and kill rewards.
@@ -343,7 +346,11 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
         on_hit_effects(w, m, h);
         hit_feel(w, m, &l, h);
 #ifdef GFX_HD
-        if (w->practice && !h->rune && !p->low_power) {
+        if (w->practice && !p->low_power && (!h->rune
+#ifdef PRACTICE_TOUCH
+            || w->technique == TOUCH_RETURN
+#endif
+            )) {
             int face = m->x > w->h.x ? 1 : -1;
 #ifdef PRACTICE_TOUCH
             /* Pin the contact to the struck edge. Recoil is visual only,
