@@ -5,6 +5,7 @@ let ac, master, bank, mute = false;
 const voices = new Map();
 const HIT = 3, HURT = 32, DEATH = 64, POTION = 256, PHYSICAL = 32768;
 const COLD = 131072, LIGHTNING = 262144;
+const BREAK = 65536, THROW = 1048576;
 
 function texture(kind, seconds) {
     const rate = ac.sampleRate;
@@ -25,6 +26,14 @@ function texture(kind, seconds) {
             const crack = (.44 * air + .28 * noise) * Math.exp(-t * 84);
             const knock = .20 * Math.sin(phase * 3.7) * Math.exp(-t * 52);
             sample = body + .85 * low * Math.exp(-t * 16) + (kind === 'impact' ? crack + knock : 0);
+        } else if (kind === 'break') {
+            // A descending low drum underneath the existing impact.
+            phase += 2 * Math.PI * (63 + 96 * Math.exp(-t * 28)) / rate;
+            sample = (.46 * Math.sin(phase) + .30 * Math.sin(phase * 2.7)
+                + .55 * low + .23 * air) * Math.exp(-t * 12);
+        } else if (kind === 'blade') {
+            // A short spinning air texture, without a pitched oscillator.
+            sample = (.76 * air + .32 * low) * Math.sin(Math.PI * u) * (.65 + .35 * Math.cos(46 * u));
         } else if (kind === 'thunder') {
             sample = (.7 * low + .17 * air * Math.sin(t * 108)) * (1 - u);
         } else {
@@ -66,7 +75,8 @@ function unlock() {
             bank = {
                 swing: texture('swing', .125), impact: texture('impact', .195),
                 hurt: texture('hurt', .20), thunder: texture('thunder', .28),
-                ice: texture('ice', .25), rustle: texture('rustle', .18)
+                ice: texture('ice', .25), rustle: texture('rustle', .18),
+                break: texture('break', .26), blade: texture('blade', .32)
             };
         }
         if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -100,7 +110,9 @@ function sound(bits) {
         playCue('swing', 'air', bits & HIT ? .22 : .46);
     if (bits & HIT) playCue('impact', 'blade', .85);
     if (bits & (HURT | DEATH)) playCue('hurt', 'hurt', .41);
-    if (bits & LIGHTNING) playCue('thunder', 'magic', .52);
+    if (bits & BREAK) playCue('break', 'magic', .59);
+    else if (bits & THROW) playCue('blade', 'magic', .53);
+    else if (bits & LIGHTNING) playCue('thunder', 'magic', .52);
     else if (bits & COLD) playCue('ice', 'magic', .48);
     else if (bits & POTION) playCue('rustle', 'magic', .4);
 }

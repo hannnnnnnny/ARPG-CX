@@ -29,7 +29,7 @@ function clearControls() {
 
 let presentedTick = -1, presentedAlpha = 0;
 function paint(alpha = 256) {
-    // A contact frame presents the current pose immediately. Never draw
+    // A panel can present the current pose immediately. Never draw
     // an earlier time on the following rAF within the same logic tick.
     const tick = read(14);
     if (presentedTick === tick && alpha < presentedAlpha) alpha = presentedAlpha;
@@ -254,7 +254,9 @@ function loop(now) {
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.
         if (events & HIT) {
-            paint(256);
+            // Contact pose is already live at alpha zero. Keep feet on
+            // their continuous trajectory even on an impact frame.
+            paint(Math.min(256, Math.round(256 * acc / step)));
             requestAnimationFrame(loop);
             return;
         }
@@ -270,7 +272,7 @@ function loop(now) {
         w._initialize();
         if (!w.boot()) throw Error('sprites');
         w.motion(quiet.matches);
-        quiet.addEventListener('change', () => w.motion(quiet.matches));
+        quiet.addEventListener?.('change', () => w.motion(quiet.matches));
         w.start();
         read = w.readout;
         show('start');
