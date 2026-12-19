@@ -332,6 +332,33 @@ static void charged_pair(int rune, int gap)
     assert(w->rune_cd == RUNE_SWIFT_TICKS - 1);
 }
 
+static void rune_timing(int rune)
+{
+    int sound = rune == RN_FROST ? SND_CAST_COLD : SND_CAST_LIGHTNING;
+    second(rune);
+    for (int i = 0; i < 150 && !w->rune_cd; i++)
+        step(BTN_SKILL1);
+    assert(w->rune_cd == RUNE_SWIFT_TICKS - 1 && heard(sound));
+    int tick = w->tick, hits = w->hs.hits;
+    step(BTN_BACK | BTN_SKILL1 | BTN_LEFT);
+    hold(BTN_SKILL1 | BTN_LEFT, 35);
+    assert(game.arena == ARENA_PAUSED && w->tick == tick && w->rune_cd == RUNE_SWIFT_TICKS - 1);
+    fx x = w->h.x;
+    hold(BTN_OK | BTN_SKILL1 | BTN_LEFT, 15);
+    assert(game.arena == ARENA_FIGHT && w->h.x == x && w->hs.hits == hits);
+    step(0);
+    while (w->tick - tick < RUNE_SWIFT_TICKS - 1) {
+        assert(game.arena == ARENA_FIGHT);
+        step(BTN_SKILL1);
+        assert(!heard(sound) && w->rune_cd == RUNE_SWIFT_TICKS - 1 - (w->tick - tick));
+    }
+    assert(w->hs.hits > hits);
+    for (int i = 0; i < 60 && !w->rune_cd; i++)
+        step(BTN_SKILL1);
+    assert(w->rune_cd == RUNE_SWIFT_TICKS - 1 && heard(sound));
+    printf("PASS  %s respects 90 combat ticks, pause and held resume\n", rune_name(rune));
+}
+
 static void rune_effects(void)
 {
     Monster *m = &w->mon[2];
@@ -641,6 +668,8 @@ int main(void)
     clear(RN_NONE);
     heavy();
     rune_effects();
+    rune_timing(RN_FROST);
+    rune_timing(RN_THUNDER);
     potion_refill();
     mouse_release();
     mouse_skip();
