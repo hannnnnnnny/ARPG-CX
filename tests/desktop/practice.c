@@ -320,6 +320,33 @@ static void clear(int rune)
     ready();
 }
 
+static void rematches(void)
+{
+    init();
+    step(BTN_OK);
+    for (int run = 0; run < 3; run++) {
+        bool right = run == 1;
+        hold(0, 15 * TICK_HZ);
+        ready();
+        assert(game.start_right == right && !game.title_action && !game.rune_pick_arena);
+        assert(!w->h.potion_cd && w->h.potions == 1 && !game.potion_refilled);
+        assert(w->h.face == (right ? -1 : 1) && w->mon[0].face == -w->h.face);
+        assert(w->h.y == w->mon[0].y && (w->mon[0].x - w->h.x) * w->h.face == FX(80));
+        assert(w->h.px == w->h.x && w->mon[0].px == w->mon[0].x && !w->mon[0].windup);
+        clear(RN_NONE);
+    }
+    assert(game.start_right);
+    step(0);
+    step(BTN_BACK);
+    step(0);
+    step(BTN_BACK);
+    assert(game.state == GS_TITLE);
+    step(BTN_OK);
+    ready();
+    assert(!game.start_right);
+    puts("PASS  left/right/left plain victories from safe idle starts, title resets the sequence");
+}
+
 /* Identical attacking and warning positions for both choices. */
 static void charged_pair(int rune, int gap)
 {
@@ -666,6 +693,7 @@ int main(void)
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
+    rematches();
     heavy();
     rune_effects();
     rune_timing(RN_FROST);
