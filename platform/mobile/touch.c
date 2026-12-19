@@ -92,6 +92,61 @@ static void break_guard(World *w, Monster *m)
     world_sound(w, SND_CAST_FIRE);
 }
 
+/* Leave on the captured strike axis. A sidestep changes only the
+ * return path. Use the normal projectile pool and one hit mask per leg. */
+static void throw_blade(World *w, int skill)
+{
+    if (w->rune_cd)
+        return;
+    Proj *b = spawn_proj(w);
+    if (!b)
+        return;
+    b->ret = 1;
+    b->x = b->px = w->h.x;
+    b->y = b->py = w->h.y;
+    b->vx = FX(4) * isin(w->sweep + 16) / 127;
+    b->vy = FX(4) * isin(w->sweep) / 127;
+    b->hit = skill_hit(w, skill, 1.35);
+    b->hit.rune = 1;
+    b->life = 18;
+    w->rune_cd = 48;
+    world_sound(w, SND_CAST_SHADOW);
+}
+
+void touch_flight(World *w, Profile *p, Proj *b)
+{
+    if (b->returned)
+        step_toward(b->x, b->y, w->h.x, w->h.y, FX(5), &b->vx, &b->vy);
+    bool clear = body_line_clear(w, b->x, b->y, b->x + b->vx, b->y + b->vy, 1);
+    if (clear) {
+        b->x += b->vx;
+        b->y += b->vy;
+        for (int i = 0; i < w->nmon; i++) {
+            Monster *m = &w->mon[i];
+            uint64_t bit = (uint64_t)1 << i;
+            int64_t dx = m->x - b->x, dy = m->y - b->y;
+            if (!m->alive || (b->hit_mask & bit) || dx * dx + dy * dy > (int64_t)FX(9) * FX(9)
+                || !body_line_clear(w, b->x, b->y, m->x, m->y, 1))
+                continue;
+            b->hit_mask |= bit;
+            if (b->returned) w->return_hits++;
+            else w->outward_hits++;
+            deal_damage(w, p, i, &b->hit);
+        }
+    }
+    if (b->returned && b->x == w->h.x && b->y == w->h.y)
+        b->alive = 0;
+    else if (!clear || --b->life <= 0) {
+        if (b->returned)
+            b->alive = 0;
+        else {
+            b->returned = 1;
+            b->life = 48;
+            b->hit_mask = 0;
+        }
+    }
+}
+
 /* Can also run on the final step of a roll without moving twice. */
 void touch_strike(World *w, Profile *p, int period)
 {
@@ -122,6 +177,8 @@ void touch_strike(World *w, Profile *p, int period)
         hero_gain_res(w, -w->st.b.skill[skill].cost);
         if (w->technique == TOUCH_BREAK)
             break_guard(w, &w->mon[target]);
+        else if (w->technique == TOUCH_RETURN)
+            throw_blade(w, skill);
         else
             runes_practice_hit(w, p, target);
     } else {

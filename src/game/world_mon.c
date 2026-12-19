@@ -3,6 +3,9 @@
  * (The damage pipeline lives in world_dmg.c.)
  */
 #include "world_int.h"
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "balance.h"
 #include "skills.h"
 #include "events.h"
@@ -343,6 +346,12 @@ void projectiles_update(World *w, Profile *p)
         bool wall;
         if (!pj->alive)
             continue;
+#ifdef PRACTICE_TOUCH
+        if (w->practice && pj->ret) {
+            touch_flight(w, p, pj);
+            continue;
+        }
+#endif
         pj->x += pj->vx;
         pj->y += pj->vy;
         wall = !world_walkable(w, px_to_cell(pj->x), px_to_cell(pj->y));
