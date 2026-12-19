@@ -64,15 +64,15 @@ API(tick)(int buttons, int x, int y)
     input_feed(&in, buttons);
     practice_tick(&g, &in);
     /* At alpha=0 the desktop interpolator normally presents the previous
-     * position. On input edges lead with 2/3 of the actual collision-tested
+     * position. On input edges lead with 4/5 of the actual collision-tested
      * step. Keep smooth interpolation during sustained travel. */
     if (tick != w->tick) {
         int dx = w->cmd.mx - old_x, dy = w->cmd.my - old_y;
         bool steer = (w->cmd.mx || w->cmd.my) &&
                      (dx * dx + dy * dy > 900 || w->cmd.mx * old_x + w->cmd.my * old_y <= 0);
         if ((!roll && (w->h.dodge_t || steer)) || (roll && !w->h.dodge_t)) {
-            w->h.px += (w->h.x - w->h.px) * 2 / 3;
-            w->h.py += (w->h.y - w->h.py) * 2 / 3;
+            w->h.px += (w->h.x - w->h.px) * 4 / 5;
+            w->h.py += (w->h.y - w->h.py) * 4 / 5;
         }
     }
     return sounds;
