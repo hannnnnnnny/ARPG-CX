@@ -144,3 +144,128 @@ function createRoom(canvas) {
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,actors);
     gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+    function knight(s,t,alpha,still) {
+        const x=s[1],z=s[2], heavy=read(27), roll=read(12), attack=read(11);
+        const swinging=attack&&!roll&&!s[8], hit=!!s[6];
+        const aim=s[5]*tau/64, face=swinging ? Math.PI/2-aim :
+            roll ? Math.atan2(s[11],s[12]) : s[9]||s[10] ? Math.atan2(s[9],s[10]) : s[3]*1.12;
+        const step=still||!s[4]?0:sin(t*.55);
+        const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.7-dip;
+        at(x,z);
+        ring(0,0,.26,9,9,ink,0,tau,16);
+        ring(0,0,.32,10,1.25,mint);
+        if (read(24)) ring(0,0,3,12,1.2,gold);
+        at(x,z,face);
+        for(const i of [-1,1]){
+            solid(2.6*i,step*i*2,0,4,5,6,0x252e47);
+            solid(2.6*i,step*i*2,3,4.4,5.4,1,0xb28b5a);
+        }
+        // A split sea-green mantle, silver pauldrons and a crested visor.
+        solid(0,-5,3+lift,14,5,11,0x138696,.58);
+        solid(0,-7,3+lift,13,1,1.5,0x5eeadc);
+        solid(0,0,5+lift,8,7,9,s[7]&&!still?0xff9172:0x3e7f9a,1.28,6);
+        solid(0,0,7+lift,10,8,2,0xc6863b,1,6);
+        for(const i of [-1,1]){
+            solid(6*i,1,8+lift,4,5,5,0x274355);
+            solid(6*i,0,12+lift,6,7,3,gold,.83);
+            solid(6*i,0,15+lift,5,6,1.8,0xdae9ff,.7);
+        }
+        solid(0,0,13+lift,11,10,7,0xc1d8ed,.93,8);
+        solid(0,4.2,15+lift,9,2.6,3,ink,.8);
+        solid(0,5.6,16+lift,6.6,1,1.2,mint);
+        solid(0,0,20+lift,10,9,2,0xf0f4ff,.6,8);
+        solid(0,-1,21+lift,2.5,10,4,gold,.84);
+        solid(0,-6,21+lift,2.2,6,3,0x23e2d1,.8);
+        if(s[8]) return;
+        const hand=heavy?1:read(28)?1:-1;
+        const phase=swinging?Math.max(0,(hit?read(33):5)-attack+alpha-1):0;
+        const half=read(31)*tau/64;
+        const swing=hand*half*Math.min(1,phase/(heavy?3:1.7));
+        const reach=read(30);
+        if(swinging){
+            at(x,z);
+            // The whole collision sector is marked on contact. The bright
+            // edge follows through it without moving the captured aim.
+            if(phase<(heavy?4:2.5)) {
+                const c=hit?(heavy?0xffb34e:0x84fff6):0x8393aa;
+                if(!still) ring(0,0,.48,reach,heavy?1.35:1,c,aim-half,2*half,32);
+                if(!still||phase<1) ring(0,0,8,reach,heavy?2.6:1.6,c,
+                    aim+swing-hand*half,hand*half,18,.68);
+            }
+        }
+        const recovery=swinging ? Math.min(1,phase/(hit?read(33)-1:4)) : 1;
+        const direction=swinging?face-swing:face;
+        at(x,z,direction);
+        if(heavy){
+            const len=roll?9:15+(1-recovery)*15;
+            solid(3,6,9+lift,2,14,2,0x8c5138);
+            solid(3,10,9+lift,8,2,3,gold);
+            solid(3,len/2+6,9+lift,6,len-8,3,0x7988a4,.87);
+            solid(3,len,9+lift,9,7,4,0xdad6c9,.8);
+            solid(-.5,len/2+6,10+lift,1.4,len-7,2,0xff992f);
+            solid(3,len,13+lift,3,3,.7,gold);
+        } else {
+            for(const i of [-1,1]){
+                const active=swinging && i===hand;
+                const len=active?17-8*recovery:8;
+                const side=i*(active?3:6);
+                solid(side,5,10+lift,4,2,2,gold);
+                solid(side,5+len/2,10+lift,2.3,len,1.7,active?mint:0xb5e5ee,.8);
+                solid(side,5+len,10+lift,1,3,1.6,mint);
+            }
+        }
+    }
+
+    function foe(s,i,t,still) {
+        const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
+        const frozen=s[i+7], weak=s[i+8],target=s[i+9];
+        const progress=wind?1-wind/s[i+6]:0;
+        const side=Math.atan2(s[1]-x,s[2]-z);
+        const stride=still||!s[i+12]?0:sin(t*.41);
+        at(x,z);
+        ring(0,0,.23,big?11:7,12,ink,0,tau,16);
+        if(wind){
+            ring(0,0,.52,r,1.8,frozen?0x7ec6ff:0xff4c42);
+            ring(0,0,.56,r*progress,1.4,frozen?0xe0ffff:0xffb249);
+        }
+        at(x+s[i+10],z+s[i+11],side);
+        const bone=frozen?0x8bdcff:0xe1cdb2, slate=frozen?0x6897c6:0x776574;
+        for(const q of [-1,1]) {
+            solid(q*(big?4.8:2.6),stride*q*2,0,big?7:3,big?9:4,6,big?0x534450:bone,.79);
+        }
+        if(big){
+            solid(0,0,5,14,10,12,slate,1.38,7);
+            solid(0,6,9,5,2,6,0xff6c32,.57);
+            for(const q of [-1,1]){
+                solid(q*10,0,12,10,12,8,slate,.76);
+                const h=5+(still?0:progress*11);
+                solid(q*11,5,h,7,8,8,0x594856,.9);
+                solid(q*11,5,h+4,8,9,1.6,0xff833f);
+            }
+            solid(0,1,16,12,11,8,slate,.76,6);
+            solid(0,6,19,7,2,2,0xff8b46);
+            solid(0,0,24,7,5,2,0xba927d,.66);
+        } else {
+            solid(0,0,5,7,6,9,0x622c38,1.36);
+            for(const q of [-1,1]){
+                solid(q*5,0,10,4,6,4,0x943843,.7);
+                solid(q*5,2,7,2,3,5,bone);
+            }
+            solid(0,1,13,10,9,7,bone,.94,7);
+            solid(0,4,13,6,4,3,bone);
+            solid(0,5,16,8,1.8,2,0x451b28);
+            for(const q of [-1,1])solid(q*2,6,16,1.7,1,1.5,0xff5340);
+            solid(0,0,20,8,7,1.7,0xf5e1c5,.72,7);
+            solid(6,7,8+progress*5,2,12,2,0xed9f89);
+            solid(-6,5,6,7,2,9,0x9c3940,.78);
+        }
+        at(x,z);
+        const bar=big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        solid(0,0,bar,19,4,.45,ink);
+        solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
+        if(target) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
+        if(wind && !frozen) {
+            solid(0,0,bar+6,2.6,2.6,7,0xff762f,1.25);
+            diamond(0,0,bar+4,1.6,0xffde6d);
+        }
+    }
