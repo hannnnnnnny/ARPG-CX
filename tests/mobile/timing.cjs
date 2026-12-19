@@ -112,6 +112,29 @@ async function test(browser, url, width, height) {
         assert.equal(released.attack, 0);
         console.log(width, 'stick cancel, two-tick roll grace and no release follow-up PASS');
     }
+    // A fresh run isolates shallow input and forward movement across
+    // contact. Sample canvas pixels, including frames between logic ticks.
+    await p.reload();
+    await p.locator('#go').tap();
+    const origin = await frame(0);
+    await dispatch('Start', await point(1,'pad',8));
+    const small = [];
+    for (let i=0; i<14; i++) small.push((await frame(1)).marker);
+    await dispatch('End');
+    await dispatch('Start', right, attack);
+    const moving = [];
+    for (let i=0; i<50; i++) moving.push(await frame(1));
+    await dispatch('End');
+    const first = small.findIndex(m => m !== origin.marker);
+    const contact = moving.findIndex(s => s.hits);
+    const trace = moving.slice(contact-2,contact+4).map(s => s.marker);
+    console.log(width, '8px nudge, first visible frame', first < 0 ? 'none in 14' : first+1,
+        'contact positions', trace);
+    if (!baseline) {
+        assert(first >= 0 && first < 2);
+        assert(contact > 1 && trace.length === 6);
+        assert(trace.every((m,i) => m >= 0 && (!i || m >= trace[i-1])));
+    }
     await p.close();
 }
 
