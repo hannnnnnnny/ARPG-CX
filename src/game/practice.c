@@ -68,6 +68,7 @@ static void begin_run(Game *g, bool start_right)
     g->arena = ARENA_READY;
     g->rune_pick_arena = 0;
     g->potion_refilled = false;
+    g->recovery_t = -1;
     g->title_action = false;
     g->nav_pending = g->toast_t = 0;
     g->nav_ok = false;
@@ -160,6 +161,21 @@ static void choose_rune(Game *g, Input *in, bool ok)
     }
 }
 
+enum { HEAL_X = 14, HEAL_Y = 220, HEAL_W = 200, HEAL_H = 16 };
+
+#ifndef PRACTICE_TOUCH
+static void update_recovery(Game *g)
+{
+    const World *w = &g->s.w;
+    bool available = g->arena == ARENA_FIGHT && w->h.hp > 0 && w->h.hp <= w->st.max_hp / 2
+                  && w->h.potions && !w->h.potion_cd;
+    if (g->recovery_t < 0 && available)
+        g->recovery_t = 3 * TICK_HZ;
+    else if (g->recovery_t > 0)
+        g->recovery_t = available ? g->recovery_t - 1 : 0;
+}
+#endif
+
 void practice_tick(Game *g, Input *in)
 {
     World *w = &g->s.w;
@@ -206,6 +222,11 @@ void practice_tick(Game *g, Input *in)
         input_block_held(in);
         return;
     }
+#ifndef PRACTICE_TOUCH
+    if (g->recovery_t > 0 && in_click(in) && in->mx >= HEAL_X && in->mx < HEAL_X + HEAL_W
+        && in->my >= HEAL_Y && in->my < HEAL_Y + HEAL_H)
+        in->pressed |= BTN_POTION;
+#endif
     game_hero_command(g, in);
     if (g->arena == ARENA_READY && !w->cmd.active)
         return;
@@ -230,6 +251,9 @@ void practice_tick(Game *g, Input *in)
         g->arena = ARENA_CHOICE;
         input_block_held(in);
     }
+#ifndef PRACTICE_TOUCH
+    update_recovery(g);
+#endif
 }
 
 static void render_choice(const Game *g)
@@ -387,7 +411,18 @@ static void controls(const Game *g)
         snprintf(buf, sizeof buf, practice_text("Q POTION (%d)    ESC / RIGHT CLICK PAUSE",
                  "Q 药水 (%d)    ESC 或右键暂停", "Q 藥水 (%d)    ESC 或右鍵暫停"), w->h.potions);
     }
-    font_draw_centered(224, buf, TEAL, 0, 1);
+    if (g->recovery_t > 0) {
+        const char *heal = g->pad_active
+            ? practice_text("LOW HP    PRESS LS TO HEAL", "生命低    按下 LS 使用药水", "生命低    按下 LS 使用藥水")
+            : practice_text("LOW HP    Q OR CLICK TO HEAL", "生命低    Q 或点击使用药水", "生命低    Q 或點擊使用藥水");
+        const char *pause = g->pad_active ? practice_text("A PAUSE", "A 暂停", "A 暫停")
+                                          : practice_text("ESC PAUSE", "ESC 暂停", "ESC 暫停");
+        gfx_fill_rect(HEAL_X, HEAL_Y, HEAL_W, HEAL_H, RGB565(84, 25, 23));
+        gfx_rect(HEAL_X, HEAL_Y, HEAL_W, HEAL_H, GOLD);
+        font_draw(HEAL_X + (HEAL_W - font_text_width(heal, 1)) / 2, 224, heal, GOLD, 1);
+        font_draw(233, 224, pause, TEAL, 1);
+    } else
+        font_draw_centered(224, buf, TEAL, 0, 1);
 }
 
 static void footer(const Game *g)

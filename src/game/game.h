@@ -117,6 +117,7 @@ typedef struct {
     Profile sparring;
     enum { ARENA_READY, ARENA_FIGHT, ARENA_CHOICE, ARENA_PAUSED, ARENA_WON, ARENA_LOST } arena, before_pause;
     int rune_pick_arena;
+    int recovery_t;           /* -1 waiting, positive while offered, 0 spent this run */
     bool title_action;        /* pause/end screen selection, primary by default */
     bool pad_active;          /* prompt device survives release and menu changes */
     bool start_right;         /* alternate the opening side on immediate rematches */
