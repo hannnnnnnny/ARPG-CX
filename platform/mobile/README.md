@@ -1,4 +1,4 @@
-# Draemvorn mobile practice room · 弧光版 03
+# Draemvorn mobile practice room · 弧光版 04
 
 This standalone page wraps the HD practice room, its original sprites and
 the same 30 Hz simulation. It has no account, save slot, telemetry or network
@@ -28,11 +28,24 @@ ring marks the hero. Gold brackets mark the selected reachable enemy. Hold
 攻击 to slash while moving. The blade turns to the target at the start of
 each swing, and can catch another enemy within the forward arc. A grey
 sweep with only air noise is a miss. Move out of the filling red circle
-or tap 闪避 to roll. 药水 heals once per run. Select 霜冻 (freeze) or 雷击
-(lightning) before the second wave. Tap 再战一次 after either ending.
+or tap 闪避 to roll. 药水 heals once per run. After the duel, pick a path
+for two more fights. Each starts with full life. In the split approach,
+choose which threat to engage first. In the final line, enemies enter
+from the opposite side. Hold attack across the change or release to wait.
+
+- 破势 (3) opens a nearby target within 26 pixels for double damage.
+  Interrupt a filling ring to also gain a short shield. Close hits work
+  even without timing an interrupt.
+- 回刃 (4) fires through the target on contact. Line up two foes, then
+  sidestep to bend the return path. Purple is outbound and mint is inbound.
+  Each leg can hit each enemy once. Both techniques recharge in 1.6 seconds.
+- 霜冻 (1) freezes nearby enemies. 雷击 (2) strikes multiple targets.
+  Both have a three-second cooldown. 只用普攻 (Esc) keeps the basic attack.
+- Tap 再战一次 after either ending. No choice or reward carries over.
 
 Keyboard controls are WASD or arrows, Space to attack, Shift to dodge, Q to
-heal, Esc to pause, Enter to start or resume and 1/2 to choose a rune.
+heal, Esc to pause and Enter to start or resume. The page honors the system
+reduced-motion preference and keeps warning rings and hit paths visible.
 
 ## Reproduce the checks
 
@@ -46,6 +59,7 @@ sh tests/mobile/check.sh
 python3 platform/mobile/build.py
 node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
+node tests/mobile/paths.cjs
 sh tools/check_practice.sh
 sh tools/build_host.sh
 build/tests
@@ -71,6 +85,12 @@ new thresholds. The current page must respond on the next update, drop
 cancelled taps and stop attacking on release. One deliberate dodge press
 can be made up to two ticks before it is ready. A held attack can connect
 on the last roll step or when the enemy comes within 38 pixels.
+
+The timing check also samples an 8 CSS pixel nudge and forward travel
+through contact. Compare with a built Arc 03 page by passing its path and
+`--baseline`. The paths check advances the display clock with touch input
+through the new routes and plain attacks in both orientations, including
+reduced motion in landscape. It records counts at each encounter boundary.
 
 The separate real-time check records actual Web Audio starts against the
 blade pose and enemy recoil on each ordinary first-wave contact. A hit can
