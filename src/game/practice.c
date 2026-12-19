@@ -314,12 +314,18 @@ static void render_result(const Game *g)
     font_draw_centered(69, title, paused || won ? GOLD : RGB565(255, 120, 98), 0, 2);
     const char *again = paused ? practice_text("RESUME", "继续", "繼續")
                                : practice_text("PLAY AGAIN", "再战", "再戰");
+    if (!paused && !g->title_action)
+        again = g->pad_active ? practice_text("A    PLAY AGAIN", "A    再战", "A    再戰")
+                              : practice_text("ENTER    PLAY AGAIN", "ENTER    再战", "ENTER    再戰");
     const char *title_label = practice_text("TITLE", "返回主菜单", "返回主選單");
     action_button(PRIMARY_Y, again, !g->title_action);
     action_button(TITLE_Y, title_label, g->title_action);
-    char summary[56];
-    snprintf(summary, sizeof summary, practice_text("%d / 3 KILLS    %d SEC", "击杀 %d / 3    %d 秒", "擊殺 %d / 3    %d 秒"),
-             g->s.w.kills, g->s.w.tick / TICK_HZ);
+    int waves = won ? 2 : g->s.w.nmon > 1 ? 1 : 0;
+    int rune = g->sparring.rune_eff;
+    const char *build = rune ? T(rune_name(rune)) : practice_text("NO RUNE", "无符文", "無符文");
+    char summary[80];
+    snprintf(summary, sizeof summary, practice_text("WAVES %d/2    %s    %d SEC", "完成 %d/2 波    %s    %d 秒",
+             "完成 %d/2 波    %s    %d 秒"), waves, build, g->s.w.tick / TICK_HZ);
     font_draw_centered(88, summary, LIGHT, 0, 1);
 }
 
@@ -444,7 +450,12 @@ static void footer(const Game *g)
             : practice_text("UP / DOWN    ENTER OR CLICK    ESC TITLE", "上下选择    ENTER 或点击    ESC 返回主菜单",
                             "上下選擇    ENTER 或點擊    ESC 返回主選單");
         font_draw_centered(191, nav, GOLD, 0, 1);
-        font_draw_centered(212, practice_text("TRIAL ONLY    NO SAVE", "试炼不存档", "試煉不存檔"), LIGHT, 0, 1);
+        const char *next = practice_text("MANUAL RUN    NO SAVE", "手动短战    不存档", "手動短戰    不存檔");
+        if (g->arena != ARENA_PAUSED && !g->title_action)
+            next = g->start_right
+                ? practice_text("NEXT RUN    START ON LEFT", "再战    从左边开始", "再戰    從左邊開始")
+                : practice_text("NEXT RUN    START ON RIGHT", "再战    从右边开始", "再戰    從右邊開始");
+        font_draw_centered(212, next, LIGHT, 0, 1);
     } else {
         controls(g);
     }
