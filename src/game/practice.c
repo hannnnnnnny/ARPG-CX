@@ -269,7 +269,7 @@ static void render_choice(const Game *g)
         uint16_t color = rune_color(rewards[i]);
         const char *name = rune_name(rewards[i]);
         const char *desc = i == 0 ? practice_text("FREEZE NEARBY FOES", "冻结附近敌人", "凍結附近敵人")
-                                  : practice_text("CHAIN TO A SECOND FOE", "连锁攻击第二个敌人", "連鎖攻擊第二個敵人");
+                                  : practice_text("HIT TWO FOES", "连锁攻击第二个敌人", "連鎖攻擊第二個敵人");
         const char *tip = i == 0 ? practice_text("DELAY THE SLAM", "暂停石像重击", "暫停石像重擊")
                                  : practice_text("LET THEM GROUP UP", "等敌人聚在一起", "等敵人聚在一起");
         gfx_fill_rect(x, CARD_Y, CARD_W, CARD_H, RGB565(23, 17, 23));
@@ -284,7 +284,7 @@ static void render_choice(const Game *g)
     }
     const char *nav = g->pad_active
         ? practice_text("LEFT / RIGHT    A SELECT    B SKIP", "左右选择    A 确定    B 跳过", "左右選擇    A 確定    B 跳過")
-        : practice_text("LEFT RIGHT   ENTER/CLICK   ESC/RIGHT CLICK SKIP", "左右选择  ENTER 或点击    ESC 或右键跳过",
+        : practice_text("LEFT/RIGHT   ENTER/CLICK   ESC/RMB TO SKIP", "左右选择  ENTER 或点击    ESC 或右键跳过",
                         "左右選擇  ENTER 或點擊    ESC 或右鍵跳過");
     font_draw_centered(155, nav, 0xffff, 0, 1);
 }
@@ -322,10 +322,10 @@ static void render_result(const Game *g)
     action_button(TITLE_Y, title_label, g->title_action);
     int waves = won ? 2 : g->s.w.nmon > 1 ? 1 : 0;
     int rune = g->sparring.rune_eff;
-    const char *build = rune ? T(rune_name(rune)) : practice_text("NO RUNE", "无符文", "無符文");
+    const char *rune_label = rune ? T(rune_name(rune)) : practice_text("NO RUNE", "无符文", "無符文");
     char summary[80];
     snprintf(summary, sizeof summary, practice_text("WAVES %d/2    %s    %d SEC", "完成 %d/2 波    %s    %d 秒",
-             "完成 %d/2 波    %s    %d 秒"), waves, build, g->s.w.tick / TICK_HZ);
+             "完成 %d/2 波    %s    %d 秒"), waves, rune_label, g->s.w.tick / TICK_HZ);
     font_draw_centered(88, summary, LIGHT, 0, 1);
 }
 
