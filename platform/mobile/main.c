@@ -31,11 +31,12 @@ API(boot)(void)
     return 1;
 }
 
-API(start)(void)
+API(start)(int heavy)
 {
     memset(&g, 0, sizeof g);
     input_init(&in);
     practice_start(&g);
+    g.s.w.weapon_heavy = heavy == 1;
     g.sparring.low_power = reduced;
     sounds = 0;
     return 1;
@@ -126,6 +127,13 @@ API(readout)(int key)
             if (w->mon[i].alive && w->mon[i].weak_t) return 1;
         return 0;
     case 26: return w->pj[0].alive ? (w->pj[0].returned ? 2 : 1) : 0;
+    case 27: return w->weapon_heavy;
+    case 28: return w->blade_hand;
+    case 29: return w->strike_count;
+    case 30: return touch_weapon(w)->reach;
+    case 31: return touch_weapon(w)->half_arc;
+    case 32: return touch_weapon(w)->interval;
+    case 33: return touch_weapon(w)->pose;
     default: return 0;
     }
 }

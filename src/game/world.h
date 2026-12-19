@@ -284,6 +284,7 @@ typedef struct {
     bool boss_floor;
 #ifdef GFX_HD
 #ifdef PRACTICE_TOUCH
+    uint8_t weapon_heavy, blade_hand, strike_count;
     uint8_t technique, breaks, counters, outward_hits, return_hits;
     int8_t stick_x, stick_y, sweep; /* percent movement and captured blade angle */
 #endif

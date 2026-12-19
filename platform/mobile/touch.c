@@ -7,10 +7,18 @@
 #include "gfx/gfx.h"
 #include <math.h>
 
+const TouchWeapon *touch_weapon(const World *w)
+{
+    static const TouchWeapon twin = {38, 7, 6, 6, .80};
+    static const TouchWeapon cleaver = {48, 12, 13, 10, 1.48};
+    return w->weapon_heavy ? &cleaver : &twin;
+}
+
 static bool reachable(const World *w, const Monster *m)
 {
     int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
-    return m->alive && dx * dx + dy * dy <= (int64_t)FX(BLADE_REACH) * FX(BLADE_REACH)
+    fx radius = FX_FROM_INT(touch_weapon(w)->reach);
+    return m->alive && dx * dx + dy * dy <= (int64_t)radius * radius
         && body_line_clear(w, w->h.x, w->h.y, m->x, m->y, 1);
 }
 
@@ -44,7 +52,8 @@ int touch_target(const World *w)
  * every secondary target too, instead of applying the normal radial AoE. */
 bool touch_cleave(World *w, Profile *p, int skill)
 {
-    Hit hit = skill_hit(w, skill, 1.0);
+    const TouchWeapon *weapon = touch_weapon(w);
+    Hit hit = skill_hit(w, skill, weapon->power);
     int ux = isin(w->sweep + 16), uy = isin(w->sweep), i;
     bool landed = false;
     for (i = 0; i < w->nmon; i++) {
@@ -53,7 +62,7 @@ bool touch_cleave(World *w, Profile *p, int skill)
             continue;
         int dx = m->x - w->h.x, dy = m->y - w->h.y;
         int dot = dx * ux + dy * uy, side = dx * uy - dy * ux;
-        if (dot >= 0 && ABS(side) * isin(16 - HALF_SWEEP) <= dot * isin(HALF_SWEEP)) {
+        if (dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc)) {
             deal_damage(w, p, i, &hit);
             landed = true;
         }
@@ -188,7 +197,9 @@ void touch_strike(World *w, Profile *p, int period)
     w->swing_face = 0;
     if (m && cast_skill(w, p, skill, &w->st.b.skill[skill], m)) {
         w->swing_face = h->face;
-        h->attack_t = 8;
+        w->strike_count++;
+        w->blade_hand = w->weapon_heavy ? 0 : w->strike_count & 1;
+        h->attack_t = touch_weapon(w)->pose;
         h->atk_cd = period;
         hero_gain_res(w, -w->st.b.skill[skill].cost);
         if (w->technique == TOUCH_BREAK)

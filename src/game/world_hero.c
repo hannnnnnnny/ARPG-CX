@@ -364,7 +364,7 @@ void hero_update(World *w, Profile *p)
     if (w->practice) {
         /* No idle planner, automatic potion or queued attacks in the arena. */
 #ifdef PRACTICE_TOUCH
-        int period = MAX(3, (int)(TICK_HZ / hero_aps(w)));
+        int period = touch_weapon(w)->interval;
         if (!hero_dodge_update(w))
             touch_control(w, p, period);
         else if (!h->dodge_t)

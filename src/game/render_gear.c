@@ -165,24 +165,25 @@ static void blade(int x, int y, int f, int attack_t, int mat, int len, int tick)
 void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool reduced)
 {
     bool hit = w->swing_face != 0;
-    int phase = (hit ? 8 : 5) - w->h.attack_t;
+    const TouchWeapon *weapon = touch_weapon(w);
+    int phase = (hit ? weapon->pose : 5) - w->h.attack_t;
     int face = hit ? w->swing_face : w->h.face;
     /* Keep contact on the captured axis for its first tick, even at
      * the end of an interpolated frame. The hero stays fully steerable. */
     int t = hit ? MAX(0, (phase - 1) * 256 + alpha) : MAX(0, phase * 256 + alpha - 128);
-    int advance = MIN(HALF_SWEEP, t * HALF_SWEEP / 512);
+    int advance = MIN(weapon->half_arc, t * weapon->half_arc / 512);
     int angle = w->sweep + face * advance;
     int back = CLAMP((t - 512) / (hit ? 5 : 2), 0, 256);
     int hx = x + face * 4, hy = y - 3;
     int tx = x + isin(angle + 16) * 18 / 127, ty = hy + isin(angle) * 18 / 127;
     int i;
     if (!reduced && phase < 4) {
-        int start = MAX(-HALF_SWEEP, advance - 11 + phase * 2);
+        int start = MAX(-weapon->half_arc, advance - 11 + phase * 2);
         int px = 0, py = 0;
         for (i = start; i <= advance; i++) {
             int a = w->sweep + face * i;
             int fade = advance - i + phase * 3;
-            int radius = BLADE_REACH - fade / 4;
+            int radius = weapon->reach - fade / 4;
             int nx = x + isin(a + 16) * radius / 127;
             int ny = hy + isin(a) * radius / 127;
             uint16_t c = hit ? RGB565(255 - 9 * fade, 236 - 11 * fade, 156 - 7 * fade)
