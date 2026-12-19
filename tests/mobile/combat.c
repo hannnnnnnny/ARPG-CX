@@ -86,8 +86,51 @@ static void flight(int offset, bool sidestep, bool wall)
     assert(second == (!wall && (!offset || w->h.y != cell_center(6))));
 }
 
+static void weapons(bool heavy)
+{
+    const int reach = heavy ? 48 : 38, interval = heavy ? 13 : 6;
+    setup(reach, 0);
+    w->weapon_heavy = heavy;
+    swing(true);
+    assert(w->h.atk_cd == interval && w->h.attack_t == (heavy ? 10 : 6));
+    assert(w->strike_count == 1 && w->blade_hand == !heavy);
+    setup(reach, 0);
+    w->weapon_heavy = heavy;
+    w->mon[0].x++;
+    swing(false);
+    assert(!w->strike_count);
+    setup(34, 0);
+    w->weapon_heavy = heavy;
+    w->cell[6][8] = CELL_WALL;
+    swing(false);
+    setup(15, 0);
+    w->weapon_heavy = heavy;
+    w->mon[0].hp = w->mon[0].max_hp = 300;
+    w->mon[1] = w->mon[0];
+    w->mon[1].y += FX(23);  /* 57 degrees, inside only the broad swing */
+    w->nmon = 2;
+    swing(true);
+    assert(w->hs.hits == (heavy ? 2 : 1));
+    assert((w->mon[1].hp < 300) == heavy);
+    for (int i = 1; i <= interval; i++) {
+        input_feed(&input, BTN_SKILL1);
+        practice_tick(&game, &input);
+        assert(w->strike_count == 1 + (i == interval));
+    }
+    assert(w->blade_hand == 0);
+    for (int i = 0; i < interval * 2; i++) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+        assert(w->strike_count == 2);
+    }
+    printf("PASS  %s reach %d, cadence %d, arc, wall and stop on release\n",
+           heavy ? "cleaver" : "twins", reach, interval);
+}
+
 int main(void)
 {
+    weapons(false);
+    weapons(true);
     breaker();
     flight(0, false, false);
     flight(16, false, false);
