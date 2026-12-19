@@ -2,16 +2,13 @@
 #include "game/game.h"
 #include "touch.h"
 #include "game/world_int.h"
-#include "game/render.h"
-#include "gfx/gfx.h"
-#include "gfx/sprites.h"
 #include "core/platform.h"
 #include "i18n/i18n.h"
 #include <string.h>
 
 static Game g;
 static Input in;
-static uint16_t fb[FB_W * FB_H];
+
 static int sounds;
 static bool reduced;
 
@@ -24,9 +21,6 @@ const char *const *plat_control_lines(void) { return NULL; }
 #define API(name) __attribute__((export_name(#name))) int name
 API(boot)(void)
 {
-    if (!sprites_init())
-        return 0;
-    gfx_bind(fb);
     lang_set(LANG_EN);
     return 1;
 }
@@ -86,11 +80,83 @@ API(motion)(int quiet)
     return reduced;
 }
 
+/* Positions are ground-plane coordinates. The view owns height, meshes
+ * and camera only. Each record is sixteen floats and ends at kind zero. */
+static float scene[16 * (2 + MAX_MON + MAX_PROJ + MAX_FX)];
+static float position(fx prev, fx now, int alpha)
+{
+    return (prev + (now - prev) * (alpha / 256.f)) / FX_ONE;
+}
+
 API(frame)(int alpha)
 {
-    render_set_alpha(alpha);
-    render_world(&g.s.w, &g.sparring);
-    return (int)fb;
+    const World *w = &g.s.w;
+    const HeroRT *h = &w->h;
+    float *v = scene;
+    int target = touch_target(w);
+    alpha = CLAMP(alpha, 0, 256);
+    v[0] = 1;
+    v[1] = position(h->px, h->x, alpha);
+    v[2] = position(h->py, h->y, alpha);
+    v[3] = h->face;
+    v[4] = h->moving;
+    v[5] = w->sweep;
+    v[6] = w->swing_face;
+    v[7] = h->flash;
+    v[8] = h->dead_t;
+    v[9] = w->cmd.mx;
+    v[10] = w->cmd.my;
+    v[11] = h->dodge_vx;
+    v[12] = h->dodge_vy;
+    v += 16;
+    for (int i = 0; i < w->nmon; i++) {
+        const Monster *m = &w->mon[i];
+        if (!m->alive) continue;
+        v[0] = m->type == MT_GOLEM ? 3 : 2;
+        v[1] = position(m->px, m->x, alpha);
+        v[2] = position(m->py, m->y, alpha);
+        v[3] = m->hp / m->max_hp;
+        v[4] = m->windup;
+        v[5] = practice_reach(m);
+        v[6] = practice_windup(m);
+        v[7] = m->freeze;
+        v[8] = m->weak_t;
+        v[9] = i == target;
+        v[10] = m->recoil_x * m->recoil_t / 3.f;
+        v[11] = m->recoil_y * m->recoil_t / 3.f;
+        v[12] = m->x != m->px || m->y != m->py;
+        v[13] = m->flash;
+        v += 16;
+    }
+    for (int i = 0; i < MAX_PROJ; i++) {
+        const Proj *b = &w->pj[i];
+        if (!b->alive) continue;
+        v[0] = 4;
+        v[1] = position(b->px, b->x, alpha);
+        v[2] = position(b->py, b->y, alpha);
+        v[3] = b->returned;
+        v += 16;
+    }
+    for (int i = 0; i < MAX_FX; i++) {
+        const Effect *e = &w->fx[i];
+        if (!e->alive) continue;
+        switch (e->kind) {
+        case FX_SPARK: v[0] = 5; break;
+        case FX_SKYBOLT: v[0] = 6; break;
+        case FX_NOVA: v[0] = 7; break;
+        case FX_BOOM: v[0] = 8; break;
+        case FX_HEAL: v[0] = 9; break;
+        default: continue;
+        }
+        v[1] = e->x;
+        v[2] = e->y + (e->kind == FX_SPARK ? 5 : 0);
+        v[3] = e->r;
+        v[4] = e->t;
+        v[5] = e->dur;
+        v += 16;
+    }
+    v[0] = 0;
+    return (int)scene;
 }
 
 API(readout)(int key)
