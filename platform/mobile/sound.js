@@ -18,7 +18,13 @@ function texture(kind, seconds) {
         mid += (noise - mid) * .32;
         const air = mid - low;
         let sample;
-        if (kind === 'swing') {
+        if (kind === 'cleave') {
+            sample = (low * .45 + air * .16) * Math.sin(Math.PI * u) ** 2;
+        } else if (kind === 'crush') {
+            phase += 2 * Math.PI * (67 + 156 * Math.exp(-44*t)) / rate;
+            const strike = (.55*noise + .5*air) * Math.exp(-t*90);
+            sample = strike + (.6*Math.sin(phase) + .37*Math.sin(phase*2.9) + .84*low) * Math.exp(-t*16);
+        } else if (kind === 'swing') {
             sample = air * .28 * Math.sin(Math.PI * u) ** 2;
         } else if (kind === 'impact' || kind === 'hurt') {
             phase += 2 * Math.PI * (82 + 120 * Math.exp(-t * 36)) / rate;
@@ -41,7 +47,7 @@ function texture(kind, seconds) {
         }
         out[i] = Math.tanh(sample) * Math.min(1, t * 1100, (seconds - t) * 100);
     }
-    if (kind === 'impact') {
+    if (kind === 'impact' || kind === 'crush') {
         // Match impact energy across randomized attacks and sample rates.
         // Only the short crest approaches the soft ceiling; the master
         // limiter still handles simultaneous damage and rune events.
@@ -73,7 +79,8 @@ function unlock() {
             });
             master.connect(limiter).connect(ac.destination);
             bank = {
-                swing: texture('swing', .125), impact: texture('impact', .195),
+                swing: texture('swing', .125), impact: texture('impact', .145),
+                cleave: texture('cleave', .19), crush: texture('crush', .29),
                 hurt: texture('hurt', .20), thunder: texture('thunder', .28),
                 ice: texture('ice', .25), rustle: texture('rustle', .18),
                 break: texture('break', .26), blade: texture('blade', .32)
@@ -83,7 +90,7 @@ function unlock() {
     } catch { /* Audio is optional. */ }
 }
 
-function playCue(name, lane, volume) {
+function playCue(name, lane, volume, pitch = 1) {
     const now = ac.currentTime;
     const prior = voices.get(lane);
     if (prior) {
@@ -92,7 +99,7 @@ function playCue(name, lane, volume) {
     }
     const source = ac.createBufferSource(), gain = ac.createGain();
     source.buffer = bank[name];
-    source.playbackRate.value = .95 + Math.random() * .1;
+    source.playbackRate.value = pitch * (.97 + Math.random() * .06);
     gain.gain.value = volume;
     source.connect(gain).connect(master);
     const voice = {source, gain};
@@ -106,9 +113,11 @@ function playCue(name, lane, volume) {
 function sound(bits) {
     if (!bank || mute || !bits) return;
     // The dodge also uses PHYSICAL. Only an actual attack starts a swing.
+    const broad = read(27) && (bits & PHYSICAL);
     if ((bits & PHYSICAL) && !read(12))
-        playCue('swing', 'air', bits & HIT ? .22 : .46);
-    if (bits & HIT) playCue('impact', 'blade', .85);
+        playCue(broad ? 'cleave' : 'swing', 'air', bits & HIT ? .22 : .46);
+    if (bits & HIT) playCue(broad ? 'crush' : 'impact', 'blade', broad ? .92 : .79,
+        broad ? 1 : read(28) ? 1.13 : 1);
     if (bits & (HURT | DEATH)) playCue('hurt', 'hurt', .41);
     if (bits & BREAK) playCue('break', 'magic', .59);
     else if (bits & THROW) playCue('blade', 'magic', .53);
