@@ -23,7 +23,11 @@ static void practice_room(World *w, bool start_right)
     rng_seed(&w->rng, 0xD12u);
     w->practice = true;
     w->floor = 1;
+#ifdef PRACTICE_TOUCH
+    w->quota = 5;
+#else
     w->quota = 3;
+#endif
     w->stairs_x = MAP_W;
     w->ft_target_cell = -1;
     w->ctl.target = w->ctl.drop = w->ctl.cast = w->cmd.cast = -1;
@@ -98,28 +102,48 @@ static bool action_clicked(const Input *in, int y)
 
 enum { CARD_X = 24, CARD_Y = 80, CARD_STEP = 140, CARD_W = 132, CARD_H = 62 };
 
-static void second_wave(Game *g, int rune)
+static void next_wave(Game *g, int rune)
 {
     World *w = &g->s.w;
     int i;
     g->sparring.rune_eff = (uint8_t)rune;
     w->h.hp = w->st.max_hp;
+#ifdef PRACTICE_TOUCH
+    bool last = w->kills == 3;
+    w->h.barrier = w->h.barrier_t = w->h.flash = w->h.dodge_t = 0;
+    w->rune_cd = w->swing_face = 0;
+    memset(w->pj, 0, sizeof w->pj);
+    w->h.x = cell_center(last ? 12 : 7);
+#else
     w->h.x = cell_center(7);
+#endif
     w->h.y = cell_center(6);
-    w->h.face = 1;
+    w->h.face = w->h.x > cell_center(9) ? -1 : 1;
     w->h.atk_cd = w->h.attack_t = w->h.dodge_cd = w->h.haste_t = 0;
     w->ctl.target = -1;
     w->ctl.dest = false;
     memset(w->fx, 0, sizeof w->fx);
     memset(w->fl, 0, sizeof w->fl);
-    for (i = 1; i <= 2; i++) {
 #ifdef PRACTICE_TOUCH
-        spawn_monster(w, MT_SKELETON, 12, 3 + 2 * i, false, false);
+    /* Two approaches, then a narrow line on the opposite side. The
+     * second pair never spawns until the first pair has been cleared. */
+    int first = w->nmon;
+    for (i = first; i < first + 2; i++) {
+        bool heavy = i == first + 1;
+        int x = last ? (heavy ? 8 : 9) : (heavy ? 11 : 12);
+        int y = last ? 6 : (heavy ? 7 : 4);
+        spawn_monster(w, heavy ? MT_GOLEM : MT_SKELETON, x, y, false, false);
+        Monster *m = &w->mon[i];
+        m->face = -w->h.face;
+        m->aggro = 1;
+        m->hp = m->max_hp = heavy ? 54 : 35;
+        m->dmg = heavy ? 22 : 12;
+    }
 #else
+    for (i = 1; i <= 2; i++) {
         /* The slower golem starts one tile closer. Both arrive together,
          * then the skeleton strikes first and the larger ring gives time to walk. */
         spawn_monster(w, i == 1 ? MT_SKELETON : MT_GOLEM, i == 1 ? 12 : 11, 3 + 2 * i, false, false);
-#endif
         /* Give the heavy time to show its tell before a stationary
          * player's first Frost strike connects with the skeleton. */
         if (w->mon[i].type == MT_GOLEM)
@@ -128,6 +152,7 @@ static void second_wave(Game *g, int rune)
         w->mon[i].hp = w->mon[i].max_hp = 62;
         w->mon[i].dmg = w->mon[i].type == MT_GOLEM ? 25 : 15;
     }
+#endif
     world_snapshot_positions(w);
     g->arena = ARENA_READY;
 }
@@ -144,7 +169,7 @@ static void choose_rune(Game *g, Input *in, bool ok)
             }
         }
     if (ok || in_back(in)) {
-        second_wave(g, ok ? rewards[g->rune_pick_arena] : RN_NONE);
+        next_wave(g, ok ? rewards[g->rune_pick_arena] : RN_NONE);
         game_sfx(g, SND_UI_OK);
         input_block_held(in);
     } else if (in_left(in) || in_right(in)) {
@@ -222,7 +247,12 @@ void practice_tick(Game *g, Input *in)
         input_block_held(in);
         return;
     }
-#ifndef PRACTICE_TOUCH
+#ifdef PRACTICE_TOUCH
+    /* Let the killing hit render first. Advance on the next update and
+     * accept the current stick and buttons, including a held attack. */
+    if (w->kills == 3 && w->nmon == 3)
+        next_wave(g, g->sparring.rune_eff);
+#else
     if (g->recovery_t > 0 && in_click(in) && in->mx >= HEAL_X && in->mx < HEAL_X + HEAL_W
         && in->my >= HEAL_Y && in->my < HEAL_Y + HEAL_H)
         in->pressed |= BTN_POTION;
