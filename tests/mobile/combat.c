@@ -37,8 +37,63 @@ static void swing(bool hit)
     assert((w->swing_face != 0) == hit);
 }
 
+static void breaker(void)
+{
+    setup(27, 0);
+    w->technique = TOUCH_BREAK;
+    swing(true);
+    assert(!w->breaks && !w->rune_cd && !w->mon[0].stun);
+    setup(26, 0);
+    w->technique = TOUCH_BREAK;
+    swing(true);
+    assert(w->breaks == 1 && !w->counters && w->mon[0].stun && w->mon[0].weak_t);
+    assert(!w->h.barrier && w->rune_cd == 47);
+    setup(15, 0);
+    w->mon[0].windup = 1;
+    w->technique = TOUCH_BREAK;
+    swing(true);
+    assert(!w->mon[0].windup && w->mon[0].stun && w->counters == 1);
+    assert(w->h.barrier > 0 && w->h.hp == w->st.max_hp);
+    assert(sounds & (1u << SND_CAST_FIRE));
+    puts("PASS  break at 26 but not 27, shield only on interrupt, no trade");
+}
+
+static void flight(int offset, bool sidestep, bool wall)
+{
+    setup(24, 0);
+    w->technique = TOUCH_RETURN;
+    w->mon[0].hp = w->mon[0].max_hp = 500;
+    w->mon[1] = w->mon[0];
+    w->nmon = 2;
+    w->mon[1].x = w->h.x + FX(48);
+    w->mon[1].y += FX_FROM_INT(offset);
+    if (wall) w->cell[6][10] = CELL_WALL;
+    swing(true);
+    assert(sounds & (1u << SND_CAST_SHADOW));
+    Proj *b = &w->pj[0];
+    assert(b->alive && !b->returned);
+    /* Hold the targets still. Change only the catch point at the turn. */
+    for (int i = 0; i < 70 && b->alive; i++) {
+        if (b->returned && sidestep) {
+            w->h.y += FX(40);
+            sidestep = false;
+        }
+        touch_flight(w, &game.sparring, b);
+    }
+    assert(!b->alive && w->outward_hits == (offset || wall ? 1 : 2));
+    assert(w->return_hits == (offset || wall ? 1 : 2));
+    bool second = w->mon[1].hp < w->mon[1].max_hp;
+    assert(second == (!wall && (!offset || w->h.y != cell_center(6))));
+}
+
 int main(void)
 {
+    breaker();
+    flight(0, false, false);
+    flight(16, false, false);
+    flight(16, true, false);
+    flight(0, false, true);
+    puts("PASS  outbound and return masks, off-axis miss, sidestep catch and blocked lane");
     setup(36, 0);
     swing(true);
     assert(w->h.x == FX(120) && w->h.y == FX(104));
