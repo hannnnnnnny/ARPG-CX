@@ -21,6 +21,7 @@ static Input input;
 static uint16_t fb[FB_W * FB_H];
 static uint64_t sounds;
 static int frames, ticks, runner_kills;
+static bool runner_saved;
 static const char path[] = "practice.sav";
 static const char slot[] = "practice1.sav";
 
@@ -47,7 +48,7 @@ uint32_t plat_read_buttons(void)
 {
     /* Existing slot defaults to Continue. Up selects Play. */
     int t = ticks++;
-    if (t == 1) return BTN_UP;
+    if (runner_saved && t == 1) return BTN_UP;
     if (t == 3 || t == 160) return BTN_OK;
     if ((t >= 5 && t < 150) || t >= 162) return BTN_SKILL1;
     return 0;
@@ -555,14 +556,27 @@ static void window_sizes(bool saved)
         assert(view_pointer(cw / 2, y + 133 * GFX_S * s, s, x, y, &mx, &my));
         click(mx, my, 3);
         assert(game.state == GS_TITLE && !game.quit);
+        assert(game.title_sel == (saved ? 1 : 0));
         lang_set(LANG_EN);
     }
     printf("PASS  %s title, trial and return at four desktop viewport sizes\n", saved ? "existing" : "fresh");
 }
 
+static void launch(bool existing)
+{
+    runner_saved = existing;
+    frames = ticks = runner_kills = 0;
+    assert(run_game() == 0);
+    assert(frames > 400 && runner_kills == 3);
+    gfx_bind(fb);
+}
+
 static void save_and_runner(void)
 {
     static Profile saved, loaded, original;
+    launch(false);
+    assert(!fopen(slot, "rb") && !fopen(path, "rb"));
+    puts("PASS  cold run_game launch, Enter to manual victory, no save created");
     prog_new(&saved, 222, CLASS_ROGUE);
     saved.gold = 123456;
     saved.save_time = 100000;
@@ -585,9 +599,7 @@ static void save_and_runner(void)
     assert(game.state == GS_TITLE && !w->practice);
     assert(save_load(&loaded, slot) == SAVE_OK && loaded.save_time == saved.save_time);
     window_sizes(true);
-    runner_kills = 0;
-    assert(run_game() == 0);
-    assert(frames > 400 && runner_kills == 3);
+    launch(true);
     assert(save_load(&loaded, slot) == SAVE_OK && loaded.gold == saved.gold &&
            loaded.save_time == saved.save_time && loaded.total_kills == saved.total_kills);
     puts("PASS  existing slot, replay, exit, run_game through three kills and window close");
