@@ -24,7 +24,7 @@ async function run(browser, url, width, height, rune) {
     }
     const stats = () => page.evaluate(() => [read(0), read(1), read(3), read(6), read(14)]);
     await wait('start');
-    assert.match(await page.title(), /弧光版 03/);
+    assert.match(await page.title(), /弧光版 04/);
     await shot('title');
     await tap('go');
     await wait('play');
@@ -94,7 +94,7 @@ async function run(browser, url, width, height, rune) {
     await touch('End');
     await shot('win');
     const result = await stats();
-    assert.equal(result[2], 3);
+    assert.equal(result[2], 5);
     await tap('go');
     await wait('play');
     assert.deepEqual(await stats(), [0, 120, 0, 0, 0]);

@@ -44,17 +44,36 @@ function paint(alpha = 256) {
     ctx.putImageData(im, 0, 0);
 }
 
+const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+const paths = ['普攻', '破势', '回刃'];
+const waves = ['初战', '夹击', '纵列'];
+function buildName() {
+    return read(6) === 5 ? '霜冻' : read(6) === 7 ? '雷击' : paths[read(18)];
+}
+
+function label(el, value) {
+    if (el.textContent !== value) el.textContent = value;
+}
+
 function hud() {
-    const h = read(1), m = read(2), d = read(4), r = read(6);
+    const h = read(1), m = read(2), d = read(4), style = read(18);
+    const wave = (read(23) - 1) / 2, cd = read(7);
     $('hp').style.width = h / m * 100 + '%';
-    $('life').textContent = '生命 ' + h + ' / ' + m;
-    $('kills').textContent = '击杀 ' + read(3) + ' / 3';
-    $('rune').textContent = r ? (r === 5 ? '霜冻' : '雷击') +
-        (read(7) ? ' ' + Math.ceil(read(7) / 30) + '秒' : ' · 就绪') : '';
-    $('roll').lastElementChild.textContent = d ? (d / 30).toFixed(1) + 's' : '闪避';
+    label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
+    label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
+    label($('rune'), wave ? buildName() + (style || read(6) ?
+        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : '');
+    label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
-    $('heal').textContent = '药水 ' + read(5);
+    label($('heal'), '药水 ' + read(5));
     $('heal').style.opacity = read(5) ? 1 : .4;
+    if (mode !== 'play') return;
+    const hints = ['金标可命中 · 离开红圈再反击', '贴近破势 · 打断红圈可得护盾', '对齐敌人 · 横移改变回刃路线'];
+    let hint = hints[style];
+    if (style === 1 && read(25)) hint = '破势！趁现在追击 · 双倍伤害';
+    if (style === 2 && read(26)) hint = read(26) === 1 ? '飞刃出手 · 横移接刀' : '回刃 · 让敌人挡在归途上';
+    if (read(6)) hint = read(6) === 5 ? '冻住近敌 · 趁机抢攻' : '雷击双敌 · 留意重击红圈';
+    label($('hint'), hint);
 }
 
 // A held attack can end over a newly opened rune card. Require a fresh press.
@@ -89,20 +108,25 @@ function show(s) {
     $('pause').disabled = s !== 'play';
     hud();
     paint();
-    $('hint').textContent = s === 'play' ? '金色标记可命中　·　红圈蓄满前闪避' :
-        s === 'choice' ? '第一波已清除 · 生命将回满' : '灰烬试炼 · 弧光版 03';
+    if (s !== 'play') label($('hint'), s === 'choice'
+        ? '初战告捷 · 满血迎战夹击与纵列' : '灰烬试炼 · 弧光版 04');
     if (s === 'start')
         panel('灰烬试炼', '左手摇杆移动，右手长按攻击<br>青色脚环是你，金色标记出现就能打中', '开始战斗', begin);
     if (s === 'pause') panel('已暂停', '战场已冻结', '继续战斗', () => show('play'));
-    if (s === 'win' || s === 'loss')
-        panel(s === 'win' ? '试炼完成' : '倒在了灰烬中',
-            '击杀 ' + read(3) + ' / 3　·　' + (read(14) / 30).toFixed(1) + ' 秒', '再战一次', begin);
+    if (s === 'win' || s === 'loss') {
+        const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
+            '去程 ' + read(21) + ' 击 · 回程 ' + read(22) + ' 击'][read(18)];
+        panel(s === 'win' ? '三战全胜' : '倒在了灰烬中',
+            buildName() + ' · ' + (read(14) / 30).toFixed(1) + ' 秒<br>' + summary, '再战一次', begin);
+    }
     if (s === 'choice') {
-        $('modal').innerHTML = '<h2>选择符文</h2><p>普攻击中时触发，每 3 秒一次</p>' +
-            '<div class=buttons><button id=frost class="action option">霜冻<small>冻结附近敌人</small></button>' +
-            '<button id=bolt class="action option">雷击<small>同时击中两名敌人</small></button></div>';
-        activate('frost', () => choose(false));
-        activate('bolt', () => choose(true));
+        $('modal').innerHTML = '<h2>选择战法</h2><div class=picks>' +
+            '<button id=breaker class="action option">破势<small>近击破防 · 打断得盾</small></button>' +
+            '<button id=blade class="action option">回刃<small>穿透往返 · 横移接刀</small></button>' +
+            '<button id=frost class="action option">霜冻<small>冻结近敌 · 延缓重击</small></button>' +
+            '<button id=bolt class="action option">雷击<small>同时击中两名敌人</small></button></div>' +
+            '<button id=plain>只用普攻</button>';
+        for (const id of ['breaker','blade','frost','bolt','plain']) activate(id, () => choose(id));
     }
 }
 
@@ -113,13 +137,16 @@ function begin() {
     sound(POTION);
 }
 
-function choose(light) {
+function choose(id) {
+    if (mode !== 'choice') return;
     w.tick(0);
-    if (light) w.tick(2);
-    w.tick(16);
+    if (id === 'bolt' || id === 'frost') {
+        if (id === 'bolt') w.tick(2);
+        w.tick(16);
+    } else w.technique(['plain','breaker','blade'].indexOf(id));
     w.tick(0);
     show('play');
-    sound(light ? LIGHTNING : COLD);
+    sound(POTION);
 }
 
 function pause() {
@@ -187,8 +214,9 @@ onkeydown = e => {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (bit) { keyboard |= bit; taps |= bit; }
     } else if (mode === 'choice') {
-        if (['Digit1', 'ArrowLeft', 'Enter'].includes(e.code)) choose(false);
-        else if (['Digit2', 'ArrowRight'].includes(e.code)) choose(true);
+        const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
+            ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
+        if (pick) choose(pick);
     } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
 };
 onkeyup = e => keyboard &= ~(keys[e.code] || 0);
@@ -241,6 +269,8 @@ function loop(now) {
         w = (await WebAssembly.instantiate(bytes, {})).instance.exports;
         w._initialize();
         if (!w.boot()) throw Error('sprites');
+        w.motion(quiet.matches);
+        quiet.addEventListener('change', () => w.motion(quiet.matches));
         w.start();
         read = w.readout;
         show('start');
