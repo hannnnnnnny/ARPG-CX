@@ -17,7 +17,12 @@ function createRoom(canvas) {
         void main(){
             vec2 view = mat2(-.8,.6,.6,.8) * vec2(p.y-104.,p.z);
             gl_Position = vec4((p.x-160.)/128., (view.x-6.)/80., -view.y/128., 1.);
-            tint = rgb;
+            // Two pools of cool window light meet the warm braziers.
+            vec2 floorPos = (p.xy-vec2(160.,104.))/vec2(130.,83.);
+            float falloff = clamp(1.06-.29*dot(floorPos,floorPos),.53,1.);
+            float fire = max(0.,1.-abs(p.y-50.)/36.) *
+                         max(0.,1.-abs(mod(abs(p.x-160.)-5.,56.)-28.)/26.);
+            tint = rgb * mix(falloff,1.,clamp(p.z*.12,0.,1.)) + vec3(.19,.073,.024)*fire;
         }`);
     shader(gl.FRAGMENT_SHADER, `
         precision mediump float;
@@ -193,6 +198,13 @@ function createRoom(canvas) {
                     aim+swing-hand*half,hand*half,18,.68);
             }
         }
+        // Join the mesh tip to the true outer hit edge along the aim
+        // axis at contact. No glow, stagger or hit sound on an air swing.
+        if(hit && swinging && phase<1){
+            at(x,z,face);
+            const inner=heavy?31:22;
+            solid(0,(reach+inner)/2,9,heavy?2.4:1.4,reach-inner,.8,heavy?0xffc466:mint);
+        }
         const recovery=swinging ? Math.min(1,phase/(hit?read(33)-1:4)) : 1;
         const direction=swinging?face-swing:face;
         at(x,z,direction);
@@ -263,6 +275,7 @@ function createRoom(canvas) {
         const bar=big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
+        if(weak) diamond(0,0,bar+6,3.3,gold);
         if(target) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
         if(wind && !frozen) {
             solid(0,0,bar+6,2.6,2.6,7,0xff762f,1.25);

@@ -63,7 +63,7 @@ function hud() {
     label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
     label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
     label($('rune'), wave ? buildName() + (style || read(6) ?
-        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : weapons[heavy]);
+        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : mode === 'start' ? '' : weapons[heavy]);
     label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
     label($('heal'), '药水 ' + read(5));
