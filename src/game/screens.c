@@ -275,7 +275,7 @@ void title_render(Game *g)
     title_backdrop(g->tick);
     font_draw_centered(13, "DRAEMVORN", C_TITLE, C_SHADE, 5);
     if (g->title_sel == TI_PLAY)
-        font_draw_centered(56, practice_text("2 WAVES    MANUAL    NO SAVE", "两波手动战斗    不存档", "兩波手動戰鬥    不存檔"),
+        font_draw_centered(56, practice_text("2 WAVES    CHOOSE A RUNE", "两波战斗    选择符文", "兩波戰鬥    選擇符文"),
                            C_TEXT, C_SHADE, 1);
     else if (g->title_sel == TI_NEW || g->title_sel == TI_CONTINUE || g->title_sel == TI_LOAD)
         font_draw_centered(56, practice_text("CAMPAIGN  /  SAVE SLOTS", "地牢  /  存档", "地牢  /  存檔"),
@@ -285,7 +285,7 @@ void title_render(Game *g)
         int y = title_y(i);
         const char *label = items[i];
         if (play)
-            label = practice_text("PLAY TRIAL", "开始试炼", "開始試煉");
+            label = practice_text("MANUAL RUN", "手动短战", "手動短戰");
         if (i == TI_LANG) {
             snprintf(buf, sizeof buf, "LANGUAGE / %s", lang_name(g->p.lang));
             label = buf;
@@ -294,7 +294,13 @@ void title_render(Game *g)
             gfx_fill_rect(48, y - 3, 224, play ? 21 : 14, on ? RGB565(99, 39, 18) : C_SHADE);
             gfx_rect(48, y - 3, 224, play ? 21 : 14, on ? C_SEL : C_DIM);
         }
-        font_draw_centered(y, label, !title_enabled(g, i) ? C_DIM : on ? C_SEL : C_TEXT, C_SHADE, play ? 2 : 1);
+        if (play) {
+            /* Keep the save boundary visible even when Continue has focus. */
+            const char *tag = practice_text("NO SAVE", "不存档", "不存檔");
+            font_draw(62, y, label, on ? C_SEL : C_TEXT, 2);
+            font_draw(258 - font_text_width(tag, 1), y + 4, tag, RGB565(110, 235, 216), 1);
+        } else
+            font_draw_centered(y, label, !title_enabled(g, i) ? C_DIM : on ? C_SEL : C_TEXT, C_SHADE, 1);
     }
     const char *prompt = g->pad_active
         ? practice_text("STICK / D-PAD MOVE    A SELECT", "方向键选择    A 确定", "方向鍵選擇    A 確定")
