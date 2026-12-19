@@ -227,16 +227,19 @@ static void render_choice(const Game *g)
         int x = CARD_X + i * CARD_STEP;
         uint16_t color = rune_color(rewards[i]);
         const char *name = rune_name(rewards[i]);
-        const char *desc = i == 0 ? practice_text("FREEZE WINDUPS", "冻结敌人和重击", "凍結敵人和重擊")
-                                  : practice_text("CHAIN TO NEARBY FOE", "连锁雷击附近敌人", "連鎖雷擊附近敵人");
+        const char *desc = i == 0 ? practice_text("FREEZE NEARBY FOES", "冻结附近敌人", "凍結附近敵人")
+                                  : practice_text("CHAIN TO A SECOND FOE", "连锁攻击第二个敌人", "連鎖攻擊第二個敵人");
+        const char *tip = i == 0 ? practice_text("DELAY THE SLAM", "暂停石像重击", "暫停石像重擊")
+                                 : practice_text("LET THEM GROUP UP", "等敌人聚在一起", "等敵人聚在一起");
         gfx_fill_rect(x, CARD_Y, CARD_W, CARD_H, RGB565(23, 17, 23));
         gfx_rect(x, CARD_Y, CARD_W, CARD_H, color);
         if (g->rune_pick_arena == i) {
             gfx_rect(x - 2, CARD_Y - 2, CARD_W + 4, CARD_H + 4, 0xffff);
             gfx_fill_rect(x + 3, CARD_Y + CARD_H - 5, CARD_W - 6, 2, color);
         }
-        font_draw(x + (CARD_W - font_text_width(name, 2)) / 2, CARD_Y + 11, name, color, 2);
-        font_draw(x + (CARD_W - font_text_width(desc, 1)) / 2, CARD_Y + 39, desc, 0xffff, 1);
+        font_draw(x + (CARD_W - font_text_width(name, 2)) / 2, CARD_Y + 7, name, color, 2);
+        font_draw(x + (CARD_W - font_text_width(desc, 1)) / 2, CARD_Y + 29, desc, 0xffff, 1);
+        font_draw(x + (CARD_W - font_text_width(tip, 1)) / 2, CARD_Y + 44, tip, color, 1);
     }
     const char *nav = g->pad_active
         ? practice_text("LEFT / RIGHT    A SELECT    B SKIP", "左右选择    A 确定    B 跳过", "左右選擇    A 確定    B 跳過")
