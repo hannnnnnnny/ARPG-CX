@@ -4,6 +4,7 @@
 #include "game/runes.h"
 #include "core/trig.h"
 #include "core/sound.h"
+#include "gfx/gfx.h"
 #include <math.h>
 
 static bool reachable(const World *w, const Monster *m)
@@ -24,6 +25,12 @@ int touch_target(const World *w)
             int d = dist_px(w->h.x, w->h.y, m->x, m->y);
             if ((m->x - w->h.x) * w->cmd.mx + (m->y - w->h.y) * w->cmd.my < 0)
                 d += 12;
+            /* Prefer a breakable warning over the other foe's body. */
+            if (w->technique == TOUCH_BREAK && !w->rune_cd && m->windup) {
+                int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
+                if (dx * dx + dy * dy <= (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH))
+                    d -= 60;
+            }
             if (d < score) {
                 best = i;
                 score = d;
@@ -132,6 +139,15 @@ void touch_flight(World *w, Profile *p, Proj *b)
             if (b->returned) w->return_hits++;
             else w->outward_hits++;
             deal_damage(w, p, i, &b->hit);
+            /* Flight updates after monsters, so show the contact now.
+             * The returning edge gives in the opposite direction. */
+            if (!p->low_power && m->recoil_t < 3) {
+                m->recoil_x = b->vx / (2 * FX_ONE);
+                m->recoil_y = b->vy / (2 * FX_ONE);
+                m->recoil_t = 3;
+                effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 4,
+                       SIGN(b->vx), 0, 6, 4, b->returned ? RGB565(125, 255, 211) : RGB565(209, 161, 255));
+            }
         }
     }
     if (b->returned && b->x == w->h.x && b->y == w->h.y)
