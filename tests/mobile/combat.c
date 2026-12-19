@@ -1,0 +1,125 @@
+#include "touch.h"
+#include "game/game.h"
+#include "game/runes.h"
+#include "core/platform.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static Game game;
+static World *const w = &game.s.w;
+static Input input;
+static unsigned sounds;
+
+void plat_sound(int id, int volume) { sounds |= 1u << id; }
+void plat_music(int track, int volume) {}
+const char *plat_clock_desc(void) { return ""; }
+const char *plat_name(void) { return "TEST"; }
+const char *const *plat_control_lines(void) { return NULL; }
+
+static void setup(int x, int y)
+{
+    memset(&game, 0, sizeof game);
+    input_init(&input);
+    practice_start(&game);
+    w->mon[0].x = w->h.x + FX_FROM_INT(x);
+    w->mon[0].y = w->h.y + FX_FROM_INT(y);
+    sounds = 0;
+}
+
+static void swing(bool hit)
+{
+    input_feed(&input, BTN_SKILL1);
+    practice_tick(&game, &input);
+    assert(sounds & (1u << SND_CAST_PHYS));
+    assert(!!(sounds & ((1u << SND_HIT) | (1u << SND_CRIT))) == hit);
+    assert((w->hs.hits > 0) == hit);
+    assert((w->swing_face != 0) == hit);
+}
+
+int main(void)
+{
+    setup(36, 0);
+    swing(true);
+    assert(w->h.x == FX(120) && w->h.y == FX(104));
+    assert(w->h.face == 1 && w->sweep == 0 && !w->mon[0].windup);
+    w->stick_x = -90;
+    w->stick_y = 28;
+    input_feed(&input, 0);
+    practice_tick(&game, &input);
+    assert(w->h.x < FX(120) && w->h.y > FX(104) && w->sweep == 0);
+    input_feed(&input, BTN_DODGE);
+    practice_tick(&game, &input);
+    assert(w->h.dodge_t && w->h.dodge_vx < 0 && w->h.dodge_vy > 0);
+
+    setup(-38, 0);
+    swing(true);
+    assert(w->h.face == -1 && ABS(w->sweep) == 32);
+    setup(0, -38);
+    swing(true);
+    assert(w->sweep == -16);
+    setup(26, 26);
+    swing(true);
+    assert(w->sweep == 8);
+    setup(27, 27);
+    swing(false);
+    setup(39, 0);
+    swing(false);
+    setup(38, 0);
+    w->mon[0].x++;
+    swing(false);
+    setup(36, 0);
+    w->cell[6][8] = CELL_WALL;
+    swing(false);
+
+    /* A held miss can connect on the very next tick if the enemy
+     * crosses into reach. Neither cancellation nor the full hit cooldown
+     * permits an extra attack. */
+    setup(39, 0);
+    swing(false);
+    assert(!w->mon[0].recoil_t);
+    w->mon[0].x = w->h.x + FX(37);
+    swing(true);
+    assert(w->mon[0].recoil_t == 3 && w->mon[0].recoil_x == 3 && !w->mon[0].recoil_y);
+    for (int i = 0; i < 4; i++) {
+        input_feed(&input, BTN_SKILL1);
+        practice_tick(&game, &input);
+    }
+    assert(!w->mon[0].recoil_t && w->hs.hits == 1);
+    for (int i = 0; i < 30; i++) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+    }
+    assert(w->hs.hits == 1);
+    setup(39, 0);
+    swing(false);
+    w->mon[0].x = w->h.x + FX(37);
+    input_feed(&input, 0);
+    practice_tick(&game, &input);
+    assert(!w->hs.hits && !w->mon[0].recoil_t);
+    puts("PASS held range entry, recoil decay, full cooldown and clean release");
+
+    setup(20, 0);
+    w->nmon = 4;
+    w->mon[1] = w->mon[2] = w->mon[3] = w->mon[0];
+    w->mon[1].y += FX(16);
+    w->mon[2].x = w->h.x - FX(26);
+    w->mon[3].y += FX(30);
+    swing(true);
+    assert(w->hs.hits == 2);
+    assert(w->mon[1].hp < w->mon[1].max_hp);
+    assert(w->mon[2].hp == w->mon[2].max_hp && w->mon[3].hp == w->mon[3].max_hp);
+
+    for (int rune = RN_FROST; rune <= RN_THUNDER; rune += RN_THUNDER - RN_FROST) {
+        setup(-22, 0);
+        w->nmon = 2;
+        w->mon[1] = w->mon[0];
+        w->mon[1].x = w->h.x + FX(36);
+        w->cell[6][8] = CELL_WALL;
+        game.sparring.rune_eff = rune;
+        swing(true);
+        assert(w->rune_cd && w->mon[1].hp == w->mon[1].max_hp);
+    }
+    puts("PASS reach, edge, facing, arc, walls, runes, audio events and mid-swing steering/dodge");
+    return 0;
+}

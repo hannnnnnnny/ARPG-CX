@@ -148,6 +148,9 @@ void options_tick(Game *g, Input *in, uint32_t now)
         game_save(g, now);
         game_scan_slots(g);
         g->state = GS_TITLE;
+#ifdef GFX_HD
+        title_default(g);
+#endif
     } else {
         toggle(&g->p, sel);
         game_profile_changed(g);

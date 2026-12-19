@@ -63,6 +63,33 @@ static void monster_act(World *w, Profile *p, Monster *m)
         speed /= 2;
     if (m->atk_cd > 0)
         m->atk_cd -= m->chill > 0 && (w->tick & 1) ? 0 : 1;
+#ifdef GFX_HD
+    /* Commit to the marked circle. Walking out is enough to avoid the blow. */
+    if (w->practice && (m->type == MT_SKELETON || m->type == MT_GOLEM)) {
+        int radius = practice_reach(m);
+        bool inside = dist <= radius;
+        if (m->type == MT_GOLEM) {
+            /* The normal octagonal distance can hit outside a diagonal
+             * edge of the circular warning. Measure the actual radius. */
+            int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
+            inside = dx * dx + dy * dy <= (int64_t)FX_FROM_INT(radius) * FX_FROM_INT(radius);
+        }
+        if (m->windup > 0) {
+            if (--m->windup == 0) {
+                m->atk_cd = (int16_t)d->atk_ticks;
+                if (inside)
+                    hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
+                if (m->type == MT_GOLEM && !p->low_power)
+                    effect(w, FX_BOOM, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, radius, 7, RGB565(255, 152, 60));
+            }
+            return;
+        }
+        if (inside && m->atk_cd <= 0) {
+            m->windup = practice_windup(m);
+            return;
+        }
+    }
+#endif
     if (m->boss && boss_windup(w, p, m))
         return;
     if ((d->ranged && dist < 100 && los) || dist <= reach) {
@@ -96,6 +123,12 @@ static void separate(World *w)
             dy = a->y - b->y;
             if (ABS(dx) < FX(9) && ABS(dy) < FX(9)) {
                 fx px = dx >= 0 ? FX(0.4) : -FX(0.4), py = dy >= 0 ? FX(0.4) : -FX(0.4);
+#ifdef GFX_HD
+                /* Never slide a committed slam out from under its warning. */
+                if (w->practice && (a->type == MT_GOLEM || b->type == MT_GOLEM)
+                    && (a->windup || b->windup || a->freeze || b->freeze))
+                    continue;
+#endif
                 move_body(w, &a->x, &a->y, px, py, MON_HALF);
                 move_body(w, &b->x, &b->y, -px, -py, MON_HALF);
             }
@@ -124,10 +157,18 @@ void monsters_update(World *w, Profile *p)
             continue;
         m->anim++;
         if (m->flash > 0) m->flash--;
+#ifdef PRACTICE_TOUCH
+        if (m->recoil_t) m->recoil_t--;
+#endif
         tick_statuses(w, p, i);
         if (!m->alive)
             continue;
         if (m->freeze > 0) {
+#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+            /* A nearly complete warning should never fire on thaw. */
+            if (w->practice && m->freeze == 1 && m->windup)
+                m->windup = MAX(m->windup, 12);
+#endif
             m->freeze--;
             continue;
         }

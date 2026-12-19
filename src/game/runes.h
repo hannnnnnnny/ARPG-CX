@@ -45,6 +45,10 @@ void runes_on_crit(World *w, Profile *p, int target);
 void runes_on_kill(World *w, Profile *p, const Monster *m);
 void runes_on_hurt(World *w, Profile *p);
 void runes_tick(World *w, Profile *p);
+#ifdef GFX_HD
+#define PRACTICE_CHAIN_RADIUS 44
+void runes_practice_hit(World *w, Profile *p, int target);
+#endif
 void runes_drop(World *w, Profile *p, const Monster *m);
 
 #endif

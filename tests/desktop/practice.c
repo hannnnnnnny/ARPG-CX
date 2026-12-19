@@ -1,0 +1,615 @@
+/* Integration checks at the desktop's logical input and platform boundaries. */
+#include "../../src/core/platform.h"
+#include "../../platform/desktop/pad.h"
+#include "../../platform/desktop/viewport.h"
+#include "../../src/game/game.h"
+#include "../../src/game/items.h"
+#include "../../src/game/render.h"
+#include "../../src/game/runner.h"
+#include "../../src/game/runes.h"
+#include "../../src/game/world_int.h"
+#include "../../src/gfx/gfx.h"
+#include "../../src/gfx/sprites.h"
+#include "../../src/i18n/i18n.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static Game game;
+static World *const w = &game.s.w;
+static Input input;
+static uint16_t fb[FB_W * FB_H];
+static uint64_t sounds;
+static int frames, ticks, runner_kills;
+static const char path[] = "practice.sav";
+static const char slot[] = "practice1.sav";
+
+void plat_sound(int id, int volume)
+{
+    assert(volume >= 0 && volume < SOUND_VOLUMES);
+    sounds |= (uint64_t)1 << id;
+    if (id == SND_KILL)
+        runner_kills++;
+}
+void plat_music(int track, int volume) {}
+const char *plat_clock_desc(void) { return "SCRIPT"; }
+const char *plat_name(void) { return "SCRIPT"; }
+const char *const *plat_control_lines(void) { return NULL; }
+const char *plat_save_path(void) { return path; }
+bool plat_side_panels(void) { return false; }
+void plat_present_side(const uint16_t *pixels) {}
+void plat_present(const uint16_t *pixels) { frames++; }
+void plat_wait(void) {}
+uint32_t plat_time_us(void) { return ticks * 33334u; }
+bool plat_quit_requested(void) { return ticks >= 460; }
+bool plat_read_mouse(int *x, int *y) { return false; }
+uint32_t plat_read_buttons(void)
+{
+    /* Existing slot defaults to Continue. Up selects Play. */
+    int t = ticks++;
+    if (t == 1) return BTN_UP;
+    if (t == 3 || t == 160) return BTN_OK;
+    if ((t >= 5 && t < 150) || t >= 162) return BTN_SKILL1;
+    return 0;
+}
+
+static bool heard(int id) { return (sounds >> id) & 1; }
+
+static bool visible(int kind)
+{
+    int i;
+    for (i = 0; i < MAX_FX; i++)
+        if (w->fx[i].alive && w->fx[i].kind == kind)
+            return true;
+    return false;
+}
+
+static void step(uint32_t buttons)
+{
+    sounds = 0;
+    input_feed(&input, buttons);
+    game_tick(&game, &input, 100000u + game.tick / TICK_HZ);
+}
+
+static void hold(uint32_t buttons, int n)
+{
+    while (n-- > 0)
+        step(buttons);
+}
+
+static void click(int x, int y, int n)
+{
+    input.mouse = true;
+    input.mx = x;
+    input.my = y;
+    hold(BTN_MOUSE_L, n);
+}
+
+static void init(void)
+{
+    input_init(&input);
+    game_init(&game, path, 100000u);
+    game_render(&game);
+    assert(game.state == GS_TITLE);
+}
+
+static void ready(void)
+{
+    assert(game.state == GS_PRACTICE && game.arena == ARENA_READY);
+    assert(w->tick == 0 && !w->kills && !w->hs.hits && w->nmon == 1);
+    assert(w->h.hp == w->st.max_hp && !w->h.dodge_cd && !w->h.atk_cd);
+    assert(!game.sparring.rune_eff && !game.sparring.auto_battle && !w->rune_cd);
+    assert(!game.sparring.total_kills && !game.sparring.gold);
+    game_render(&game);
+}
+
+static void manual_and_loss(void)
+{
+    fx start;
+    int tick;
+    init();
+    assert(!game.has_save);
+    step(BTN_OK);
+    hold(0, 130 * TICK_HZ);
+    ready();
+    step(BTN_AUTO | BTN_OK);             /* Space / right stick click */
+    ready();
+    start = w->h.x;
+    hold(BTN_RIGHT, 12);
+    assert(w->h.x > start);
+    step(BTN_BACK | BTN_DODGE);          /* pad B */
+    assert(w->h.dodge_cd && game.arena == ARENA_FIGHT);
+    step(0);
+    step(BTN_BACK);
+    assert(game.arena == ARENA_PAUSED);
+    game_render(&game);
+    tick = w->tick;
+    hold(0, 8 * TICK_HZ);
+    assert(w->tick == tick);
+    step(BTN_OK);
+    assert(game.arena == ARENA_FIGHT);
+    hold(0, 6 * TICK_HZ);
+    assert(w->tick > tick && !game.sparring.auto_battle && !w->hs.hits);
+    hold(0, 25 * TICK_HZ);
+    assert(game.arena == ARENA_LOST && !w->kills);
+    game_render(&game);
+    step(BTN_OK);
+    ready();
+    game_save(&game, 999999u);
+    assert(!fopen(slot, "rb"));
+    puts("PASS  idle gate, movement, B dodge, pause, no takeover, loss and replay");
+}
+
+static void contact(void)
+{
+    double hp, enemy;
+    int i;
+    step(BTN_SKILL1);
+    assert(w->h.attack_t && !w->hs.hits);
+    assert(!heard(SND_HIT) && !heard(SND_CRIT) && !visible(FX_SPARK));
+    for (i = 0; i < 150 && !w->hs.hits; i++)
+        step(BTN_SKILL1);
+    assert(w->hs.hits == 1 && heard(SND_HIT) && visible(FX_SPARK));
+    assert(w->mon[0].hp < w->mon[0].max_hp);
+    enemy = w->mon[0].hp;
+    step(0);
+    assert(!heard(SND_HIT));
+    for (i = 0; i < 60 && !w->mon[0].windup; i++)
+        step(0);
+    assert(w->mon[0].windup == SKELETON_WINDUP);
+    hp = w->h.hp;
+    hold(BTN_LEFT, SKELETON_WINDUP);
+    assert(w->h.hp == hp && !heard(SND_HURT) && !w->mon[0].windup);
+    assert(w->mon[0].hp == enemy && !w->perfect_dodges);
+    hold(0, 32 * TICK_HZ);
+    assert(game.arena == ARENA_LOST);
+    click(160, 108, 1);
+    ready();
+    puts("PASS  silent whiff, same-tick spark and hit sound, walk out of warning");
+}
+
+/* To compare the same sequence against cc8ce76 at 30 Hz (see
+ * docs/media/practice-swing.gif), run the following from either build.
+ * build/ad_headless_hd --script 'O:1 -:8 1:6 -:4 R:20 1:45 -:18'
+ *     --record 0:102:1:build/swing --sounds build/swing.log
+ * The runner records before input, so sound tick 54 appears in frame 55. */
+static void recovery(void)
+{
+    int i;
+    fx x;
+    static uint16_t first[FB_W * FB_H];
+    assert(item_weapon_kind(&game.sparring.equip[SLOT_WEAPON]) == WK_SWORD);
+    /* The opening air swing must not produce an arc, spark or contact sound. */
+    for (i = 0; i < 5; i++) {
+        step(BTN_SKILL1);
+        assert(!w->swing_face && !w->hs.hits && !visible(FX_SLASH) && !visible(FX_SPARK));
+        assert(!heard(SND_HIT) && !heard(SND_CRIT) && !heard(SND_CAST_PHYS));
+        game_render(&game);
+    }
+    for (i = 0; i < 150 && !w->hs.hits; i++)
+        step(BTN_SKILL1);
+    assert(heard(SND_HIT) && w->swing_face == 1 && visible(FX_SPARK) && !visible(FX_SLASH));
+    assert(!w->mon[0].flash && !w->sig.hitstop);
+    world_snapshot_positions(w);   /* only the blade can interpolate between these draws */
+    render_set_alpha(0);
+    game_render(&game);
+    memcpy(first, fb, sizeof first);
+    render_set_alpha(256);
+    game_render(&game);
+    assert(memcmp(first, fb, sizeof first) != 0);
+    x = w->h.x;
+    step(BTN_LEFT);
+    assert(w->h.x < x && w->h.attack_t && !heard(SND_HIT));
+    x = w->h.x;
+    step(BTN_LEFT | BTN_DODGE);
+    assert(w->h.x < x && w->h.dodge_t && w->h.attack_t && !heard(SND_HIT));
+    hold(0, 7);
+    assert(!w->h.attack_t && !visible(FX_SPARK) && w->hs.hits == 1);
+
+    init();
+    game.p.low_power = 1;
+    step(BTN_OK);
+    for (i = 0; i < 150 && !w->hs.hits; i++)
+        step(BTN_SKILL1);
+    assert(heard(SND_HIT) && !visible(FX_SPARK) && !visible(FX_SLASH));
+    game_render(&game);
+    init();
+    step(BTN_OK);
+    ready();
+    puts("PASS  clean misses, interpolated contact, immediate movement and dodge, low power");
+}
+
+static void first_clear(void)
+{
+    init();
+    step(BTN_OK);
+    step(0);
+    hold(BTN_SKILL1, 160);
+    assert(game.arena == ARENA_CHOICE && w->kills == 1);
+    step(0);
+}
+
+static void second(int rune)
+{
+    first_clear();
+    if (rune == RN_THUNDER) {
+        step(BTN_RIGHT);
+        step(0);
+    }
+    step(rune ? BTN_OK : BTN_BACK);
+    step(0);
+    assert(game.arena == ARENA_READY && game.sparring.rune_eff == rune);
+    assert(w->nmon == 3 && w->mon[1].type == MT_SKELETON && w->mon[2].type == MT_GOLEM);
+}
+
+static void heavy(void)
+{
+    int tick, i;
+    fx x, y;
+    Monster *m = &w->mon[2];
+    second(RN_NONE);
+    tick = w->tick;
+    hold(0, 90);
+    assert(w->tick == tick && w->h.hp == w->st.max_hp);
+    for (i = 0; i < 180 && !m->windup; i++)
+        step(BTN_SKILL1);
+    assert(m->windup == GOLEM_WINDUP && w->h.hp == w->st.max_hp);
+    assert(GOLEM_WINDUP > SKELETON_WINDUP && GOLEM_REACH > SKELETON_REACH);
+    x = m->x;
+    y = m->y;
+    hold(BTN_LEFT, GOLEM_WINDUP);
+    assert(!m->windup && x == m->x && y == m->y && w->h.hp == w->st.max_hp);
+    assert(visible(FX_BOOM));
+    /* Roll much too early, come back, then finish on plain attacks. */
+    step(BTN_RIGHT | BTN_DODGE);
+    hold(BTN_SKILL1, 420);
+    assert(game.arena == ARENA_WON && !w->perfect_dodges);
+    printf("PASS  delayed slam, walk-out and early roll, plain win tick %d at %.0f HP\n", w->tick, w->h.hp);
+    second(RN_NONE);
+    for (i = 0; i < 180 && !m->windup; i++)
+        step(BTN_SKILL1);
+    hold(0, GOLEM_WINDUP - 1);
+    assert(m->windup == 1);
+    double hp = w->h.hp;
+    step(0);
+    assert(!m->windup && w->h.hp < hp && heard(SND_HURT));
+    second(RN_NONE);
+    m->x = w->h.x + FX(20);
+    m->y = w->h.y + FX(20);
+    m->windup = 1;
+    step(BTN_SKILL1); /* 28.28 pixels, outside the 28-pixel ring. */
+    assert(!m->windup && w->h.hp == w->st.max_hp && !heard(SND_HURT));
+    puts("PASS  slam lands on the final tick and misses outside the diagonal edge");
+}
+
+static void clear(int rune)
+{
+    int i;
+    step(0);
+    hold(BTN_SKILL1, 160);
+    assert(game.arena == ARENA_CHOICE && w->kills == 1);
+    game_render(&game);
+    hold(0, 12 * TICK_HZ);
+    assert(game.arena == ARENA_CHOICE);
+    if (rune == RN_THUNDER) {
+        step(BTN_RIGHT);
+        step(0);
+    }
+    step(rune ? BTN_OK : BTN_BACK);
+    assert(game.sparring.rune_eff == rune && w->nmon == 3);
+    assert(game.arena == ARENA_READY);
+    for (i = 0; i < 140 && !w->rune_cd; i++)
+        step(BTN_SKILL1);
+    if (rune == RN_FROST) {
+        assert(w->mon[2].windup > 0 && w->mon[2].windup < GOLEM_WINDUP);
+        assert(visible(FX_NOVA) && w->mon[1].freeze && w->mon[2].freeze && heard(SND_CAST_COLD));
+    } else if (rune == RN_THUNDER) {
+        assert(w->mon[2].windup > 0 && w->mon[2].windup < GOLEM_WINDUP);
+        assert(visible(FX_SKYBOLT) && visible(FX_BOLT) && heard(SND_CAST_LIGHTNING));
+        assert(!w->mon[1].freeze && !w->mon[2].freeze);
+        assert(w->mon[1].hp < w->mon[1].max_hp && w->mon[2].hp < w->mon[2].max_hp);
+    }
+    hold(BTN_SKILL1, 250);
+    assert(game.arena == ARENA_WON && w->kills == 3 && !w->perfect_dodges);
+    game_render(&game);
+    printf("PASS  %s clear at tick %d, %.0f HP, no dodge or potion\n",
+           rune ? rune_name(rune) : "BASIC", w->tick, w->h.hp);
+    step(0);
+    step(BTN_OK);
+    ready();
+}
+
+/* Identical attacking and warning positions for both choices. */
+static void charged_pair(int rune, int gap)
+{
+    second(rune);
+    w->mon[1].x = w->h.x + FX(16);
+    w->mon[2].x = w->mon[1].x + FX_FROM_INT(gap);
+    w->mon[1].y = w->mon[2].y = w->h.y;
+    w->mon[2].windup = 6;
+    step(BTN_SKILL1);
+    assert(w->rune_cd == RUNE_SWIFT_TICKS - 1);
+}
+
+static void rune_effects(void)
+{
+    Monster *m = &w->mon[2];
+    charged_pair(RN_FROST, 10);
+    assert(m->freeze && m->windup == 6 && visible(FX_NOVA) && !visible(FX_BOLT));
+    game_render(&game);
+    hold(0, m->freeze - 1);
+    assert(m->freeze == 1 && m->windup == 6);
+    step(0);
+    assert(!m->freeze && m->windup == 12);
+    step(0);
+    assert(m->windup == 11);
+    charged_pair(RN_THUNDER, 10);
+    assert(!m->freeze && m->windup == 5 && m->hp < m->max_hp && visible(FX_BOLT));
+    game_render(&game);
+    charged_pair(RN_THUNDER, PRACTICE_CHAIN_RADIUS);
+    assert(m->hp < m->max_hp && visible(FX_BOLT));
+    charged_pair(RN_THUNDER, PRACTICE_CHAIN_RADIUS + 1);
+    assert(m->hp == m->max_hp && !visible(FX_BOLT) && visible(FX_SKYBOLT));
+    second(RN_THUNDER);
+    w->mon[1].x = w->h.x + FX(16);
+    m->x = w->mon[1].x + FX(32);
+    m->y = w->mon[1].y = w->h.y;
+    w->cell[6][9] = CELL_WALL;
+    step(BTN_SKILL1);
+    assert(heard(SND_CAST_LIGHTNING) && !visible(FX_BOLT) && m->hp == m->max_hp);
+    puts("PASS  Frost holds a live warning, Thunder chains at 44 but not 45 or through a wall");
+}
+
+static void potion_refill(void)
+{
+    int i;
+    first_clear();
+    assert(w->h.potions == 1 && !game.potion_refilled);
+    init();
+    step(BTN_OK);
+    step(0);
+    for (i = 0; i < 170 && w->h.hp == w->st.max_hp; i++)
+        step(BTN_SKILL1);
+    assert(w->h.hp < w->st.max_hp);
+    step(BTN_POTION);
+    assert(w->h.potion_cd && !w->h.potions && heard(SND_POTION));
+    hold(BTN_SKILL1, 90);
+    assert(game.arena == ARENA_CHOICE && w->h.potions == 1 && !w->h.potion_cd && game.potion_refilled);
+    hold(0, 120);
+    assert(w->h.potions == 1);
+    step(BTN_BACK);
+    step(0);
+    for (i = 0; i < 200 && w->h.hp == w->st.max_hp; i++)
+        step(BTN_SKILL1);
+    double hp = w->h.hp;
+    step(BTN_POTION);
+    assert(w->h.hp > hp && !w->h.potions);
+    step(BTN_BACK);
+    step(0);
+    step(BTN_OK);
+    assert(!w->h.potions);
+    hold(BTN_SKILL1, 310);
+    assert(game.arena == ARENA_WON && !w->h.potions);
+    step(BTN_OK);
+    ready();
+    assert(!game.potion_refilled && w->h.potions == 1 && !w->h.potion_cd);
+    puts("PASS  spent potion refilled once, no stacking or farming, clean rematch");
+}
+
+static void mouse_release(void)
+{
+    int i;
+    double hp;
+    fx x;
+    init();
+    /* Navigate the fresh title with directions and confirm. Continue and
+     * Load are disabled. Cycle Language once, then return to Play. */
+    step(BTN_DOWN);
+    step(0);
+    step(BTN_DOWN);
+    step(0);
+    step(BTN_OK);
+    assert(lang_get() == LANG_ZHS);
+    game_render(&game);
+    step(BTN_UP);
+    step(0);
+    step(BTN_UP);
+    step(BTN_OK);
+    ready();
+    step(0);
+    click(200, 104, 7);
+    x = w->h.x;
+    hold(0, 8);
+    assert(w->h.x == x && x > cell_center(7) && !w->hs.hits);
+    for (i = 0; i < 60 && !w->hs.hits; i++)
+        click(FX_TO_INT(w->mon[0].x), FX_TO_INT(w->mon[0].y), 1);
+    assert(w->hs.hits == 1);
+    hp = w->mon[0].hp;
+    hold(0, MANUAL_HOLD + 5);
+    assert(w->mon[0].hp == hp && game.arena == ARENA_FIGHT);
+    step(BTN_OK);
+    step(0);
+    click(160, 132, 1);
+    assert(game.state == GS_TITLE && !w->practice);
+    lang_set(LANG_EN);
+    puts("PASS  title navigation, Chinese Play, release cancels chase and damage");
+}
+
+static void mouse_run(void)
+{
+    int i;
+    init();
+    click(160, 82, 5);
+    ready();                               /* held title click cannot attack */
+    step(0);
+    click(200, 104, 100);
+    assert(game.arena == ARENA_CHOICE && w->h.x > cell_center(7));
+    step(0);
+    click(219, 100, 1);
+    assert(game.sparring.rune_eff == RN_THUNDER);
+    step(0);
+    for (i = 1; i <= 2; i++)
+        if (w->mon[i].alive) {
+            click(FX_TO_INT(w->mon[i].x), FX_TO_INT(w->mon[i].y), 200);
+            step(0);
+        }
+    assert(game.arena == ARENA_WON);
+    click(160, 108, 2);
+    ready();
+    puts("PASS  pointer Play, chase, attack, rune selection, win and replay");
+}
+
+/* Raw XInput masks use the same decoder as the Windows poller. */
+static void pad(uint16_t mask, int n)
+{
+    uint32_t raw = pad_bits(mask, 0, 0, 0, 0);
+    hold(raw ? raw | INPUT_FROM_PAD : 0, n);
+}
+
+static void pad_run(void)
+{
+    assert(!pad_bits(0, 16000, -16000, 100, 100));
+    assert(pad_bits(0, 16001, -16001, 101, 101) ==
+           (BTN_RIGHT | BTN_DOWN | (BTN_SKILL1 << 4) | (BTN_SKILL1 << 5)));
+    assert(pad_bits(0x0040, 0, 0, 0, 0) == BTN_POTION);
+    init();
+    pad(PAD_DOWN, 1);
+    pad(0, 1);
+    pad(PAD_UP, 1);
+    assert(game.pad_active);
+    game_render(&game);
+    pad(PAD_A, 30);
+    ready();
+    pad(0, 1);
+    hold(pad_bits(0, 20000, 0, 0, 0) | INPUT_FROM_PAD, 5);
+    assert(w->h.x > cell_center(7));
+    pad(PAD_B, 1);
+    assert(w->h.dodge_cd && game.arena == ARENA_FIGHT);
+    pad(PAD_START, 28);
+    assert(game.arena == ARENA_PAUSED && !game.title_action);
+    pad(PAD_DOWN, 25);
+    assert(game.title_action);
+    pad(PAD_UP, 20);
+    assert(!game.title_action);
+    pad(PAD_A, 25);
+    assert(game.arena == ARENA_FIGHT);
+    pad(PAD_X, 220);
+    assert(game.arena == ARENA_CHOICE && game.rune_pick_arena == 0);
+    pad(PAD_RIGHT | PAD_X, 36);
+    assert(game.arena == ARENA_CHOICE && game.rune_pick_arena == 1);
+    game_render(&game);
+    pad(PAD_RIGHT | PAD_X | PAD_A, 40);
+    assert(game.arena == ARENA_READY && game.sparring.rune_eff == RN_THUNDER);
+    assert(w->h.x == cell_center(7) && w->h.hp == w->st.max_hp);
+    pad(0, 1);
+    pad(PAD_X, 400);
+    assert(game.arena == ARENA_WON && !game.title_action);
+    game_render(&game);
+    pad(PAD_A | PAD_X, 30);
+    ready();
+    pad(0, 1);
+    pad(PAD_X, 1);
+    pad(0, 850);
+    assert(game.arena == ARENA_LOST && game.pad_active);
+    pad(PAD_A, 35);
+    ready();
+    pad(0, 1);
+    pad(PAD_A, 1);
+    pad(PAD_DOWN, 24);
+    pad(PAD_A, 26);
+    assert(game.state == GS_TITLE && !game.quit);
+    pad(0, 1);
+    pad(PAD_A, 1);
+    pad(0, 1);
+    pad(PAD_START, 1);
+    pad(PAD_B, 25);
+    assert(game.state == GS_TITLE && !game.quit);
+    step(BTN_OK);
+    ready();
+    assert(!game.pad_active);
+    step(BTN_RIGHT);
+    assert(w->h.x > cell_center(7));
+    puts("PASS  XInput samples: title, stick, roll, pause, held rune choice, win/loss rematch, menu, keyboard return");
+}
+
+static void window_sizes(bool saved)
+{
+    static const int windows[][2] = { {640,480}, {1280,720}, {1280,960}, {1920,1080} };
+    for (int i = 0; i < ARRAY_LEN(windows); i++) {
+        int cw = windows[i][0], ch = windows[i][1], s, x, y, mx, my;
+        layout(cw, ch, &s, &x, &y);
+        assert(s >= 1 && x >= 0 && y >= 0 && x + FB_W * s <= cw && y + FB_H * s <= ch);
+        assert(!view_pointer(x - 1, y + 1, s, x, y, &mx, &my));
+        assert(!view_pointer(x + FB_W * s, y, s, x, y, &mx, &my));
+        assert(!view_pointer(x, y + FB_H * s, s, x, y, &mx, &my));
+        init();
+        assert(game.has_save == saved && game.title_sel == (saved ? 1 : 0));
+        lang_set(i % 2 ? LANG_ZHS : LANG_EN);
+        game_render(&game);
+        assert(view_pointer(cw / 2, y + 82 * GFX_S * s, s, x, y, &mx, &my));
+        click(mx, my, 3);
+        ready();
+        step(0);
+        step(BTN_BACK);
+        step(0);
+        assert(view_pointer(cw / 2, y + 133 * GFX_S * s, s, x, y, &mx, &my));
+        click(mx, my, 3);
+        assert(game.state == GS_TITLE && !game.quit);
+        lang_set(LANG_EN);
+    }
+    printf("PASS  %s title, trial and return at four desktop viewport sizes\n", saved ? "existing" : "fresh");
+}
+
+static void save_and_runner(void)
+{
+    static Profile saved, loaded, original;
+    prog_new(&saved, 222, CLASS_ROGUE);
+    saved.gold = 123456;
+    saved.save_time = 100000;
+    assert(save_write(&saved, slot) == SAVE_OK);
+    assert(save_write(&saved, "baseline.sav") == SAVE_OK);
+    init();
+    assert(game.has_save && game.p.gold == saved.gold);
+    original = game.p;
+    step(BTN_UP);
+    step(0);
+    step(BTN_OK);
+    ready();
+    clear(RN_THUNDER);
+    game_save(&game, 888888);
+    assert(memcmp(&game.p, &original, sizeof original) == 0);
+    step(0);
+    step(BTN_BACK);
+    step(0);
+    step(BTN_BACK);
+    assert(game.state == GS_TITLE && !w->practice);
+    assert(save_load(&loaded, slot) == SAVE_OK && loaded.save_time == saved.save_time);
+    window_sizes(true);
+    runner_kills = 0;
+    assert(run_game() == 0);
+    assert(frames > 400 && runner_kills == 3);
+    assert(save_load(&loaded, slot) == SAVE_OK && loaded.gold == saved.gold &&
+           loaded.save_time == saved.save_time && loaded.total_kills == saved.total_kills);
+    puts("PASS  existing slot, replay, exit, run_game through three kills and window close");
+}
+
+int main(void)
+{
+    assert(sprites_init());
+    gfx_bind(fb);
+    manual_and_loss();
+    contact();
+    recovery();
+    clear(RN_FROST);
+    clear(RN_THUNDER);
+    clear(RN_NONE);
+    heavy();
+    rune_effects();
+    potion_refill();
+    mouse_release();
+    mouse_run();
+    pad_run();
+    window_sizes(false);
+    save_and_runner();
+    return 0;
+}

@@ -1,0 +1,108 @@
+/* The thumb steers the feet. Each attack independently aims the blade.
+ * Keep all touch-specific rules out of the campaign and desktop builds. */
+#include "touch.h"
+#include "game/runes.h"
+#include "core/trig.h"
+#include "core/sound.h"
+#include <math.h>
+
+static bool reachable(const World *w, const Monster *m)
+{
+    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
+    return m->alive && dx * dx + dy * dy <= (int64_t)FX(BLADE_REACH) * FX(BLADE_REACH)
+        && body_line_clear(w, w->h.x, w->h.y, m->x, m->y, 1);
+}
+
+/* Prefer an enemy ahead of the stick, but allow strafing away from a
+ * solitary foe without losing aim. Never translate the hero to attack. */
+int touch_target(const World *w)
+{
+    int best = -1, score = 1000, i;
+    for (i = 0; i < w->nmon; i++) {
+        const Monster *m = &w->mon[i];
+        if (reachable(w, m)) {
+            int d = dist_px(w->h.x, w->h.y, m->x, m->y);
+            if ((m->x - w->h.x) * w->cmd.mx + (m->y - w->h.y) * w->cmd.my < 0)
+                d += 12;
+            if (d < score) {
+                best = i;
+                score = d;
+            }
+        }
+    }
+    return best;
+}
+
+/* Use the same centre and half-angle as the rendered crescent. Filter
+ * every secondary target too, instead of applying the normal radial AoE. */
+bool touch_cleave(World *w, Profile *p, int skill)
+{
+    Hit hit = skill_hit(w, skill, 1.0);
+    int ux = isin(w->sweep + 16), uy = isin(w->sweep), i;
+    bool landed = false;
+    for (i = 0; i < w->nmon; i++) {
+        Monster *m = &w->mon[i];
+        if (!reachable(w, m))
+            continue;
+        int dx = m->x - w->h.x, dy = m->y - w->h.y;
+        int dot = dx * ux + dy * uy, side = dx * uy - dy * ux;
+        if (dot >= 0 && ABS(side) * isin(16 - HALF_SWEEP) <= dot * isin(HALF_SWEEP)) {
+            deal_damage(w, p, i, &hit);
+            landed = true;
+        }
+    }
+    return landed;
+}
+
+void touch_control(World *w, Profile *p, int period)
+{
+    HeroRT *h = &w->h;
+    int mx = w->cmd.mx, my = w->cmd.my;
+    if (w->cmd.potion)
+        hero_drink_potion(w, true);
+    if (mx || my) {
+        /* Radial speed, direct collision and sliding, no path search. */
+        fx dx, dy;
+        step_toward(0, 0, mx * FX(1.9) / 100, my * FX(1.9) / 100, FX(1.9), &dx, &dy);
+        move_body(w, &h->x, &h->y, dx, dy, HERO_HALF);
+        h->moving = true;
+        if (ABS(mx) > 12)
+            h->face = mx > 0 ? 1 : -1;
+    }
+    touch_strike(w, p, period);
+}
+
+/* Can also run on the final step of a roll without moving twice. */
+void touch_strike(World *w, Profile *p, int period)
+{
+    HeroRT *h = &w->h;
+    int mx = w->cmd.mx, my = w->cmd.my;
+    if (h->attack_t && w->swing_face)
+        h->face = w->swing_face;
+    if (w->cmd.cast != 0 || (h->atk_cd && w->swing_face))
+        return;
+
+    /* Allow a held empty swing to connect as soon as the foe crosses
+     * its edge. A landed swing still pays the full Frenzy cooldown. */
+    int target = touch_target(w), skill = p->bar[0];
+    if (h->atk_cd && target < 0)
+        return;
+    const Monster *m = target < 0 ? NULL : &w->mon[target];
+    int dx = m ? m->x - h->x : mx, dy = m ? m->y - h->y : my;
+    if (!dx && !dy)
+        dx = h->face;
+    if (dx)
+        h->face = dx > 0 ? 1 : -1;
+    w->sweep = (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
+    w->swing_face = 0;
+    if (m && cast_skill(w, p, skill, &w->st.b.skill[skill], m)) {
+        w->swing_face = h->face;
+        h->attack_t = 8;
+        h->atk_cd = period;
+        hero_gain_res(w, -w->st.b.skill[skill].cost);
+        runes_practice_hit(w, p, target);
+    } else {
+        h->attack_t = h->atk_cd = 5;
+        world_sound(w, SND_CAST_PHYS);
+    }
+}

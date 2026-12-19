@@ -27,6 +27,14 @@ bool smooth_waypoint(const World *w, const int16_t field[MAP_H][MAP_W], fx x, fx
 /* Dodging (world_dodge.c). */
 #define DODGE_TICKS 9              /* 0.3 s roll, no damage taken */
 #define DODGE_CD 45
+#ifdef GFX_HD
+#define SKELETON_WINDUP 18
+#define SKELETON_REACH 16
+#define GOLEM_WINDUP 46
+#define GOLEM_REACH 28
+static inline int practice_reach(const Monster *m) { return m->type == MT_GOLEM ? GOLEM_REACH : SKELETON_REACH; }
+static inline int practice_windup(const Monster *m) { return m->type == MT_GOLEM ? GOLEM_WINDUP : SKELETON_WINDUP; }
+#endif
 #define SLAM_WINDUP 24             /* 0.8 s to get out */
 #define SLAM_RADIUS 44
 #define WEAK_TICKS (3 * TICK_HZ)
@@ -52,6 +60,9 @@ void hero_drink_potion(World *w, bool force);
 #define MANUAL_HOLD (5 * TICK_HZ)   /* auto battle resumes after this long without input */
 bool hero_manual(const World *w, const Profile *p);
 void control_update(World *w, Profile *p);
+#ifdef GFX_HD
+void practice_control(World *w, Profile *p);
+#endif
 int  count_near(const World *w, int x, int y, int r);
 int  densest_pack(const World *w, int range, int r, int *count);
 /* A hit carrying skill i's numbers (mult scales the damage). */

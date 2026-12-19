@@ -105,10 +105,19 @@ void game_mouse_ui(Game *g, Input *in)
     int delta;
     if (!in->mouse || g->state == GS_BATTLE)
         return;
-    replay_nav(g, in);
     if (in_pressed(in, BTN_WHEEL_UP))   in->pressed |= BTN_UP;
     if (in_pressed(in, BTN_WHEEL_DOWN)) in->pressed |= BTN_DOWN;
     if (in_pressed(in, BTN_MOUSE_R))    in->pressed |= BTN_BACK;
+#ifdef GFX_HD
+    if (g->state == GS_TITLE) {
+        /* Title buttons are hit-tested directly. Never replay an old menu
+         * row into Continue, even before the first title frame is drawn. */
+        g->nav_pending = 0;
+        g->nav_ok = false;
+        return;
+    }
+#endif
+    replay_nav(g, in);
     if (!in_click(in) || menu_tab_click(g, in))
         return;
     if (g->confirm != CF_NONE || g->state == GS_STORY || g->state == GS_OFFLINE) {
@@ -174,14 +183,37 @@ void game_hero_command(Game *g, const Input *in)
     HeroCommand *c = &g->s.w.cmd;
     memset(c, 0, sizeof *c);
     c->cast = -1;
-    if (g->state != GS_BATTLE)
+    if (g->state != GS_BATTLE
+#ifdef GFX_HD
+        && g->state != GS_PRACTICE
+#endif
+    )
         return;
     c->mx = (int8_t)(in_held(in, BTN_RIGHT) - in_held(in, BTN_LEFT));
     c->my = (int8_t)(in_held(in, BTN_DOWN) - in_held(in, BTN_UP));
     c->potion = in_pressed(in, BTN_POTION);
     c->dodge = in_pressed(in, BTN_DODGE);
-    c->cast = key_cast(in);
-    mouse_command(in, c);
+#ifdef GFX_HD
+    if (g->state == GS_PRACTICE) {
+        /* Fixed camera. Clamp floor clicks to the walkable room, never
+         * route clicks on its hints to the campaign skill/potion bar. */
+#ifdef PRACTICE_TOUCH
+        c->mx = c->mx ? c->mx * 100 : g->s.w.stick_x;
+        c->my = c->my ? c->my * 100 : g->s.w.stick_y;
+#endif
+        c->cast = in_held(in, BTN_SKILL1) ? 0 : -1;
+        if (in->mouse && in->my >= 24 && in->my < 172) {
+            c->click = in_click(in);
+            c->hold = in_held(in, BTN_MOUSE_L);
+            c->tx = FX_FROM_INT(CLAMP(in->mx, 53, 266));
+            c->ty = FX_FROM_INT(CLAMP(in->my, 53, 154));
+        }
+    } else
+#endif
+    {
+        c->cast = key_cast(in);
+        mouse_command(in, c);
+    }
     c->active = c->mx || c->my || c->click || c->hold || c->cast >= 0 || c->potion || c->dodge;
 }
 

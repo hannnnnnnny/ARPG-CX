@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "input_win32.h"
-#include "../../src/input/input.h"
+#include "pad.h"
 
 #define MAX_KEYS 4
 
@@ -162,34 +162,6 @@ static void load_xinput(void)
     }
 }
 
-/* Xbox layout: stick or d-pad moves, A confirms, B goes back, X Y LB RB
- * LT RT are skill slots 1-6, B also rolls in battle, View pages through menus, Menu confirms,
- * left stick click drinks a potion, right stick click toggles auto battle. */
-static uint32_t pad_bits(const XINPUT_GAMEPAD *p)
-{
-    static const struct { WORD mask; uint32_t bits; } map[] = {
-        { XINPUT_GAMEPAD_DPAD_UP, BTN_UP }, { XINPUT_GAMEPAD_DPAD_DOWN, BTN_DOWN },
-        { XINPUT_GAMEPAD_DPAD_LEFT, BTN_LEFT }, { XINPUT_GAMEPAD_DPAD_RIGHT, BTN_RIGHT },
-        { XINPUT_GAMEPAD_A, BTN_OK }, { XINPUT_GAMEPAD_B, BTN_BACK | BTN_DODGE }, { XINPUT_GAMEPAD_START, BTN_OK },
-        { XINPUT_GAMEPAD_BACK, BTN_TAB }, { XINPUT_GAMEPAD_X, BTN_SKILL1 }, { XINPUT_GAMEPAD_Y, BTN_SKILL1 << 1 },
-        { XINPUT_GAMEPAD_LEFT_SHOULDER, BTN_SKILL1 << 2 }, { XINPUT_GAMEPAD_RIGHT_SHOULDER, BTN_SKILL1 << 3 },
-        { XINPUT_GAMEPAD_LEFT_THUMB, BTN_POTION }, { XINPUT_GAMEPAD_RIGHT_THUMB, BTN_OK | BTN_AUTO },
-    };
-    enum { STICK = 16000, TRIGGER = 100 };
-    uint32_t b = 0;
-    size_t i;
-    for (i = 0; i < sizeof map / sizeof map[0]; i++)
-        if (p->wButtons & map[i].mask)
-            b |= map[i].bits;
-    if (p->sThumbLX < -STICK) b |= BTN_LEFT;
-    if (p->sThumbLX > STICK)  b |= BTN_RIGHT;
-    if (p->sThumbLY > STICK)  b |= BTN_UP;
-    if (p->sThumbLY < -STICK) b |= BTN_DOWN;
-    if (p->bLeftTrigger > TRIGGER)  b |= BTN_SKILL1 << 4;
-    if (p->bRightTrigger > TRIGGER) b |= BTN_SKILL1 << 5;
-    return b;
-}
-
 uint32_t input_pad(void)
 {
     XINPUT_STATE s;
@@ -197,7 +169,9 @@ uint32_t input_pad(void)
     uint32_t b = 0;
     load_xinput();
     for (i = 0; g_xinput && i < XUSER_MAX_COUNT; i++)
-        if (g_xinput(i, &s) == ERROR_SUCCESS)
-            b |= pad_bits(&s.Gamepad);
+        if (g_xinput(i, &s) == ERROR_SUCCESS) {
+            const XINPUT_GAMEPAD *p = &s.Gamepad;
+            b |= pad_bits(p->wButtons, p->sThumbLX, p->sThumbLY, p->bLeftTrigger, p->bRightTrigger);
+        }
     return b;
 }

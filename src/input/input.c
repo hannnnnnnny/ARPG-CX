@@ -8,6 +8,9 @@ void input_init(Input *in)
     in->held = in->pressed = in->released = in->blocked = in->raw_prev = 0;
     in->repeat_mask = BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT;
     in->repeat_timer = 0;
+#ifdef GFX_HD
+    in->pad = false;
+#endif
     in->mouse = false;
     in->mx = in->my = 0;
 }
@@ -15,6 +18,11 @@ void input_init(Input *in)
 void input_feed(Input *in, uint32_t raw)
 {
     uint32_t rep;
+#ifdef GFX_HD
+    if (raw)
+        in->pad = (raw & INPUT_FROM_PAD) != 0;
+    raw &= ~INPUT_FROM_PAD;
+#endif
     in->blocked &= raw;
     in->pressed  = raw & ~in->raw_prev & ~in->blocked;
     in->released = ~raw & in->raw_prev;
