@@ -80,7 +80,7 @@ def build(out, folder, expected):
         subprocess.run([*zig, "cc", "-target", "x86_64-windows-gnu", "-mcpu=baseline",
                         "-DGFX_HD", "-std=c99", "-O2", "-s", "-o", path,
                         *sources, "platform/desktop/app.rc", "-lgdi32", "-luser32",
-                        "-lwinmm", "-Wl,--subsystem,windows", "-Wl,--no-insert-timestamp"],
+                        "-lwinmm", "-Wl,--subsystem,windows"],
                        cwd=ROOT, check=True)
         expected[EXE] = path.read_bytes()
     buf = io.BytesIO()
