@@ -48,12 +48,40 @@ int touch_target(const World *w)
     return best;
 }
 
+/* Twins can roll or circle for 0.9 s between contacts. The cleaver
+ * can carry a charge until the next hit anywhere in the encounter.
+ * Neither timer nor button release ever generates an attack. */
+int touch_links(const World *w)
+{
+    return !w->chapter || (!w->weapon_heavy && w->tick - w->last_contact > 27) ? 0 : w->links;
+}
+
+/* Resolve after rune/technique contact so a timed Break still earns a
+ * shield. Only shove close survivors, without pushing them out of range. */
+static void drive_back(World *w)
+{
+    for (int i = 0; i < w->nmon; ++i) {
+        Monster *m = &w->mon[i];
+        if (!m->alive || !(w->shove_targets & (UINT64_C(1) << i))) continue;
+        m->windup = 0;
+        m->stun = MAX(m->stun, 12);
+        if (dist_px(w->h.x, w->h.y, m->x, m->y) < 34) {
+            fx dx, dy;
+            step_toward(w->h.x, w->h.y, m->x, m->y, FX(8), &dx, &dy);
+            move_body(w, &m->x, &m->y, dx, dy, MON_HALF);
+        }
+    }
+}
+
 /* Use the same centre and half-angle as the rendered crescent. Filter
  * every secondary target too, instead of applying the normal radial AoE. */
 bool touch_cleave(World *w, Profile *p, int skill)
 {
     const TouchWeapon *weapon = touch_weapon(w);
-    Hit hit = skill_hit(w, skill, weapon->power);
+    const int links = touch_links(w);
+    w->finisher = links == (w->weapon_heavy ? 1 : 2);
+    w->shove_targets = 0;
+    Hit hit = skill_hit(w, skill, weapon->power * (w->finisher && !w->weapon_heavy ? 1.65 : 1));
     int ux = isin(w->sweep + 16), uy = isin(w->sweep), i;
     bool landed = false;
     for (i = 0; i < w->nmon; i++) {
@@ -62,10 +90,19 @@ bool touch_cleave(World *w, Profile *p, int skill)
             continue;
         int dx = m->x - w->h.x, dy = m->y - w->h.y;
         int dot = dx * ux + dy * uy, side = dx * uy - dy * ux;
-        if (dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc)) {
+        bool inside = dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc);
+        if (w->finisher)
+            inside = !w->weapon_heavy || dot >= 0;
+        if (inside) {
+            if (w->finisher && w->weapon_heavy)
+                w->shove_targets |= UINT64_C(1) << i;
             deal_damage(w, p, i, &hit);
             landed = true;
         }
+    }
+    if (landed && w->chapter) {
+        w->links = w->finisher ? 0 : links + 1;
+        w->last_contact = w->tick;
     }
     return landed;
 }
@@ -195,6 +232,7 @@ void touch_strike(World *w, Profile *p, int period)
         h->face = dx > 0 ? 1 : -1;
     w->sweep = (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
     w->swing_face = 0;
+    w->finisher = false;
     if (m && cast_skill(w, p, skill, &w->st.b.skill[skill], m)) {
         w->swing_face = h->face;
         w->strike_count++;
@@ -208,6 +246,8 @@ void touch_strike(World *w, Profile *p, int period)
             throw_blade(w, skill);
         else
             runes_practice_hit(w, p, target);
+        if (w->finisher && w->weapon_heavy)
+            drive_back(w);
     } else {
         h->attack_t = h->atk_cd = 5;
         world_sound(w, SND_CAST_PHYS);

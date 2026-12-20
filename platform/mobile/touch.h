@@ -13,6 +13,7 @@ void touch_flight(World *w, Profile *p, Proj *blade);
 void touch_control(World *w, Profile *p, int period);
 void touch_strike(World *w, Profile *p, int period);
 bool touch_cleave(World *w, Profile *p, int skill);
+int touch_links(const World *w);
 int touch_target(const World *w);
 
 #endif

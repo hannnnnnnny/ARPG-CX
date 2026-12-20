@@ -270,6 +270,8 @@ API(readout)(int key)
     case 31: return touch_weapon(w)->half_arc;
     case 32: return touch_weapon(w)->interval;
     case 33: return touch_weapon(w)->pose;
+    case 34: return touch_links(w);
+    case 35: return w->finisher && w->h.attack_t ? (w->weapon_heavy ? 2 : 1) : 0;
     default: return 0;
     }
 }
