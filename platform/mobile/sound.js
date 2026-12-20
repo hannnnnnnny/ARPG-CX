@@ -3,7 +3,7 @@
 // transient so the impact reads on a small speaker without a high ping.
 let ac, master, bank, mute = false;
 const voices = new Map();
-const HIT = 3, HURT = 32, DEATH = 64, POTION = 256, PHYSICAL = 32768;
+const HIT = 3, KO = 4, HURT = 32, DEATH = 64, POTION = 256, PHYSICAL = 32768;
 const COLD = 131072, LIGHTNING = 262144;
 const BREAK = 65536, THROW = 1048576;
 
@@ -51,6 +51,13 @@ function texture(kind, seconds) {
         } else if (kind === 'guard') {
             phase += 2*Math.PI*(157+64*Math.exp(-48*t))/rate;
             sample = (1.1*low+.4*Math.sin(phase)+.24*Math.sin(phase*3.08))*Math.exp(-10*t);
+        } else if (kind === 'fallen') {
+            // Collapsing shell, two short stone contacts and the ember tail.
+            phase += 2*Math.PI*(64+171*Math.exp(-27*t))/rate;
+            const fragments = Math.exp(-60*Math.abs(t-.073)) + .58*Math.exp(-50*Math.abs(t-.14));
+            const tail = Math.sin(2*Math.PI*397*t)+.54*Math.sin(2*Math.PI*603*t);
+            sample = (.65*Math.sin(phase)+1.4*low)*Math.exp(-10*t)
+                + fragments*(air*.52+low) + .11*tail*Math.sin(Math.PI*u)*(1-u);
         } else if (kind === 'hearth') {
             sample = (.28*Math.sin(t*2*Math.PI*293.66)+.16*Math.sin(t*2*Math.PI*440)+.12*air)
                 * Math.exp(-5*t)*Math.min(1,t*50);
@@ -96,6 +103,7 @@ function unlock() {
                 hurt: texture('hurt', .20), thunder: texture('thunder', .46),
                 ice: texture('ice', .25), rustle: texture('rustle', .18),
                 guard: texture('guard', .36), hearth: texture('hearth', .76),
+                fallen: texture('fallen', .43),
                 break: texture('break', .26), blade: texture('blade', .32)
             };
         }
@@ -129,7 +137,9 @@ function sound(bits) {
     const broad = read(27) && (bits & PHYSICAL);
     if ((bits & PHYSICAL) && !read(12))
         playCue(broad ? 'cleave' : 'swing', 'air', bits & HIT ? .22 : .46);
-    if (bits & HIT) playCue(broad ? 'crush' : 'impact', 'blade', broad ? .92 : .79,
+    // One KO voice per tick, even when a single sweep drops two foes.
+    if (bits & KO) playCue('fallen','finish',.78,broad?.9:1);
+    if (bits & HIT) playCue(broad ? 'crush' : 'impact', 'blade', bits & KO ? .49 : broad ? .92 : .79,
         broad ? 1 : read(28) ? 1.13 : 1);
     if (bits & (HURT | DEATH)) playCue('hurt', 'hurt', .41);
     if (bits & BREAK) playCue(read(24) ? 'guard' : 'break', 'magic', .66);

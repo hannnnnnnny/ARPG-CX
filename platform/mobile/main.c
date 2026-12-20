@@ -216,6 +216,7 @@ API(frame)(int alpha)
         case FX_NOVA: v[0] = 7; break;
         case FX_BOOM: v[0] = 8; break;
         case FX_HEAL: v[0] = 9; break;
+        case FX_GIB: v[0] = 10; break;
         default: continue;
         }
         v[1] = e->x;

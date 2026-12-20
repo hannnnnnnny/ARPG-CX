@@ -283,7 +283,7 @@ function loop(now) {
         hud();
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.
-        if (events & HIT) {
+        if (events & (HIT | KO)) {
             // Contact pose is already live at alpha zero. Keep feet on
             // their continuous trajectory even on an impact frame.
             paint(Math.min(256, Math.round(256 * acc / step)));
