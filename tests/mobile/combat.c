@@ -133,8 +133,83 @@ static void weapons(bool heavy)
            heavy ? "cleaver" : "twins", reach, interval);
 }
 
+static void release_for(int ticks)
+{
+    int strikes = w->strike_count;
+    while (ticks--) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+        assert(w->strike_count == strikes);
+    }
+}
+
+static void chapter_finishers(void)
+{
+    setup(18, 0);
+    w->chapter = true;
+    w->mon[0].hp = w->mon[0].max_hp = 400;
+    w->mon[0].stun = 100;
+    w->nmon = 2;
+    w->mon[1] = w->mon[0];
+    w->mon[1].x = w->h.x - FX(28);
+    swing(true);
+    release_for(6);
+    swing(true);
+    assert(touch_links(w) == 2 && w->mon[1].hp == 400);
+    release_for(20);
+    swing(true);
+    assert(w->finisher && !touch_links(w) && w->mon[1].hp < 400);
+    release_for(6);
+    swing(true);
+    assert(touch_links(w) == 1);
+    release_for(28);
+    assert(!touch_links(w));
+
+    /* Same contact count, but the rear target is behind a wall. */
+    setup(-22, 0);
+    w->chapter = true;
+    w->links = 2;
+    w->nmon = 2;
+    w->mon[1] = w->mon[0];
+    w->mon[1].x = w->h.x + FX(36);
+    w->cell[6][8] = CELL_WALL;
+    swing(true);
+    assert(w->finisher && w->mon[1].hp == w->mon[1].max_hp);
+
+    setup(19, 0);
+    w->chapter = true;
+    w->weapon_heavy = true;
+    Monster *m = &w->mon[0];
+    m->hp = m->max_hp = 400;
+    m->stun = 100;
+    swing(true);
+    release_for(45);
+    assert(touch_links(w) == 1);
+    m->x = w->h.x + FX(50);
+    input_feed(&input, BTN_SKILL1);
+    practice_tick(&game, &input);
+    assert(!w->finisher && touch_links(w) == 1 && w->strike_count == 1);
+    release_for(6);
+    m->stun = 0;
+    m->x = w->h.x + FX(15);
+    m->windup = 1;
+    w->nmon = 3;
+    w->mon[1] = w->mon[2] = *m;
+    w->mon[1].x = w->h.x + FX(3);
+    w->mon[1].y += FX(29); /* outside the base arc */
+    w->mon[2].x = w->h.x - FX(27);
+    w->mon[2].windup = 0;
+    double hp = m->hp;
+    swing(true);
+    assert(w->finisher && !touch_links(w) && w->h.hp == w->st.max_hp);
+    assert(m->x > w->h.x + FX(15) && m->stun && !m->windup);
+    assert(w->mon[1].hp < hp && w->mon[1].stun && w->mon[2].hp == hp);
+    puts("PASS  combo window, rear hit and wall, stored sweep, miss, shove and interrupt");
+}
+
 int main(void)
 {
+    chapter_finishers();
     weapons(false);
     weapons(true);
     breaker();
