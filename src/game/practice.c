@@ -60,6 +60,9 @@ static void begin_run(Game *g, bool start_right)
     memset(p->skill_rank, 0, sizeof p->skill_rank);
     p->skill_rank[1] = 1;
     p->bar[0] = 1;
+#ifndef PRACTICE_TOUCH
+    g->first_reply_t = 0;
+#endif
     g->start_right = start_right;
     practice_room(w, start_right);
     w->cls = p->cls;
@@ -80,6 +83,9 @@ static void begin_run(Game *g, bool start_right)
 
 void practice_start(Game *g)
 {
+#ifndef PRACTICE_TOUCH
+    g->stepped_clear = false;
+#endif
     begin_run(g, false);
 }
 
@@ -261,7 +267,20 @@ void practice_tick(Game *g, Input *in)
     if (g->arena == ARENA_READY && !w->cmd.active)
         return;
     g->arena = ARENA_FIGHT;
+#ifndef PRACTICE_TOUCH
+    bool resolving = !g->stepped_clear && w->nmon == 1 && w->mon[0].windup == 1;
+    double hp_before = w->h.hp;
+#endif
     world_tick(w, &g->sparring);
+#ifndef PRACTICE_TOUCH
+    if (g->first_reply_t > 0) g->first_reply_t--;
+    if (resolving && w->mon[0].alive && !w->mon[0].windup) {
+        /* The first foe attacks alone. Walking away or rolling both
+         * count. No damage, interrupts or dodge timing are granted here. */
+        g->stepped_clear = w->h.hp >= hp_before;
+        g->first_reply_t = MIN(24, w->mon[0].atk_cd);
+    }
+#endif
     game_world_sounds(g);
     w->snd = 0;
     if (w->h.dead_t || w->kills >= w->quota) {
@@ -431,6 +450,19 @@ static void controls(const Game *g)
             ? practice_text("WAVE 1/2    SKELETON ON LEFT", "第一波    骷髅在左边", "第一波    骷髏在左邊")
             : practice_text("WAVE 1/2    SKELETON ON RIGHT", "第一波    骷髅在右边", "第一波    骷髏在右邊");
     font_draw_centered(179, wave, GOLD, 0, 1);
+#ifndef PRACTICE_TOUCH
+    if (w->nmon == 1 && w->mon[0].windup && !g->stepped_clear)
+        alert = g->pad_active
+            ? practice_text("RED RING    WALK OUT WITH THE STICK", "红环    方向键移到环外", "紅環    方向鍵移到環外")
+            : practice_text("RED RING    WASD OR CLICK OUTSIDE", "红环    WASD 或点击环外", "紅環    WASD 或點擊環外");
+    if (w->nmon == 1 && !alert && g->first_reply_t > 0) {
+        const char *reply = g->stepped_clear
+            ? (g->pad_active ? practice_text("CLEAR!    HOLD X TO STRIKE", "已闪开    按住 X 攻击", "已閃開    按住 X 攻擊")
+                             : practice_text("CLEAR!    HOLD 1 OR CLICK THE FOE", "已闪开    按住 1 或点击敌人", "已閃開    按住 1 或點擊敵人"))
+            : practice_text("HIT!    STEP OUT BEFORE THE RING FILLS", "受到攻击    红环充满前离开", "受到攻擊    紅環充滿前離開");
+        font_draw_centered(194, reply, g->stepped_clear ? TEAL : GOLD, 0, 1);
+    } else
+#endif
     if (alert)
         font_draw_centered(194, alert, LIGHT, 0, 1);
     else if (g->pad_active && g->arena == ARENA_READY)

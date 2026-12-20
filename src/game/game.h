@@ -121,6 +121,10 @@ typedef struct {
     bool title_action;        /* pause/end screen selection, primary by default */
     bool pad_active;          /* prompt device survives release and menu changes */
     bool start_right;         /* alternate the opening side on immediate rematches */
+#ifndef PRACTICE_TOUCH
+    int first_reply_t;       /* opening exchange feedback, in active ticks */
+    bool stepped_clear;      /* keep the lesson learned on immediate rematch */
+#endif
     bool potion_refilled;     /* first-clear receipt, never saved */
 #endif
     uint32_t now;               /* wall clock of the current tick (unix seconds) */
