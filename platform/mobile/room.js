@@ -307,7 +307,13 @@ function createRoom(canvas) {
         at(x,z);
         ring(0,0,.26,9,9,ink,0,tau,16);
         ring(0,0,.32,10,1.25,mint);
-        if (read(24)) ring(0,0,3,12,1.2,gold);
+        if (read(24)) {
+            ring(0,0,3,13,1.6,gold);
+            for(const q of [-1,1]){
+                filament([[0,12,4],[q*7,12,10],[q*8,12,20],[0,12,24]],1.35,0xda7223,0xfff0a8);
+                diamond(q*12,0,10,2.6,gold);
+            }
+        }
         at(x,z,face);
         for(const i of [-1,1]){
             solid(2.6*i,step*i*2,0,4,5,6,0x252e47);
@@ -423,32 +429,105 @@ function createRoom(canvas) {
         const bar=big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
-        if(weak) diamond(0,0,bar+6,3.3,gold);
+        if(frozen){
+            for(const q of [-1,1]){
+                solid(q*(big?12:8),3,.5,6,7,16,0x659eff,.03,5,1.5);
+                solid(q*5,8,.5,4,6,9,0xaffaff,.02,5,1.4);
+            }
+            ring(0,0,.49,big?14:11,1.5,0xa4efff,0,tau,6);
+        }
+        if(weak) {
+            const gap=still?3:2+Math.max(0,s[i+8]-24)*.58;
+            for(const q of [-1,1]){
+                filament([[q*gap,0,bar+5],[q*(gap+4),0,bar+11],[q*gap,0,bar+15]],1.55,0xff762c,0xffdd63);
+                ring(0,0,1,13,1.6,gold,q*Math.PI/2+.22,2.7,10);
+            }
+        }
         if(target) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
         if(wind && !frozen) {
             solid(0,0,bar+6,2.6,2.6,7,0xff762f,1.25);
             diamond(0,0,bar+4,1.6,0xffde6d);
         }
     }
-    function effect(s,i,t,still) {
-        const kind=s[i],age=s[i+4]/s[i+5],r=s[i+3];
-        at(s[i+1],s[i+2],still?0:t*.33);
-        if(kind===4) {
-            const c=s[i+3]?mint:0xd799ff;
-            solid(0,0,10,3,15,2,c);
-            for(const q of [-1,1]) solid(q*2,q*6,10,5,2,2,0xf9edff);
-        } else if(kind===5) {
-            if(still || age>.75) return;
-            for(let k=0;k<4;k++){
-                const a=k*Math.PI/2;
-                diamond(cos(a)*(3+6*age),sin(a)*(3+6*age),12,2.7-2*age,0xffe6a3);
+    // Camera-facing strips with a coloured sheath and a narrower bright core.
+    // Bias along the view ray so the second pass doesn't move either endpoint.
+    function filament(points,width,outer,inner) {
+        for(const core of [0,1]){
+            const c=core?inner:outer;
+            for(let j=1;j<points.length;j++){
+                const [x,z,h]=points[j-1], [X,Z,H]=points[j];
+                const dx=X-x, dy=.8*(Z-z)-.6*(H-h);
+                const k=(core?.38:1)*width/(Math.hypot(dx,dy)||1);
+                const u=dy*k,v=-dx*k;
+                function p(a,b,d,sign) {
+                    vertex(a+sign*u,b+sign*.8*v+core*.18,d-sign*.6*v+core*.24,c);
+                }
+                p(x,z,h,1);p(X,Z,H,1);p(X,Z,H,-1);
+                p(x,z,h,1);p(X,Z,H,-1);p(x,z,h,-1);
             }
-        } else if(kind===6) {
-            solid(0,0,2,2,2,still?14:39*(1-age),0xffeb7b,.4);
-        } else if(kind===7 || kind===8) {
-            if(!still) ring(0,0,.7,r*age,1.5,kind===7?0x8dd6ff:0xe57b44);
+        }
+    }
+    function lightning(s,i,age,still) {
+        const x=s[i+1],z=s[i+2];
+        // The mobile rune hits independently. Only link actual strike
+        // records born together. Cooldown exceeds the bolt lifetime.
+        let from=0;
+        for(let j=16;j<i;j+=16)if(s[j]===6&&s[j+4]===s[i+4])from=j;
+        const strength=still?.86:Math.min(1,(1-age)*2.5);
+        const arc=(points,w)=>filament(points,strength*w,0x4983ff,0xf3ffff);
+        at();
+        if(from) {
+            const dx=x-s[from+1], dz=z-s[from+2];
+            arc([[x-dx,z-dz,22],[x-.72*dx,z-.72*dz,35],[x-.48*dx,z-.48*dz,27],
+                [x-.27*dx,z-.27*dz,41],[x,z,22]],1.9);
+        }
+        at(x,z);
+        const q=from?1:-1;
+        const a=still?1:1-age*.35;
+        const root=[[3*q,-16,133],[12*q,-12,106],[-3*q,-8,81],[7*q,-6,82],
+            [-6*q*a,-3,55],[2*q,-2,58],[0,0,18]];
+        arc(root,from?2.45:3.25);
+        arc([root[4],[-16*q,0,50],[-15*q,0,42],[-26*q,0,36]],1.12);
+        arc([root[3],[17*q,0,72],[15*q,0,63],[24*q,0,51]],1.24);
+        ring(0,0,.72,still?13:10+age*11,strength*2,0x7ccaff,0,tau,8);
+        if(!still)for(const side of [-1,1])
+            arc([[0,0,18],[side*8,2,21],[side*12,4,10],[side*16,6,12]],1.1);
+    }
+    function effect(s,i,t,still) {
+        const kind=s[i],age=s[i+5]?s[i+4]/s[i+5]:0,r=s[i+3];
+        const x=s[i+1],z=s[i+2];
+        at(x,z);
+        if(kind===4) {
+            const c=r?mint:0xc57cff;
+            const dx=s[i+4],dz=s[i+5];
+            if(!still)filament([[-dx*2,-dz*2,11],[-dx,-dz,11],[0,0,11]],1.6,c,0xfff1ff);
+            at(x,z,still?0:t*.57);
+            for(const q of [-1,1]) {
+                ring(0,0,12,9,3,c,q*Math.PI/2,2.6,10,.5);
+                solid(0,q*5,11,3,8,2,0xfff4ff,.7);
+                solid(q*2,q*7,12,5,2,2,c);
+            }
+        } else if(kind===5) {
+            if(still || age>.8) return;
+            const c=read(27)?0xffa245:mint;
+            for(let k=0;k<4;k++){
+                const a=k*Math.PI/2+.51;
+                const d=4+age*9, e=d+(1-age)*8;
+                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.6-1.3*age,c,0xfff6cc);
+            }
+        } else if(kind===6) lightning(s,i,age,still);
+        else if(kind===7){
+            const radius=still?r:r*Math.min(1,.23+age*1.3);
+            ring(0,0,.72,radius,2.1-age,0xafedff,0,tau,12);
+            for(let k=0;k<12;k++){
+                const a=k*tau/12;
+                const h=still?5:4+sin(age*Math.PI)*(k%2?6:13);
+                solid(cos(a)*radius,sin(a)*radius,1,5,5,h,0x72dfff,.03,5,1.42);
+            }
+        } else if(kind===8) {
+            if(!still)ring(0,0,.7,r*age,3-age*2,0xff8b4b,0,tau,12);
         } else if(kind===9) {
-            at(s[i+1],s[i+2]+16);
+            at(x,z+16);
             solid(0,0,25,2,9,1,mint);
             solid(0,0,25,9,2,1,mint);
         }
