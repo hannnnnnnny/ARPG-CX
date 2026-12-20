@@ -19,23 +19,39 @@ const server=http.createServer((req,res)=>{
         await tap('go');
         await page.evaluate(()=>{
             const log=window.framesSeen=[], original=room.render;
-            let paints=0,cpu=0,uploads=0;
+            let paints=0,cpu=0,uploads=0,spin=0,bolts=0,fallen=0,started=0;
+            let vertices=0,draws=0,links=0,audioTime=0;
+            const start=AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start=function(...args){
+                const before=performance.now();
+                try{return start.apply(this,args);}
+                finally{ started++;audioTime+=performance.now()-before; }
+            };
             room.render=(...args)=>{
                 const t=performance.now();
                 original(...args);
                 cpu+=performance.now()-t;
                 paints++;
+                const s=args[0];
+                if(read(35)===1)spin=1;
+                for(let i=16;s[i];i+=16){
+                    if(s[i]===6)bolts++;
+                    if(s[i]===10)fallen++;
+                }
             };
             const gl=canvas.getContext('webgl'),data=gl.bufferData;
             gl.bufferData=function(...args){uploads++;return data.apply(this,args);};
+            const draw=gl.drawArrays,link=gl.linkProgram;
+            gl.drawArrays=function(...args){draws++;vertices+=args[2];return draw.apply(this,args);};
+            gl.linkProgram=function(...args){links++;return link.apply(this,args);};
             const long=window.longTasks=[];
             if(PerformanceObserver.supportedEntryTypes.includes('longtask'))
                 new PerformanceObserver(list=>{for(const e of list.getEntries())long.push([e.startTime,e.duration]);})
                     .observe({type:'longtask'});
             function sample(t) {
                 log.push({t,now:performance.now(),mode,beat,k:read(3),tick:read(14),a:held.size,
-                    paints,cpu,uploads,x:read(8),hp:read(1),s:read(0)});
-                paints=cpu=uploads=0;
+                    paints,cpu,uploads,vertices,draws,links,spin,bolts,fallen,started,audioTime,x:read(8),hp:read(1),s:read(0)});
+                paints=cpu=uploads=vertices=draws=links=spin=bolts=fallen=started=audioTime=0;
                 requestAnimationFrame(sample);
             }
             requestAnimationFrame(sample);
