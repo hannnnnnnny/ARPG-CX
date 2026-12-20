@@ -5,7 +5,7 @@ const journey = [
         speaker:'守灯人 · 阿禾', line:'北塔的灯灭了。我弟弟小满还在送信。<br>他怕黑，你能替我去河边找根灯芯吗？', reply:'我带他回来'},
     {place:'驿站', goal:'向右走到门前 · 去北坡', point:[247,104], verb:'出门'},
     {place:'北坡', goal:'赶走拦路的灰骸', fight:1},
-    {place:'渡口', goal:'解救被围住的邮袋', fight:2},
+    {place:'渡口', goal:'夺回邮袋', fight:2},
     {place:'渡口', goal:'去右上方检查邮袋', point:[227,76], verb:'翻找',
         speaker:'一封没封口的信', line:'「姐，灯芯我换好啦，旧的还够用一回。<br>别等我吃饭，汤凉了就不好喝了。」', reply:'带上旧灯芯'},
     {place:'渡口', goal:'右下方上桥 · 去找小满', point:[244,134], verb:'过桥'},
@@ -17,7 +17,7 @@ const journey = [
         speaker:'送信人 · 小满', line:'我看见灯了！刚才我把灯芯分给了山下的人。<br>你看，桥那头也有人给我们点灯。', reply:'一起回驿站'},
     {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
 ];
-let chapter = !new URLSearchParams(location.search).has('practice');
+const chapter = !new URLSearchParams(location.search).has('practice');
 let beat = 0, checkpoint = 0;
 const current = () => chapter ? journey[beat] : null;
 function enter(next, stay = false) {
@@ -53,7 +53,7 @@ function chapterControls() {
         $('use').disabled = !nearPoint();
         label($('use'), $('use').disabled ? '靠近' : j.verb);
     }
-    label($('kills'), j.place + ' · ' + (j.fight ? '战斗' : '寻路'));
+    label($('kills'), j.place + ' · ' + (j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
     if (beat < 3) label($('rune'), weapons[heavy]);
     if (mode !== 'play') return;
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :

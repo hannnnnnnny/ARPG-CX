@@ -345,6 +345,12 @@ function createRoom(canvas) {
         solid(0,-1,21+lift,2.5,10,4,gold,.84);
         solid(0,-6,21+lift,2.2,6,3,0x23e2d1,.8);
         if(s[8]) return;
+        if(current()?.point){
+            // Keep the blade down while speaking with a traveller.
+            solid(7,-2,2,heavy?4:2,4,11,iron,.8);
+            solid(7,-2,12,heavy?5:3,4,2,gold);
+            return;
+        }
         const hand=heavy?1:read(28)?1:-1;
         const phase=swinging?Math.max(0,(hit?read(33):5)-attack+alpha-1):0;
         const half=read(31)*tau/64;

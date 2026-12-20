@@ -111,7 +111,7 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '选择后普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 06 · 3D');
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 06 · 3D');
     if (s === 'start') {
         $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
@@ -121,7 +121,7 @@ function show(s) {
         activate('go', () => begin(0));
         activate('cleaver', () => begin(1));
     }
-    if (s === 'pause') panel('已暂停', '战场已冻结', '继续战斗', () => show('play'));
+    if (s === 'pause') panel('已暂停', current()?.goal || '战场已冻结', '继续', () => show('play'));
     if (s === 'win' || s === 'loss') {
         if (chapter) return chapterResult(s === 'win');
         const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
@@ -134,10 +134,10 @@ function show(s) {
     }
     if (s === 'choice') {
         $('modal').innerHTML = '<h2>选择战法</h2><div class=picks>' +
-            '<button id=breaker class="action option">破势<small>近击破防 · 打断得盾</small></button>' +
-            '<button id=blade class="action option">回刃<small>穿透往返 · 横移接刀</small></button>' +
-            '<button id=frost class="action option">霜冻<small>冻结近敌 · 延缓重击</small></button>' +
-            '<button id=bolt class="action option">雷击<small>落雷轰击 · 可击双敌</small></button></div>' +
+            '<button id=breaker class="action option">◇ 破势<small>近击破防 · 打断得盾</small></button>' +
+            '<button id=blade class="action option">↶ 回刃<small>穿透往返 · 横移接刀</small></button>' +
+            '<button id=frost class="action option">❄︎ 霜冻<small>冻结近敌 · 延缓重击</small></button>' +
+            '<button id=bolt class="action option">ϟ 雷击<small>落雷轰击 · 可击双敌</small></button></div>' +
             '<button id=plain>只用普攻</button>';
         for (const id of ['breaker','blade','frost','bolt','plain']) activate(id, () => choose(id));
     }
