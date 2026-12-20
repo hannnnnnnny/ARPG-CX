@@ -546,6 +546,45 @@ static void pad(uint16_t mask, int n)
     hold(raw ? raw | INPUT_FROM_PAD : 0, n);
 }
 
+static void opening_lesson(void)
+{
+    for (int device = 0; device < 3; device++) {
+        init();
+        if (device == 2) pad(PAD_A, 1);
+        else if (device == 1) click(160, 82, 1);
+        else step(BTN_OK);
+        step(0);
+        ready();
+        if (device == 2) pad(PAD_RIGHT, 1);
+        else step(BTN_RIGHT);
+        for (int i = 0; i < 180 && !w->mon[0].windup; i++) step(0);
+        assert(w->mon[0].windup && !game.stepped_clear && !game.first_reply_t);
+        game_render(&game);
+        if (!device) {
+            hold(0, w->mon[0].windup);
+            assert(game.first_reply_t && !game.stepped_clear && w->h.hp < w->st.max_hp);
+            game_render(&game);
+            for (int i = 0; i < 180 && !w->mon[0].windup; i++) step(0);
+            assert(w->mon[0].windup);
+        }
+        int ticks_left = w->mon[0].windup;
+        if (device == 2) pad(PAD_LEFT, ticks_left);
+        else if (device == 1) click(65,104,ticks_left);
+        else hold(BTN_LEFT,ticks_left);
+        assert(game.first_reply_t > 0 && game.stepped_clear && !w->perfect_dodges);
+        assert(game.pad_active == (device == 2));
+        game_render(&game);
+        hold(0,30);
+        assert(!game.first_reply_t);
+        hold(0,800);
+        assert(game.arena == ARENA_LOST);
+        step(BTN_OK);
+        ready();
+        assert(game.stepped_clear && !game.first_reply_t);
+    }
+    puts("PASS  cold keyboard, mouse and pad: ring, hit, walk clear, counter, hide on rematch");
+}
+
 static void pad_run(void)
 {
     assert(!pad_bits(0, 16000, -16000, 100, 100));
@@ -837,6 +876,7 @@ int main(void)
     assert(sprites_init());
     gfx_bind(fb);
     manual_and_loss();
+    opening_lesson();
     contact();
     recovery();
     clear(RN_FROST);
