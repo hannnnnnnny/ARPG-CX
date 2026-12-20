@@ -82,17 +82,29 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
             if(process.env.SHOTS)fs.writeFileSync(path.join(process.env.SHOTS,width+'-tell.png'),Buffer.from(warning[2],'base64'));
         }
         await down('atk');
-        const trace=await page.evaluate(()=>{
+        const steer=stage===3&&pick==='bolt';
+        if(steer){
+            // Add a second finger after first contact, while still attacking.
+            await page.evaluate(()=>{for(let i=0;i<125&&!read(29);i++)window.step(1000/30);});
+            const a=await page.locator('#atk').boundingBox(),b=await page.locator('#pad').boundingBox();
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+                {id:1,x:a.x+a.width/2,y:a.y+a.height/2},
+                {id:2,x:b.x+b.width*.60,y:b.y+b.height/2}]});
+            await page.waitForFunction(()=>stick!==null&&x>0&&held.size===1,null,{polling:10});
+        }
+        const trace=await page.evaluate(steer=>{
             const cues={};
-            let miss=false,hit=false;
+            let miss=false,hit=false,defeats=0;
+            let previous=0;
             for(let i=0;i<190&&mode==='play';i++){
                 const before=beat;
                 window.step();
-                if(beat!==before||earnedPath())break;
+                const end=beat!==before||earnedPath();
                 if(mode!=='play')continue;
                 const s=new Float32Array(w.memory.buffer,w.frame(256));
-                let bolts=0,ice=0,frozen=0,warn=0,flight=0;
+                let bolts=0,ice=0,frozen=0,warn=0,flight=0,fallen=0;
                 for(let j=16;s[j];j+=16){
+                    if(s[j]===10)fallen++;
                     if(s[j]===4)flight=Math.hypot(s[j+1]-s[1],s[j+2]-s[2]);
                     if(s[j]===6)bolts++;
                     if(s[j]===7)ice++;
@@ -104,21 +116,41 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
                         cues[k]=[read(14),canvas.toDataURL().split(',')[1]];
                     }
                 };
-                const events=notes.filter(a=>a[1]===beat&&a[2]===read(14)).map(a=>a[0]);
+                const events=notes.filter(a=>a[1]===before&&a[2]===read(14)).map(a=>a[0]);
                 if(!read(29)&&read(11)&&!read(7)&&!bolts&&!ice){
                     miss=true;
                     if(events.some(k=>['impact','crush','ice','thunder','break','blade'].includes(k)))
                         throw Error('false contact');
                 }
                 if(read(29)&&events.some(n=>n==='impact'||n==='crush'))hit=true;
+                const dropped=read(3)-previous;
+                if(dropped){
+                    if(fallen<dropped||events.filter(e=>e==='fallen').length!==1)
+                        throw Error('missing or duplicated KO feedback '+JSON.stringify([before,dropped,fallen,events]));
+                    save('ko'+dropped);
+                    defeats+=dropped;
+                }
+                previous=read(3);
+                if(before===2&&read(35))save(read(35)===1?'spin':'sweep');
                 if(bolts)save('bolt'+bolts);
                 if(ice&&frozen)save('frost');
                 if(read(25))save(read(24)?'shield':'break');
                 if(read(26)&&flight>21)save(read(26)===1?'out':'back');
                 if(warn)save('warning');
+                if(end)break;
             }
-            return {cues,miss,hit,mode,beat,gl:canvas.getContext('webgl').getError()};
-        });
+            const movement=[read(8)];
+            if(steer){
+                for(let i=0;i<8;i++){
+                    const tick=read(14);
+                    window.step(1000/30);
+                    if(stick===null||read(14)<=tick)throw Error('lost held movement at clear '+JSON.stringify([stick,read(14),tick,beat,mode]));
+                    movement.push(read(8));
+                }
+                if(movement.at(-1)<=movement[0]+5)throw Error('stalled '+movement);
+            }
+            return {cues,miss,hit,mode,beat,defeats,movement,gl:canvas.getContext('webgl').getError()};
+        },steer);
         await up();
         const seen=Object.keys(trace.cues);
         for(const k of seen) {
@@ -129,8 +161,10 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
         console.log(width,weapon,pick,stage,trace.mode,trace.beat,seen.join(','));
         assert.equal(trace.gl,0);
         assert(trace.hit);
+        assert.equal(trace.defeats,stage===2?1:2);
+        if(steer)console.log('held through clear',trace.movement);
         if(stage===2){
-            assert(trace.miss&&!seen.length);
+            assert(trace.miss&&seen.includes(weapon==='go'?'spin':'sweep'));
             assert.equal(trace.mode,'play');
             // A held attack may end above the new button. Require a fresh tap.
             assert.equal(await page.locator('#use').innerText(),'选战法');
