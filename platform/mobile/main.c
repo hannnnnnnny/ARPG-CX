@@ -36,6 +36,50 @@ API(start)(int heavy)
     return 1;
 }
 
+/* Travel only within a disposable run. Safe areas have no monster slots.
+ * The road duel uses the existing technique choice. Later encounters end
+ * at their own quota, before the practice wave sequencer can advance. */
+API(travel)(int encounter, int stay)
+{
+    World *w = &g.s.w;
+    int heavy = w->weapon_heavy, rune = g.sparring.rune_eff, style = w->technique;
+    fx x = w->h.x, y = w->h.y;
+    if (encounter < 0 || encounter > 4)
+        return 0;
+    start(heavy);
+    if (encounter == 1)
+        return 1;
+    g.sparring.rune_eff = rune;
+    w->technique = style;
+    w->nmon = 0;
+    memset(w->mon, 0, sizeof w->mon);
+    if (stay) {
+        w->h.x = x;
+        w->h.y = y;
+    } else {
+        w->h.x = cell_center(encounter == 3 ? 12 : 5);
+        w->h.face = encounter == 3 ? -1 : 1;
+    }
+    if (encounter) {
+        /* Split pursuit, a line across the bridge, then the sentinel
+         * defending the tower. Start well clear of the player. */
+        static const int post[][4] = {{11,4,11,8}, {8,6,7,6}, {11,7,12,5}};
+        const int *pos = post[encounter - 2];
+        w->quota = 2;
+        for (int i = 0; i < 2; i++) {
+            bool guard = i == 1 && encounter != 2;
+            spawn_monster(w, guard ? MT_GOLEM : MT_SKELETON, pos[2*i], pos[2*i+1], false, false);
+            Monster *m = &w->mon[i];
+            m->face = -w->h.face;
+            m->aggro = 1;
+            m->hp = m->max_hp = guard ? (encounter == 4 ? 86 : 56) : 40;
+            m->dmg = guard ? 22 : 12;
+        }
+    }
+    world_snapshot_positions(w);
+    return 1;
+}
+
 /* The two techniques and plain route use the normal skip transition.
  * Original runes still go through the engine's left/right choice. */
 API(technique)(int id)
