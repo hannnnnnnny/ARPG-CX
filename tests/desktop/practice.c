@@ -585,6 +585,65 @@ static void opening_lesson(void)
     puts("PASS  cold keyboard, mouse and pad: ring, hit, walk clear, counter, hide on rematch");
 }
 
+static void encounter_choice(void)
+{
+    const int runes[] = { RN_NONE, RN_FROST, RN_THUNDER };
+    for (int n = 0; n < 3; n++) {
+        int rune = runes[n];
+        first_clear();
+        assert(!game.flanks);
+        hold(BTN_DOWN, 25);
+        assert(game.flanks && game.arena == ARENA_CHOICE);
+        step(0);
+        step(BTN_UP);
+        assert(!game.flanks);
+        step(0);
+        click(190, 221, 1);
+        step(0);
+        assert(game.flanks && game.arena == ARENA_CHOICE);
+        game_render(&game);
+        if (rune == RN_THUNDER) {
+            step(BTN_RIGHT);
+            step(0);
+        }
+        step(rune ? BTN_OK : BTN_BACK);
+        int tick = w->tick;
+        hold(0, 60);
+        assert(game.arena == ARENA_READY && w->tick == tick && w->h.hp == w->st.max_hp);
+        assert(game.sparring.rune_eff == rune && w->nmon == 3);
+        assert(w->mon[1].type == MT_SKELETON && w->mon[2].type == MT_SKELETON);
+        assert(w->mon[1].x < w->h.x && w->mon[2].x > w->h.x);
+        for (int i = 0; i < 150 && !w->rune_cd; i++)
+            step(BTN_SKILL1);
+        if (rune == RN_FROST)
+            assert(w->mon[1].freeze && visible(FX_NOVA));
+        if (rune == RN_THUNDER) {
+            assert(visible(FX_SKYBOLT) && !visible(FX_BOLT));
+            assert(w->mon[1].hp < w->mon[1].max_hp && w->mon[2].hp == w->mon[2].max_hp);
+        }
+        hold(BTN_SKILL1, 300);
+        assert(game.arena == ARENA_WON && w->kills == 3 && !w->perfect_dodges);
+        printf("PASS  flanks %s at tick %d, %.0f HP, no dodge or potion\n",
+               rune ? rune_name(rune) : "BASIC", w->tick, w->h.hp);
+        step(0);
+        pad(PAD_A, 1);
+        ready();
+        pad(0, 1);
+        pad(PAD_X, 160);
+        assert(game.arena == ARENA_CHOICE && game.flanks);
+        pad(PAD_UP, 30);
+        assert(!game.flanks);
+        pad(PAD_DOWN, 30);
+        assert(game.flanks);
+        pad(PAD_UP, 1);
+        pad(PAD_B, 1);
+        pad(0, 1);
+        assert(game.arena == ARENA_READY && w->mon[2].type == MT_GOLEM);
+        pad(PAD_X, 400);
+        assert(game.arena == ARENA_WON && !w->perfect_dodges);
+    }
+}
+
 static void pad_run(void)
 {
     assert(!pad_bits(0, 16000, -16000, 100, 100));
@@ -882,6 +941,7 @@ int main(void)
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
+    encounter_choice();
     rematches();
     heavy();
     rune_effects();
