@@ -1,11 +1,13 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 07 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 08 · 3D
 
 A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
 for the room and one for the moving meshes. Resolution is capped at 1.75x
 and 896 pixels wide, without an additional multisample resolve. The WASM reactor runs the same planar 30 Hz practice
 simulation. It exports interpolated positions, weapon angles, reach and
-live warning radii. The page needs WebGL and shows a message if unavailable.
+live warning radii. The page needs WebGL and shows a message if unavailable. A lost WebGL
+context pauses gameplay. On restoration the page rebuilds GPU resources,
+keeps the same reactor and dialogue, and waits for fresh input.
 
 There are no accounts, save slots, telemetry or network dependencies. The
 web build alone defines `PRACTICE_TOUCH`. Desktop and calculator controls,
@@ -97,6 +99,7 @@ sh tests/mobile/check.sh
 python3 platform/mobile/build.py
 node tests/mobile/chapter.cjs
 node tests/mobile/pace.cjs
+node tests/mobile/graphics.cjs
 node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
 node tests/mobile/paths.cjs
@@ -116,7 +119,12 @@ Set `SHOTS=build/mobile` to retain cue frames. The pace test observes the
 default chapter using the unmodified browser clock. Pass an HTML file and
 an optional JSON output path, for example
 `node tests/mobile/pace.cjs build/mobile/index.html build/mobile/frames.json`.
-Compare builds sequentially on the same browser and hardware. It records
+Compare builds sequentially on the same browser and hardware. Pool at least
+three JSON captures per build with `python3 tests/mobile/pace-report.py run*.json`.
+Use separate filenames for each build. The effect groups can overlap. Some
+runs have no concurrent spin and lightning because cooldowns differ.
+To compare rendered pixels at matched ticks, run
+`node tests/mobile/geometry.cjs old.html build/mobile/index.html`. It records
 rAF intervals and CPU submission times, not GPU presentation times.
 The other browser checks use the practice query so the historical measurements remain comparable.
 Thunder draws from active skybolt records in the same cast. A single
