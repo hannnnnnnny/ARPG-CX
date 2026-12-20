@@ -274,8 +274,8 @@ function createRoom(canvas) {
         ring(x,z,.44,15,1.5,gold);
         ring(x,z,.45,13,.7,0xffdb82);
         const h=(j.speaker||beat===11?37:26)+lift;
-        solid(x,z,h,1,1,7,0xffbe43,8);
-        solid(x,z,h+7,8,8,6,0xffedaf,.04);
+        solid(x,z,h,1,1,7,0xffbe43,8,4,1.7);
+        solid(x,z,h+7,8,8,6,0xffedaf,.04,4,1.65);
         if(!nearPoint()){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
             for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.75,0xffce7e);
@@ -303,7 +303,12 @@ function createRoom(canvas) {
         const aim=s[5]*tau/64, face=swinging ? Math.PI/2-aim :
             roll ? Math.atan2(s[11],s[12]) : s[9]||s[10] ? Math.atan2(s[9],s[10]) : s[3]*1.12;
         const step=still||!s[4]?0:sin(t*.55);
-        const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.7-dip;
+        // Wind up only inside the existing cooldown while held. The first
+        // press and a dodge cancel remain immediate simulation events.
+        const ready=!still&&!roll&&s[14]&&s[13]>0&&s[13]<=3?(4-s[13]+alpha)*.22:0;
+        const load=heavy?ready*4:ready*2;
+        const contact=hit&&swinging&&!still?Math.max(0,1-(read(33)-attack+alpha)/3):0;
+        const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.85-dip-load*.36-contact*1.4;
         at(x,z);
         ring(0,0,.26,9,9,ink,0,tau,16);
         ring(0,0,.32,10,1.25,mint);
@@ -313,6 +318,10 @@ function createRoom(canvas) {
                 filament([[0,12,4],[q*7,12,10],[q*8,12,20],[0,12,24]],1.35,0xda7223,0xfff0a8);
                 diamond(q*12,0,10,2.6,gold);
             }
+        }
+        if(roll&&!still){
+            at(x,z,face);
+            for(const q of [-1,1])solid(q*6,-9,2,1.3,11,.7,mint);
         }
         at(x,z,face);
         for(const i of [-1,1]){
@@ -339,7 +348,8 @@ function createRoom(canvas) {
         const hand=heavy?1:read(28)?1:-1;
         const phase=swinging?Math.max(0,(hit?read(33):5)-attack+alpha-1):0;
         const half=read(31)*tau/64;
-        const swing=hand*half*Math.min(1,phase/(heavy?3:1.7));
+        const follow=Math.min(1,phase/(heavy?3:1.7));
+        const swing=hand*half*(1-(1-follow)**2);
         const reach=read(30);
         if(swinging){
             at(x,z);
@@ -360,20 +370,20 @@ function createRoom(canvas) {
             solid(0,(reach+inner)/2,9,heavy?2.4:1.4,reach-inner,.8,heavy?0xffc466:mint);
         }
         const recovery=swinging ? Math.min(1,phase/(hit?read(33)-1:4)) : 1;
-        const direction=swinging?face-swing:face;
+        const direction=(swinging?face-swing*(1-recovery**3):face)+ready*(heavy?.86:-hand*.55);
         at(x,z,direction);
         if(heavy){
             const len=roll?9:15+(1-recovery)*15;
-            solid(3,6,9+lift,2,14,2,0x8c5138);
-            solid(3,10,9+lift,8,2,3,gold);
-            solid(3,len/2+6,9+lift,6,len-8,3,0x7988a4,.87);
-            solid(3,len,9+lift,9,7,4,0xdad6c9,.8);
-            solid(-.5,len/2+6,10+lift,1.4,len-7,2,0xff992f);
-            solid(3,len,13+lift,3,3,.7,gold);
+            solid(3,6,9+lift+load,2,14,2,0x8c5138);
+            solid(3,10,9+lift+load,8,2,3,gold);
+            solid(3,len/2+6,9+lift+load,6,len-8,3,0x7988a4,.87);
+            solid(3,len,9+lift+load,9,7,4,0xdad6c9,.8);
+            solid(-.5,len/2+6,10+lift+load,1.4,len-7,2,0xff992f);
+            solid(3,len,13+lift+load,3,3,.7,gold);
         } else {
             for(const i of [-1,1]){
                 const active=swinging && i===hand;
-                const len=active?17-8*recovery:8;
+                const len=active?17-8*recovery:8+load;
                 const side=i*(active?3:6);
                 solid(side,5,10+lift,4,2,2,gold);
                 solid(side,5+len/2,10+lift,2.3,len,1.7,active?mint:0xb5e5ee,.8);
@@ -386,6 +396,8 @@ function createRoom(canvas) {
         const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
         const progress=wind?1-wind/s[i+6]:0;
+        const release=still?0:s[i+14]/5;
+        const stagger=still?0:s[i+15]/3;
         const side=Math.atan2(s[1]-x,s[2]-z);
         const stride=still||!s[i+12]?0:sin(t*.41);
         at(x,z);
@@ -393,8 +405,13 @@ function createRoom(canvas) {
         if(wind){
             ring(0,0,.52,r,1.8,frozen?0x7ec6ff:0xff4c42);
             ring(0,0,.56,r*progress,1.4,frozen?0xe0ffff:0xffb249);
+            if(!frozen)for(let k=0;k<8;k++){
+                const a=k*tau/8;
+                diamond((r-2)*cos(a),(r-2)*sin(a),.6,progress>.72?2.5:1.6,0xffce6b);
+            }
         }
-        at(x+s[i+10],z+s[i+11],side);
+        const lunge=still?0:release*3-progress*progress*1.8;
+        at(x+s[i+10]+lunge*sin(side),z+s[i+11]+lunge*cos(side),side+stagger*.24);
         const bone=frozen?0x8bdcff:0xe1cdb2, slate=frozen?0x6897c6:0x776574;
         for(const q of [-1,1]) {
             solid(q*(big?4.8:2.6),stride*q*2,0,big?7:3,big?9:4,6,big?0x534450:bone,.79);
@@ -404,7 +421,7 @@ function createRoom(canvas) {
             solid(0,6,9,5,2,6,0xff6c32,.57);
             for(const q of [-1,1]){
                 solid(q*10,0,12,10,12,8,slate,.76);
-                const h=5+(still?0:progress*11);
+                const h=5+(still?0:progress*14-release*4-stagger*2);
                 solid(q*11,5,h,7,8,8,0x594856,.9);
                 solid(q*11,5,h+4,8,9,1.6,0xff833f);
             }
@@ -422,10 +439,14 @@ function createRoom(canvas) {
             solid(0,5,16,8,1.8,2,0x451b28);
             for(const q of [-1,1])solid(q*2,6,16,1.7,1,1.5,0xff5340);
             solid(0,0,20,8,7,1.7,0xf5e1c5,.72,7);
-            solid(6,7,8+progress*5,2,12,2,0xed9f89);
+            solid(6,7+release*4,8+progress*8-stagger*3,2,12+release*5,2,wind?0xff773a:0xed9f89);
+            solid(6,13+release*6,8+progress*8-stagger*3,3,3,2,0xffc88a,.25);
             solid(-6,5,6,7,2,9,0x9c3940,.78);
         }
         at(x,z);
+        if(!still&&s[i+13]&&!frozen){
+            ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
+        }
         const bar=big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
