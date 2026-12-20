@@ -41,9 +41,21 @@ function texture(kind, seconds) {
             // A short spinning air texture, without a pitched oscillator.
             sample = (.76 * air + .32 * low) * Math.sin(Math.PI * u) * (.65 + .35 * Math.cos(46 * u));
         } else if (kind === 'thunder') {
-            sample = (.7 * low + .17 * air * Math.sin(t * 108)) * (1 - u);
+            // Lightning's dry crack precedes the lower rolling tail.
+            phase += 2*Math.PI*(58+121*Math.exp(-26*t))/rate;
+            const roll = .18*Math.sin(phase)+.12*Math.sin(phase*2.54)+1.28*low;
+            sample = (.7*noise+.35*air)*Math.exp(-60*t) + roll*(1-u)**2;
+        } else if (kind === 'ice') {
+            const grain = Math.exp(-42*(t%.047));
+            sample = (air*.72+noise*.12)*grain*(1-u)+.25*low*(1-u)**2;
+        } else if (kind === 'guard') {
+            phase += 2*Math.PI*(157+64*Math.exp(-48*t))/rate;
+            sample = (1.1*low+.4*Math.sin(phase)+.24*Math.sin(phase*3.08))*Math.exp(-10*t);
+        } else if (kind === 'hearth') {
+            sample = (.28*Math.sin(t*2*Math.PI*293.66)+.16*Math.sin(t*2*Math.PI*440)+.12*air)
+                * Math.exp(-5*t)*Math.min(1,t*50);
         } else {
-            sample = (kind === 'ice' ? air : low) * .38 * Math.sin(Math.PI * u) * (1 - u);
+            sample = low * .38 * Math.sin(Math.PI * u) * (1 - u);
         }
         out[i] = Math.tanh(sample) * Math.min(1, t * 1100, (seconds - t) * 100);
     }
@@ -81,8 +93,9 @@ function unlock() {
             bank = {
                 swing: texture('swing', .125), impact: texture('impact', .145),
                 cleave: texture('cleave', .19), crush: texture('crush', .29),
-                hurt: texture('hurt', .20), thunder: texture('thunder', .28),
+                hurt: texture('hurt', .20), thunder: texture('thunder', .46),
                 ice: texture('ice', .25), rustle: texture('rustle', .18),
+                guard: texture('guard', .36), hearth: texture('hearth', .76),
                 break: texture('break', .26), blade: texture('blade', .32)
             };
         }
@@ -119,10 +132,10 @@ function sound(bits) {
     if (bits & HIT) playCue(broad ? 'crush' : 'impact', 'blade', broad ? .92 : .79,
         broad ? 1 : read(28) ? 1.13 : 1);
     if (bits & (HURT | DEATH)) playCue('hurt', 'hurt', .41);
-    if (bits & BREAK) playCue('break', 'magic', .59);
+    if (bits & BREAK) playCue(read(24) ? 'guard' : 'break', 'magic', .66);
     else if (bits & THROW) playCue('blade', 'magic', .53);
-    else if (bits & LIGHTNING) playCue('thunder', 'magic', .52);
-    else if (bits & COLD) playCue('ice', 'magic', .48);
+    else if (bits & LIGHTNING) playCue('thunder', 'magic', .76);
+    else if (bits & COLD) playCue('ice', 'magic', .62);
     else if (bits & POTION) playCue('rustle', 'magic', .4);
 }
 

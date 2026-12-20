@@ -3,6 +3,7 @@
 #include "touch.h"
 #include "game/world_int.h"
 #include "core/platform.h"
+#include "core/sound.h"
 #include "i18n/i18n.h"
 #include <string.h>
 
@@ -113,6 +114,14 @@ API(tick)(int buttons, int x, int y)
             w->h.px += (w->h.x - w->h.px) * 4 / 5;
             w->h.py += (w->h.y - w->h.py) * 4 / 5;
         }
+    }
+    /* A killing blow can leave Thunder without any living target. */
+    if (sounds & (1 << SND_CAST_LIGHTNING)) {
+        bool struck = false;
+        for (int i = 0; i < MAX_FX; i++)
+            if (w->fx[i].alive && w->fx[i].kind == FX_SKYBOLT)
+                struck = true;
+        if (!struck) sounds &= ~(1 << SND_CAST_LIGHTNING);
     }
     return sounds;
 }

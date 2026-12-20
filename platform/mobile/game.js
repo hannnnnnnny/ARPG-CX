@@ -271,8 +271,10 @@ function loop(now) {
         }
         taps = 0;
         if (current()?.point) raw &= ~(A | H);
+        const outbound = read(26) === 1;
         const events = w.tick(raw, x, y);
         sound(events);
+        if (outbound && read(26) === 2 && bank && !mute) playCue('blade','magic',.35,1.32);
         const s = read(0);
         if (s === 2 || s === 4 || s === 5) {
             if (chapter && s === 4) {

@@ -26,7 +26,8 @@ function enter(next, stay = false) {
     if (j.fight) checkpoint = next;
     w.travel(j.fight || 0, +stay);
     show('play');
-    sound(POTION);
+    if ((next===10 || next===11) && bank && !mute) playCue('hearth','magic',.57,next===11?1.25:1);
+    else sound(POTION);
 }
 
 function nearPoint() {
