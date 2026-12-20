@@ -1,6 +1,6 @@
-# Draemvorn · 弧光版 05 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 06 · 3D
 
-A fixed tilted camera looks into an original low-poly crypt. The mobile
+A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
 for the room and one for the moving meshes. Resolution is capped at 1.75x
 and 896 pixels wide. The WASM reactor runs the same planar 30 Hz practice
@@ -29,6 +29,17 @@ notices. Only that HTML is needed for hosting. Keep generated files under build/
 
 ## Play
 
+The default entry opens Chapter 1. Tap a weapon, then 交谈 to speak with 阿禾.
+Follow the gold markers with the stick. A fresh press on the interaction
+button (Space or Enter) works within 31 units. Take the east exit, defeat
+the road skeleton and tap a path. Recover the mailbag at the upper right
+of the wharf, take the wick, then cross at the lower right. After the
+bridge fight leave to the left. Clear the tower, light its beacon, speak
+to 小满 on the right and rejoin 阿禾 at the hearth. A loss retries only
+the current encounter with your weapon and path. 重走归途 restarts the
+chapter. The alternate button switches weapons and starts over.
+Append `?practice` to the page URL for the older three-wave drill.
+
 Tap a weapon to start. 双刃 (1) alternates short blades every 6 ticks
 with 38 units of reach and a 79° arc. 重刃 (2) sweeps every 13 ticks with
 48 units of reach and a 135° arc. Both strike immediately in range.
@@ -37,10 +48,9 @@ the hero. Gold diamonds mark the selected reachable enemy. Hold the
 right attack button to slash while moving. Aim is captured at the start of
 each swing, and can catch another enemy within the forward arc. A grey
 sweep with only air noise is a miss. Move out of the filling red circle
-or tap 闪避 to roll. 药水 heals once per run. After the duel, pick a path
-for two more fights. Each starts with full life. In the split approach,
-choose which threat to engage first. In the final line, enemies enter
-from the opposite side. Hold attack across the change or release to wait.
+or tap 闪避 to roll. 药水 heals once per chapter encounter or once per
+practice run. Each chapter encounter starts with full life and waits
+for fresh input. The first duel offers the following paths.
 
 - 破势 (3) opens a nearby target within 26 pixels for double damage.
   Interrupt a filling ring to also gain a short shield. Close hits work
@@ -50,7 +60,7 @@ from the opposite side. Hold attack across the change or release to wait.
   Each leg can hit each enemy once. Both techniques recharge in 1.6 seconds.
 - 霜冻 (1) freezes nearby enemies. 雷击 (2) strikes multiple targets.
   Both have a three-second cooldown. 只用普攻 (Esc) keeps the basic attack.
-- Tap 再战一次 to keep your weapon or the switch button to start with the
+- In the optional practice drill, tap 再战一次 to keep your weapon or the switch button to start with the
   other one. Both give you a fresh hero and a fresh path choice.
 
 Keyboard controls are WASD or arrows, Space to attack, Shift to dodge, Q to
@@ -67,6 +77,7 @@ bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
 ```sh
 sh tests/mobile/check.sh
 python3 platform/mobile/build.py
+node tests/mobile/chapter.cjs
 node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
 node tests/mobile/paths.cjs
@@ -76,6 +87,16 @@ sh tools/check_practice.sh
 sh tools/build_host.sh
 build/tests
 ```
+
+The chapter check uses Chromium touch events and a controlled display
+clock. It follows all four paths in portrait and landscape with alternating
+weapons, including a deliberate interrupt, a checkpoint retry and homecoming.
+Set `SHOTS=build/mobile` to retain cue frames. The other browser checks
+use the practice query so the historical measurements remain comparable.
+Thunder draws from active skybolt records in the same cast. A single
+target has no connecting arc. Frost crystals follow actual freeze time.
+Guard and blade cues use the barrier and projectile state. The render
+pass never infers damage from a blade crossing a silhouette.
 
 The C fixtures cover both ranges (38 and 48 logical units), one fixed-point
 unit beyond the edge, oblique angles, secondary targets, walls, rune damage,

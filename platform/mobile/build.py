@@ -1,4 +1,4 @@
-"""Compile the disposable practice room and inline the WASM and notices."""
+"""Compile the disposable mobile chapter and practice room and inline the WASM and notices."""
 from argparse import ArgumentParser
 from base64 import b64encode
 import os

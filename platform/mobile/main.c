@@ -1,4 +1,4 @@
-/* Import-free WASI reactor. Only the disposable practice room is reachable. */
+/* Import-free WASI reactor. Only disposable mobile encounters are reachable. */
 #include "game/game.h"
 #include "touch.h"
 #include "game/world_int.h"
