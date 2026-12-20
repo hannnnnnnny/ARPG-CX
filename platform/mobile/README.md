@@ -1,9 +1,9 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 06 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 07 · 3D
 
 A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
 for the room and one for the moving meshes. Resolution is capped at 1.75x
-and 896 pixels wide. The WASM reactor runs the same planar 30 Hz practice
+and 896 pixels wide, without an additional multisample resolve. The WASM reactor runs the same planar 30 Hz practice
 simulation. It exports interpolated positions, weapon angles, reach and
 live warning radii. The page needs WebGL and shows a message if unavailable.
 
@@ -32,7 +32,9 @@ notices. Only that HTML is needed for hosting. Keep generated files under build/
 The default entry opens Chapter 1. Tap a weapon, then 交谈 to speak with 阿禾.
 Follow the gold markers with the stick. A fresh press on the interaction
 button (Space or Enter) works within 31 units. Take the east exit, defeat
-the road skeleton and tap a path. Recover the mailbag at the upper right
+the road skeleton and tap 选战法 when ready, then tap a path. The stick
+remains live through a clear. The menu opens only on a fresh press.
+Recover the mailbag at the upper right
 of the wharf, take the wick, then cross at the lower right. After the
 bridge fight leave to the left. Clear the tower, light its beacon, speak
 to 小满 on the right and rejoin 阿禾 at the hearth. A loss retries only
@@ -43,6 +45,22 @@ Append `?practice` to the page URL for the older three-wave drill.
 Tap a weapon to start. 双刃 (1) alternates short blades every 6 ticks
 with 38 units of reach and a 79° arc. 重刃 (2) sweeps every 13 ticks with
 48 units of reach and a 135° arc. Both strike immediately in range.
+
+In the chapter, two consecutive twin hits prime a 360° third hit with
+1.65× damage. Each link lasts 27 ticks, so you can roll between foes to
+catch both. The cleaver banks a 180° sweep on its first hit. You can hold
+attack to use it immediately on the next contact or wait to line up the
+sweep. It interrupts and briefly stuns close foes, pushing them up to
+eight units away inside 34 units. A miss costs no stored cleaver charge.
+The button changes to 环斩 or 震退 when primed. Neither weapon schedules
+a strike on release. Both respect their usual reach and walls. The
+optional drill retains the original attacks.
+
+Armour folds into an ember at the actual kill position. A simultaneous
+double kill releases two embers and one sound. Reduced motion keeps the
+ember still. The story objective appears in the existing scene without
+resetting simulation time, reloading the scene or dropping the stick.
+
 Drag the left stick to control direction and speed. The mint ring marks
 the hero. Gold diamonds mark the selected reachable enemy. Hold the
 right attack button to slash while moving. Aim is captured at the start of
@@ -78,6 +96,7 @@ bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
 sh tests/mobile/check.sh
 python3 platform/mobile/build.py
 node tests/mobile/chapter.cjs
+node tests/mobile/pace.cjs
 node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
 node tests/mobile/paths.cjs
@@ -91,8 +110,15 @@ build/tests
 The chapter check uses Chromium touch events and a controlled display
 clock. It follows all four paths in portrait and landscape with alternating
 weapons, including a deliberate interrupt, a checkpoint retry and homecoming.
-Set `SHOTS=build/mobile` to retain cue frames. The other browser checks
-use the practice query so the historical measurements remain comparable.
+It checks that the stick keeps moving through a clear, looks for both
+finishers, and counts one sound per kill tick even for double kills.
+Set `SHOTS=build/mobile` to retain cue frames. The pace test observes the
+default chapter using the unmodified browser clock. Pass an HTML file and
+an optional JSON output path, for example
+`node tests/mobile/pace.cjs build/mobile/index.html build/mobile/frames.json`.
+Compare builds sequentially on the same browser and hardware. It records
+rAF intervals and CPU submission times, not GPU presentation times.
+The other browser checks use the practice query so the historical measurements remain comparable.
 Thunder draws from active skybolt records in the same cast. A single
 target has no connecting arc. Frost crystals follow actual freeze time.
 Guard and blade cues use the barrier and projectile state. The render
