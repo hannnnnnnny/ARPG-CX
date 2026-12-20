@@ -135,12 +135,14 @@ function sound(bits) {
     if (!bank || mute || !bits) return;
     // The dodge also uses PHYSICAL. Only an actual attack starts a swing.
     const broad = read(27) && (bits & PHYSICAL);
+    const special = (bits & HIT) && (bits & PHYSICAL) && read(35);
     if ((bits & PHYSICAL) && !read(12))
-        playCue(broad ? 'cleave' : 'swing', 'air', bits & HIT ? .22 : .46);
+        playCue(special===1 ? 'blade' : broad ? 'cleave' : 'swing', 'air',
+            special ? .46 : bits & HIT ? .22 : .46, special===1 ? 1.45 : special===2 ? .76 : 1);
     // One KO voice per tick, even when a single sweep drops two foes.
     if (bits & KO) playCue('fallen','finish',.78,broad?.9:1);
     if (bits & HIT) playCue(broad ? 'crush' : 'impact', 'blade', bits & KO ? .49 : broad ? .92 : .79,
-        broad ? 1 : read(28) ? 1.13 : 1);
+        special===2 ? .76 : special===1 ? 1.25 : broad ? 1 : read(28) ? 1.13 : 1);
     if (bits & (HURT | DEATH)) playCue('hurt', 'hurt', .41);
     if (bits & BREAK) playCue(read(24) ? 'guard' : 'break', 'magic', .66);
     else if (bits & THROW) playCue('blade', 'magic', .53);

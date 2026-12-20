@@ -354,9 +354,19 @@ function createRoom(canvas) {
             solid(7,-2,12,heavy?5:3,4,2,gold);
             return;
         }
+        if(chapter&&!exploring()){
+            const links=read(34);
+            at(x,z);
+            if(links)for(const q of [-1,1]){
+                const c=heavy?gold:mint;
+                if(heavy||links===2)ring(0,0,.48,12,1.65,c,q*Math.PI/2-.58,1.16,9);
+                else diamond(0,q*12,.48,1.8,c);
+            }
+        }
         const hand=heavy?1:read(28)?1:-1;
         const phase=swinging?Math.max(0,(hit?read(33):5)-attack+alpha-1):0;
-        const half=read(31)*tau/64;
+        const special=hit&&swinging?read(35):0;
+        const half=special?(heavy?Math.PI/2:Math.PI):read(31)*tau/64;
         const follow=Math.min(1,phase/(heavy?3:1.7));
         const swing=hand*half*(1-(1-follow)**2);
         const reach=read(30);
@@ -364,7 +374,30 @@ function createRoom(canvas) {
             at(x,z);
             // The whole collision sector is marked on contact. The bright
             // edge follows through it without moving the captured aim.
-            if(phase<(heavy?4:2.5)) {
+            if(special){
+                const span=2*half, q=Math.min(1,phase/(heavy?6:4));
+                const c=heavy?0xffaf41:0x4aebd2;
+                if(q<1){
+                    ring(0,0,.46,reach,2.2-q,c,aim-half,span,44);
+                    if(!still){
+                        const a=aim-half+q*span*.5;
+                        if(heavy){
+                            // A moving shock front bounded by the actual half disc.
+                            ring(0,0,4,reach*(.43+.57*q),3*(1-q),0xffdb7c,aim-half,span,22);
+                            for(let k=0;k<7;k++){
+                                const angle=aim-half+(k+.5)*span/7;
+                                solid(cos(angle)*(reach-3),sin(angle)*(reach-3),.8,
+                                    3,3,9*(1-q),0xffac43,.12,4,1.48);
+                            }
+                        }else{
+                            for(const side of [0,Math.PI]){
+                                ring(0,0,9,reach-3,3-1.8*q,mint,a+side,2.56,18,.75);
+                                ring(0,0,9.6,reach-3,.95,0xe3fffa,a+side+1.5,1.06,10);
+                            }
+                        }
+                    }
+                }
+            } else if(phase<(heavy?4:2.5)) {
                 const c=hit?(heavy?0xffb34e:0x84fff6):0x8393aa;
                 if(!still) ring(0,0,.48,reach,heavy?1.35:1,c,aim-half,2*half,32);
                 if(!still||phase<1) ring(0,0,8,reach,heavy?2.6:1.6,c,

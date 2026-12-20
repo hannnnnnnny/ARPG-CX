@@ -65,10 +65,16 @@ function chapterControls() {
     label($('kills'), j.place + ' · ' + (reward ? '已解围' : j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
     if (mode !== 'play') return;
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
+    if (explore) return label($('hint'),j.goal);
+    const links=read(34), loaded=links===(heavy?1:2);
+    label($('atk').lastElementChild, heavy ? (loaded?'震退':'横扫') : (loaded?'环斩':links?'再斩':'连斩'));
+    if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
+    const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
+        (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
-        read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : '按住攻击 · 躲红圈';
-    label($('hint'), explore ? j.goal : j.goal + '　' + combat);
+        read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';
+    label($('hint'), j.goal + '　' + combat);
 }
 
 function chapterResult(win) {
