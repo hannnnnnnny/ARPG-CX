@@ -152,6 +152,8 @@ API(frame)(int alpha)
     v[10] = w->cmd.my;
     v[11] = h->dodge_vx;
     v[12] = h->dodge_vy;
+    v[13] = h->atk_cd;
+    v[14] = w->cmd.cast == 0;
     v += 16;
     for (int i = 0; i < w->nmon; i++) {
         const Monster *m = &w->mon[i];
@@ -170,6 +172,8 @@ API(frame)(int alpha)
         v[11] = m->recoil_y * m->recoil_t / 3.f;
         v[12] = m->x != m->px || m->y != m->py;
         v[13] = m->flash;
+        v[14] = MAX(0, 5 + m->atk_cd - mon_defs[m->type].atk_ticks);
+        v[15] = m->recoil_t;
         v += 16;
     }
     for (int i = 0; i < MAX_PROJ; i++) {
@@ -179,6 +183,8 @@ API(frame)(int alpha)
         v[1] = position(b->px, b->x, alpha);
         v[2] = position(b->py, b->y, alpha);
         v[3] = b->returned;
+        v[4] = (b->x - b->px) / (float)FX_ONE;
+        v[5] = (b->y - b->py) / (float)FX_ONE;
         v += 16;
     }
     for (int i = 0; i < MAX_FX; i++) {
