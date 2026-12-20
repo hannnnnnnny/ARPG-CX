@@ -63,9 +63,13 @@ static void drive_back(World *w)
     for (int i = 0; i < w->nmon; ++i) {
         Monster *m = &w->mon[i];
         if (!m->alive || !(w->shove_targets & (UINT64_C(1) << i))) continue;
+        /* An outer-edge hit still sweeps the wider sector. Let distant
+         * foes approach so a held cleaver can reach Break's 26-unit band. */
+        int distance = dist_px(w->h.x, w->h.y, m->x, m->y);
+        if (distance >= 34 && !m->windup) continue;
         m->windup = 0;
         m->stun = MAX(m->stun, 12);
-        if (dist_px(w->h.x, w->h.y, m->x, m->y) < 34) {
+        if (distance < 34) {
             fx dx, dy;
             step_toward(w->h.x, w->h.y, m->x, m->y, FX(8), &dx, &dy);
             move_body(w, &m->x, &m->y, dx, dy, MON_HALF);

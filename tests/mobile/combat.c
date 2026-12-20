@@ -204,6 +204,17 @@ static void chapter_finishers(void)
     assert(w->finisher && !touch_links(w) && w->h.hp == w->st.max_hp);
     assert(m->x > w->h.x + FX(15) && m->stun && !m->windup);
     assert(w->mon[1].hp < hp && w->mon[1].stun && w->mon[2].hp == hp);
+    setup(48, 0);
+    w->chapter = true;
+    w->weapon_heavy = 1;
+    w->technique = TOUCH_BREAK;
+    w->mon[0].hp = w->mon[0].max_hp = 400;
+    for (int i = 0; i < 48; i++) {
+        input_feed(&input, BTN_SKILL1);
+        practice_tick(&game, &input);
+        if (i == 13) assert(w->finisher && !w->mon[0].stun);
+    }
+    assert(w->breaks);
     puts("PASS  combo window, rear hit and wall, stored sweep, miss, shove and interrupt");
 }
 
