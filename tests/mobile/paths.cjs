@@ -22,7 +22,7 @@ async function run(browser, url, width, height) {
             }
         };
     });
-    await page.goto(url);
+    await page.goto(url+'?practice');
     const tap = id => page.locator('#' + id).tap();
     await tap('go');
     const client = await page.context().newCDPSession(page);

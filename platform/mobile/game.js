@@ -68,6 +68,7 @@ function hud() {
     $('roll').style.opacity = d ? .54 : 1;
     label($('heal'), '药水 ' + read(5));
     $('heal').style.opacity = read(5) ? 1 : .4;
+    if (chapter) return chapterControls();
     if (mode !== 'play') return;
     const hints = ['金标可命中 · 离开红圈再反击', '贴近破势 · 打断红圈可得护盾', '对齐敌人 · 横移改变回刃路线'];
     let hint = hints[style];
@@ -110,9 +111,10 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '初战告捷 · 满血迎战夹击与纵列' : '灰烬试炼 · 弧光版 05 · 3D');
+        ? '选择后普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 06 · 3D');
     if (s === 'start') {
-        $('modal').innerHTML = '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>' +
+        $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
+            '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +
             '双刃<small>近身快攻 · 左右连斩</small></button><button id=cleaver>' +
             insignia(1) + '重刃<small>长距横扫 · 一击多敌</small></button></div>';
@@ -121,6 +123,7 @@ function show(s) {
     }
     if (s === 'pause') panel('已暂停', '战场已冻结', '继续战斗', () => show('play'));
     if (s === 'win' || s === 'loss') {
+        if (chapter) return chapterResult(s === 'win');
         const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
             '去程 ' + read(21) + ' 击 · 回程 ' + read(22) + ' 击'][read(18)];
         panel(s === 'win' ? '三战全胜' : '倒在了灰烬中',
@@ -134,7 +137,7 @@ function show(s) {
             '<button id=breaker class="action option">破势<small>近击破防 · 打断得盾</small></button>' +
             '<button id=blade class="action option">回刃<small>穿透往返 · 横移接刀</small></button>' +
             '<button id=frost class="action option">霜冻<small>冻结近敌 · 延缓重击</small></button>' +
-            '<button id=bolt class="action option">雷击<small>同时击中两名敌人</small></button></div>' +
+            '<button id=bolt class="action option">雷击<small>落雷轰击 · 可击双敌</small></button></div>' +
             '<button id=plain>只用普攻</button>';
         for (const id of ['breaker','blade','frost','bolt','plain']) activate(id, () => choose(id));
     }
@@ -144,6 +147,8 @@ function begin(id) {
     unlock();
     heavy = id;
     w.start(id);
+    beat = checkpoint = 0;
+    if (chapter) w.travel(0,0);
     $('atk').innerHTML = insignia(id) + (id ? '横扫' : '连斩');
     show('play');
     sound(POTION);
@@ -157,6 +162,7 @@ function choose(id) {
         w.tick(16);
     } else w.technique(['plain','breaker','blade'].indexOf(id));
     w.tick(0);
+    if (chapter) return enter(3);
     show('play');
     sound(POTION);
 }
@@ -165,6 +171,7 @@ function pause() {
     if (mode === 'play') show('pause');
 }
 
+activate('use', interact);
 $('pause').onclick = pause;
 for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
     const b = $(name);
@@ -224,6 +231,7 @@ onkeydown = e => {
     if (bit || e.code === 'Enter') e.preventDefault();
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
+        else if (current()?.point && (bit === A || e.code === 'Enter')) interact();
         else if (bit) { keyboard |= bit; taps |= bit; }
     } else if (mode === 'choice') {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
@@ -239,12 +247,17 @@ window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 oncontextmenu = e => e.preventDefault();
 
+let settle = 0;
 const step = 1000 / 30;
 function loop(now) {
     acc += Math.min(100, now - prev);
     prev = now;
     while (acc >= step) {
         acc -= step;
+        if (mode === 'clear') {
+            if (++settle >= 7) { settle = 0; enter(beat+1,true); }
+            continue;
+        }
         if (mode !== 'play') continue;
         let raw = keyboard | taps;
         for (const b of held.values()) raw |= b;
@@ -257,10 +270,19 @@ function loop(now) {
             else { raw |= D; earlyRoll = false; }
         }
         taps = 0;
+        if (current()?.point) raw &= ~(A | H);
         const events = w.tick(raw, x, y);
         sound(events);
         const s = read(0);
         if (s === 2 || s === 4 || s === 5) {
+            if (chapter && s === 4) {
+                // Present the finishing contact before returning control at
+                // the same coordinates. Never tick the end menu with held input.
+                mode = 'clear';
+                clearControls();
+                paint();
+                break;
+            }
             show(s === 2 ? 'choice' : s === 4 ? 'win' : 'loss');
             break;
         }
@@ -295,6 +317,7 @@ function loop(now) {
         w.motion(quiet.matches);
         quiet.addEventListener?.('change', () => w.motion(quiet.matches));
         w.start();
+        if (chapter) w.travel(0,0);
         read = w.readout;
         show('start');
         requestAnimationFrame(loop);

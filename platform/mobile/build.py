@@ -31,6 +31,7 @@ notices = "\n".join(p.read_text(encoding="utf-8").replace("--", "- -") for p in 
 html = (here / "index.html").read_text(encoding="utf-8")
 html = html.replace("SOUND_HERE", (here / "sound.js").read_text(encoding="utf-8"))
 html = html.replace("ROOM_HERE", (here / "room.js").read_text(encoding="utf-8"))
+html = html.replace("CHAPTER_HERE", (here / "chapter.js").read_text(encoding="utf-8"))
 html = html.replace("GAME_HERE", (here / "game.js").read_text(encoding="utf-8"))
 html = html.replace("EMBED_HERE", b64encode(wasm.read_bytes()).decode("ascii"))
 html = html.replace("LICENSE_HERE", notices)

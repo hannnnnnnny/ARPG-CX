@@ -10,7 +10,7 @@ async function run(browser, url, width, height, rune) {
     const page = await browser.newPage({viewport: {width, height}, hasTouch: true, isMobile: true});
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(url);
+    await page.goto(url+'?practice');
     const wait = stage => page.waitForSelector('body[data-stage="' + stage + '"]', {timeout: 35000});
     const tap = id => page.locator('#' + id).tap();
     const shot = id => page.screenshot({path: path.join(dir, width + '-' + id + '.png')});
@@ -24,7 +24,7 @@ async function run(browser, url, width, height, rune) {
     }
     const stats = () => page.evaluate(() => [read(0), read(1), read(3), read(6), read(14)]);
     await wait('start');
-    assert.match(await page.title(), /弧光版 05/);
+    assert.match(await page.title(), /弧光版 06/);
     await shot('title');
     await tap('go');
     await wait('play');

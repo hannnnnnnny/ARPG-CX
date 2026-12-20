@@ -30,7 +30,7 @@ async function test(browser, url, width, height) {
             }
         };
     });
-    await p.goto(url);
+    await p.goto(url+'?practice');
     await p.locator('#go').tap();
     const c = await p.context().newCDPSession(p);
     // CDP may acknowledge an input before Chromium dispatches pointercancel.

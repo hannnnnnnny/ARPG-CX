@@ -21,7 +21,7 @@ async function play(browser,url,width,height,silent) {
             return [mode,read(27),read(29),read(14),read(3)];
         };
     },silent);
-    await page.goto(url);
+    await page.goto(url+'?practice');
     const tap=id=>page.locator('#'+id).tap({timeout:6000});
     const step=(n,dt)=>page.evaluate(([n,dt])=>window.step(n,dt),[n,dt]);
     const cdp=await page.context().newCDPSession(page);
@@ -129,7 +129,7 @@ async function play(browser,url,width,height,silent) {
         const url='http://127.0.0.1:'+server.address().port;
         const p=await browser.newPage();
         await p.addInitScript(()=>HTMLCanvasElement.prototype.getContext=()=>null);
-        await p.goto(url);
+        await p.goto(url+'?practice');
         assert.match(await p.locator('#modal').innerText(),/WebGL/);
         assert.equal(await p.locator('#go').count(),0);
         await p.close();
