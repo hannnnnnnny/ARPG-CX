@@ -143,10 +143,158 @@ function createRoom(canvas) {
         gl.vertexAttribPointer(color,3,gl.FLOAT,false,24,12);
         gl.drawArrays(gl.TRIANGLES,0,count);
     }
-    crypt();
-    const fixed=n/6;
-    gl.bindBuffer(gl.ARRAY_BUFFER,stone);
-    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.STATIC_DRAW);
+    function lantern(x,z,h,lit=true) {
+        solid(x,z,h,7,7,2,0x865235,.8);
+        solid(x,z,h+2,5,5,7,lit?0xffbe50:iron,1,6,lit?1.6:1);
+        solid(x,z,h+9,8,8,3,0xb56738,.24);
+        if(lit) diamond(x,z+3,h+6,2.4,0xfffbd0);
+    }
+    function traveller(x,z,child) {
+        at(x,z,child?-.5:-.85);
+        const coat=child?0x7fab57:0xad4143, h=child?9:13;
+        ring(0,0,.2,8,8,ink,0,tau,14);
+        solid(0,0,1,14,12,h,coat,.55,8);
+        solid(0,0,h-2,11,10,3,0xffb545,.92,8);
+        solid(0,0,h+1,11,11,8,child?0x885535:0x86313e,.94,8);
+        solid(0,4,h+1,8,5,6,0xffca99,.92);
+        for(const q of [-1,1])solid(1.8*q,6.5,h+3,1,1,2,ink);
+        solid(0,0,h+7,12,12,5,coat,.23,8);
+        solid(0,1,h+7,12,11,1.3,0xffc478,1,8);
+        if(!child) lantern(-8,3,3);
+        at();
+    }
+    function pine(x,z,h) {
+        solid(x,z,-12,4,4,15,0x483948);
+        for(let i=0;i<3;i++){
+            const d=(3-i)*7;
+            solid(x,z,i*h*.22,d,d,h*.49,0x234353,.1,6);
+            solid(x,z,i*h*.22+h*.17,d*.7,d*.7,h*.34,0x7795ac,.02,6);
+        }
+    }
+    function landscape(place) {
+        const inn=place==='驿站', pier=place==='渡口', bridge=place==='风桥', tower=place==='北塔';
+        const wood=inn||pier||bridge;
+        solid(160,107,-24,262,232,2,inn?0x251822:0x102137);
+        for(let i=0;i<94;i++){
+            const x=32+(i*131%256),z=11+(i*79%200);
+            solid(x,z,-21,inn?2:3+i%14,.7,.4,inn?0x693c35:0x366080);
+        }
+        if(!inn && !tower){
+            for(let i=0;i<15;i++) {
+                if(bridge && i>2 && i<12) continue;
+                pine(35+i*18,27+i%3*5,24+(i*23)%22);
+            }
+            for(const x of [36,284]) for(const z of [66,147,184]) pine(x,z,36);
+        }
+        solid(160,104,-13,224,112,12,0x211e2e);
+        const tone=inn?0x875439:pier?0x655364:bridge?0x525674:tower?0x58506d:0x506374;
+        for(let i=0;i<14;i++)for(let k=0;k<7;k++){
+            const x=56+i*16,z=56+k*16;
+            solid(x,z,-1.3,16,16,1.3,tone,.976,4,.83+((i*7+k*3)%5)*.044);
+            if(wood) solid(x,z,-.1,15.9,.48,.22,0x352836);
+            if(!wood && (k===0||k===6)) diamond(x,z,.16,2,0xa39584);
+        }
+        for(const x of [52,268]){
+            for(const z of [51,155]){
+                solid(x,z,-6,11,11,15,wood?0x664337:iron,.78);
+                lantern(x,z,9,!tower||beat>=10);
+            }
+        }
+        if(inn){
+            // Hearth, benches and the family's long red runner.
+            solid(160,41,-2,224,14,34,0x583546);
+            solid(160,41,32,232,17,4,0x9e6640);
+            for(const x of [62,92,122,198,228,258]){
+                solid(x,47,0,7,10,33,0x956041,.8);
+                lantern(x,53,13);
+            }
+            for(const x of [77,107,213,243]){
+                solid(x,48,8,19,2,19,0x251d31);
+                for(const q of [-1,1]) solid(x+q*4,50,10,6,2,15,0xef9a52,1,4,1.25);
+            }
+            solid(160,50,0,38,12,31,0x654651,.81);
+            solid(160,56,0,25,2,21,ink);
+            solid(160,50,30,38,17,4,0xba7143);
+            for(let i=-2;i<=2;i++)solid(160+i*4,58,1,6,6,19-Math.abs(i)*4,0xff8423,.05,6,1.5);
+            for(const x of [87,226])solid(x,161,0,45,10,4,0x834b32);
+            solid(160,104,.16,201,45,.03,0x792d39);
+            for(const z of [84,124])solid(160,z,.19,201,1,.03,0xe09557);
+            for(let i=0;i<8;i++)diamond(73+i*25,104,.21,8,0xb65c41);
+            traveller(112,104,false);
+            if(beat===11)traveller(145,95,true);
+        } else if(tower) {
+            for(let i=0;i<9;i++){
+                const x=56+i*26;
+                solid(x,41,-8,24,13,21,iron);
+                solid(x,41,13,16,13,9,0x6d7286,.91);
+                if(beat>=10)lantern(x,41,22);
+            }
+            for(const r of [28,33,47])ring(160,104,.1,r,1,0xc09e74,0,tau,8);
+        } else if(wood) {
+            for(const z of [46,162]){
+                solid(160,z,-7,220,5,11,0x51373c);
+                for(let i=0;i<6;i++) {
+                    const x=65+i*38;
+                    solid(x,z,0,6,6,z===46?17:6,0x856753,.86);
+                    if(z===46 && (bridge||i%2))lantern(x,z,17);
+                }
+            }
+            if(pier)for(let i=0;i<3;i++){
+                solid(189+i*18,40,-1,17,16,14,0xa16a41);
+                solid(189+i*18,40,13,3,16,1,0xe4b17a);
+            }
+        } else {
+            for(let i=0;i<11;i++) {
+                const x=60+i*20;
+                solid(x,104+sin(i)*8,.06,19,32,.05,0x887764,.88,6);
+                solid(x,157,0,20,7,3,0x94b4cb,.8,6);
+            }
+        }
+    }
+    function objective(t,still) {
+        const j=current();
+        if(!j) return;
+        at();
+        if(beat===3||beat===4) {
+            solid(227,76,0,13,9,9,0xbf6b3e,.83);
+            solid(227,76,9,9,6,1,0xffe5b4);
+            diamond(227,76,10.1,2,0xbf353a);
+        }
+        if(j.place==='北塔'){
+            solid(160,68,0,19,19,6,iron,.68,8);
+            solid(160,68,6,10,10,10,0xb28b5a,1.44,8);
+            if(beat>=10){
+                for(const q of [-1,0,1])solid(160+q*4,68,16,8,8,27-Math.abs(q)*11,0xff9a22,.04,7,1.55);
+                traveller(229,111,true);
+            }
+        }
+        if(!j.point) return;
+        const [x,z]=j.point;
+        const lift=still?0:sin(t*.16)*1.8;
+        ring(x,z,.44,15,1.5,gold);
+        ring(x,z,.45,13,.7,0xffdb82);
+        const h=(j.speaker||beat===11?37:26)+lift;
+        solid(x,z,h,1,1,7,0xffbe43,8);
+        solid(x,z,h+7,8,8,6,0xffedaf,.04);
+        if(!nearPoint()){
+            const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
+            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.75,0xffce7e);
+        }
+    }
+
+    let fixed=0, locationKey;
+    function backdrop(){
+        const key=chapter?beat:-1;
+        if(key===locationKey)return;
+        locationKey=key;
+        n=0;
+        at();
+        if(chapter)landscape(current().place);
+        else crypt();
+        fixed=n/6;
+        gl.bindBuffer(gl.ARRAY_BUFFER,stone);
+        gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.STATIC_DRAW);
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER,actors);
     gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
     function knight(s,t,alpha,still) {
@@ -317,12 +465,14 @@ function createRoom(canvas) {
     resize();
     function render(scene,alpha,still) {
         const t=read(14)+alpha;
+        backdrop();
         n=0;
         knight(scene,t,alpha,still);
         for(let i=16;scene[i];i+=16){
             if(scene[i]<=3) foe(scene,i,t,still);
             else effect(scene,i,t,still);
         }
+        objective(t,still);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         draw(stone,fixed);
         gl.bindBuffer(gl.ARRAY_BUFFER,actors);
