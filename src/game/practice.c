@@ -85,6 +85,7 @@ void practice_start(Game *g)
 {
 #ifndef PRACTICE_TOUCH
     g->stepped_clear = false;
+    g->flanks = false;
 #endif
     begin_run(g, false);
 }
@@ -147,6 +148,17 @@ static void next_wave(Game *g, int rune)
     }
 #else
     for (i = 1; i <= 2; i++) {
+        if (g->flanks) {
+            /* Shorter, lighter attacks from opposite sides. Let the
+             * nearer foe arrive first so walking toward one side works. */
+            spawn_monster(w, MT_SKELETON, i == 1 ? 4 : 11, 6, false, false);
+            Monster *m = &w->mon[i];
+            m->face = i == 1 ? 1 : -1;
+            m->aggro = 1;
+            m->hp = m->max_hp = 44;
+            m->dmg = 13;
+            continue;
+        }
         /* The slower golem starts one tile closer. Both arrive together,
          * then the skeleton strikes first and the larger ring gives time to walk. */
         spawn_monster(w, i == 1 ? MT_SKELETON : MT_GOLEM, i == 1 ? 12 : 11, 3 + 2 * i, false, false);
@@ -163,9 +175,34 @@ static void next_wave(Game *g, int rune)
     g->arena = ARENA_READY;
 }
 
+#ifndef PRACTICE_TOUCH
+enum { ROUTE_X = 15, ROUTE_W = 290, ROUTE_Y = 190, ROUTE_H = 20, ROUTE_STEP = 24 };
+static bool choose_encounter(Game *g, Input *in)
+{
+    int pick = in_up(in) ? 0 : in_down(in) ? 1 : -1;
+    if (in_click(in) && in->mx >= ROUTE_X && in->mx < ROUTE_X + ROUTE_W)
+        for (int i = 0; i < 2; i++) {
+            int y = ROUTE_Y + i * ROUTE_STEP;
+            if (in->my >= y && in->my < y + ROUTE_H)
+                pick = i;
+        }
+    if (pick < 0)
+        return false;
+    if (pick != g->flanks) {
+        g->flanks = pick != 0;
+        game_sfx(g, SND_UI_MOVE);
+    }
+    return true;
+}
+#endif
+
 static void choose_rune(Game *g, Input *in, bool ok)
 {
     int i;
+#ifndef PRACTICE_TOUCH
+    if (!ok && !in_back(in) && choose_encounter(g, in))
+        return;
+#endif
     if (in_click(in) && in->my >= CARD_Y && in->my < CARD_Y + CARD_H)
         for (i = 0; i < ARRAY_LEN(rewards); i++) {
             int x = CARD_X + i * CARD_STEP;
@@ -445,6 +482,10 @@ static void controls(const Game *g)
     const char *wave = w->nmon == 1
         ? practice_text("WAVE 1/2    SKELETON", "第一波    骷髅", "第一波    骷髏")
         : practice_text("WAVE 2/2    SKELETON + GOLEM", "第二波    骷髅 + 石像", "第二波    骷髏 + 石像");
+#ifndef PRACTICE_TOUCH
+    if (w->nmon > 1 && g->flanks)
+        wave = practice_text("WAVE 2/2    TWO FLANKERS", "第二波    左右骷髅", "第二波    左右骷髏");
+#endif
     if (w->nmon == 1 && g->arena == ARENA_READY)
         wave = g->start_right
             ? practice_text("WAVE 1/2    SKELETON ON LEFT", "第一波    骷髅在左边", "第一波    骷髏在左邊")
@@ -465,6 +506,11 @@ static void controls(const Game *g)
 #endif
     if (alert)
         font_draw_centered(194, alert, LIGHT, 0, 1);
+#ifndef PRACTICE_TOUCH
+    else if (w->nmon > 1 && g->flanks && g->arena == ARENA_READY)
+        font_draw_centered(194, practice_text("LEFT FOE FIRST    MOVE TO ONE SIDE",
+                           "左边先到    移动到左边攻击", "左邊先到    移動到左邊攻擊"), LIGHT, 0, 1);
+#endif
     else if (g->pad_active && g->arena == ARENA_READY)
         font_draw_centered(194, practice_text("MOVE OR ATTACK TO ENGAGE", "移动或攻击开始战斗", "移動或攻擊開始戰鬥"), LIGHT, 0, 1);
     else if (g->pad_active)
@@ -505,11 +551,32 @@ static void footer(const Game *g)
         const char *receipt = g->potion_refilled
             ? practice_text("POTION REFILLED    1/1", "药水恢复    1/1", "藥水恢復    1/1")
             : practice_text("POTION READY    1/1", "药水    1/1", "藥水    1/1");
+#ifndef PRACTICE_TOUCH
+        font_draw(ROUTE_X, 177, receipt, TEAL, 1);
+        const char *nav = practice_text("UP/DOWN PICK    FULL HP", "上下选择    生命恢复", "上下選擇    生命恢復");
+        font_draw(SCREEN_W - ROUTE_X - font_text_width(nav, 1), 177, nav, LIGHT, 1);
+        for (int i = 0; i < 2; ++i) {
+            bool active = g->flanks == i;
+            int y = ROUTE_Y + i * ROUTE_STEP;
+            const char *name = i
+                ? practice_text("2 SKELETONS", "双骷髅", "雙骷髏")
+                : practice_text("SKELETON + GOLEM", "骷髅 + 石像", "骷髏 + 石像");
+            const char *tip = i
+                ? practice_text("FAST    BOTH SIDES", "快速    左右攻击", "快速    左右攻擊")
+                : practice_text("SLOW    HEAVY SLAM", "慢速    大环重击", "慢速    大環重擊");
+            gfx_fill_rect(ROUTE_X, y, ROUTE_W, ROUTE_H, active ? RGB565(76, 42, 23) : INK);
+            gfx_rect(ROUTE_X, y, ROUTE_W, ROUTE_H, active ? GOLD : RGB565(99, 81, 69));
+            if (active) font_draw(ROUTE_X + 5, y + 6, ">", GOLD, 1);
+            font_draw(ROUTE_X + 17, y + 6, name, active ? GOLD : LIGHT, 1);
+            font_draw(ROUTE_X + ROUTE_W - 10 - font_text_width(tip, 1), y + 6, tip, LIGHT, 1);
+        }
+#else
         font_draw_centered(184, receipt, TEAL, 0, 1);
         font_draw_centered(201, practice_text("NEXT    SKELETON + GOLEM    FULL HP",
                            "第二波    骷髅 + 石像    生命恢复", "第二波    骷髏 + 石像    生命恢復"), GOLD, 0, 1);
         font_draw_centered(218, practice_text("WALK OUT OF THE LARGE RING BEFORE THE SLAM",
                            "石像重击前离开大红环", "石像重擊前離開大紅環"), LIGHT, 0, 1);
+#endif
     } else if (g->arena == ARENA_WON || g->arena == ARENA_LOST || g->arena == ARENA_PAUSED) {
         const char *nav = g->pad_active
             ? practice_text("UP / DOWN    A SELECT    B TITLE", "上下选择    A 确定    B 返回主菜单", "上下選擇    A 確定    B 返回主選單")

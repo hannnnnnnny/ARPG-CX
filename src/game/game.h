@@ -123,6 +123,7 @@ typedef struct {
     bool start_right;         /* alternate the opening side on immediate rematches */
 #ifndef PRACTICE_TOUCH
     int first_reply_t;       /* opening exchange feedback, in active ticks */
+    bool flanks;             /* optional second encounter, remembered on rematch */
     bool stepped_clear;      /* keep the lesson learned on immediate rematch */
 #endif
     bool potion_refilled;     /* first-clear receipt, never saved */
