@@ -22,6 +22,7 @@
 #include "music_win32.h"
 #include "input_win32.h"
 #include "viewport.h"
+#include "launch_dir.h"
 
 static HWND      g_wnd;
 static int       g_view_scale = 1, g_view_x, g_view_y;  /* where the frame sits in the window */
@@ -30,7 +31,6 @@ static uint32_t  g_last_buttons;
 static uint32_t  g_rgb[FB_W * FB_H];
 static bool      g_quit;
 static LARGE_INTEGER g_freq, g_t0;
-static char      g_save_path[MAX_PATH];
 static uint32_t  g_side_rgb[FB_W * FB_H];
 static bool      g_side_ready;                          /* side panels arrived for this frame */
 static bool      g_fullscreen;
@@ -297,27 +297,11 @@ void plat_wait(void)
 
 bool plat_quit_requested(void) { return g_quit; }
 
-const char *plat_save_path(void) { return g_save_path; }
+const char *plat_save_path(void) { return "AshenDepths.sav"; }
 const char *plat_clock_desc(void) { return "CLOCK: QPC"; }
 const char *plat_name(void) { return "WINDOWS DESKTOP SIMULATOR"; }
 
 const char *const *plat_control_lines(void) { return NULL; }
-
-/* Saves live next to the exe. The core opens files with narrow fopen, which
- * mangles folder names outside the ANSI code page (e.g. a Chinese folder on
- * an English Windows), so move into the exe's folder with the wide API and
- * hand the core a plain relative file name. */
-static void init_save_path(void)
-{
-    wchar_t dir[MAX_PATH];
-    wchar_t *slash;
-    DWORD n = GetModuleFileNameW(NULL, dir, MAX_PATH);
-    strcpy(g_save_path, "AshenDepths.sav");
-    if (n == 0 || n >= MAX_PATH || !(slash = wcsrchr(dir, L'\\')))
-        return;
-    *slash = 0;
-    SetCurrentDirectoryW(dir);
-}
 
 /* Largest integer zoom whose window still fits the screen with its frame. */
 static int window_zoom(void)
@@ -334,9 +318,14 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     /* Without this, Windows bitmap-stretches the window at 125%/150% display
      * scaling and the pixel art turns blurry. */
     SetProcessDPIAware();
-    init_save_path();
+    if (!enter_executable_folder()) {
+        MessageBoxW(NULL, L"Cannot open the game folder. Extract the playtest to a short, "
+                    L"accessible path and launch it again. No saves were opened.",
+                    L"Draemvorn", MB_ICONERROR);
+        return 1;
+    }
     crash_install();
-    input_load_settings();      /* settings.ini next to the exe: key bindings, window */            /* after init_save_path, so crash.txt lands next to the exe */
+    input_load_settings();
     if (!plat_init()) {
         MessageBoxA(NULL, "Could not create the game window.", "Draemvorn", MB_ICONERROR);
         return 1;
