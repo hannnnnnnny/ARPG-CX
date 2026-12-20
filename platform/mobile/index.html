@@ -103,6 +103,8 @@ body[data-stage=win] #modal,body[data-stage=loss] #modal{gap:6px}
 #use:disabled{opacity:.78}
 body[data-stage=talk] p,body[data-stage=win] p{color:#ffedcf;line-height:1.65}
 @media(max-width:360px){.hud{gap:7px}.hud,.bar,#hint,p{font-size:12px}}
+#graphics{position:fixed;inset:0;z-index:2;display:grid;place-items:center;text-align:center;
+padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
 </style></head><body>
 <main>
 <header><h1>DRAEMVORN</h1><div class=buttons style="width:auto;gap:2px"><button id=mute aria-label="音效">音效</button><button id=pause aria-label="暂停">Ⅱ</button></div></header>
@@ -121,6 +123,7 @@ body[data-stage=talk] p,body[data-stage=win] p{color:#ffedcf;line-height:1.65}
 </div>
 <footer>弧光版 07 · 3D　◆　第一章　◆　无存档</footer>
 </main>
+<div hidden id=graphics role=status></div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);

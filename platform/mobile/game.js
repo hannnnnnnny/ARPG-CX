@@ -1,5 +1,5 @@
 const canvas = document.querySelector('canvas');
-let room;
+let room, inputEpoch = 0;
 let w, read, mode = 'boot', stick = null, x = 0, y = 0;
 let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
 const held = new Map(), A = 4096, D = 4194304, H = 262144;
@@ -15,6 +15,7 @@ function clearPad() {
 }
 
 function clearControls() {
+    inputEpoch++;
     keyboard = taps = 0;
     earlyRoll = false;
     clearPad();
@@ -24,6 +25,7 @@ function clearControls() {
 
 let presentedTick = -1, presentedAlpha = 0, sceneView;
 function paint(alpha = 256) {
+    if (!room) return;
     // A panel can present the current pose immediately. Never draw
     // an earlier time on the following rAF within the same logic tick.
     const tick = read(14);
@@ -83,16 +85,16 @@ function hud() {
 // A held attack can end over a newly opened rune card. Require a fresh press.
 function activate(id, fn) {
     const b = $(id);
-    let down = null;
-    b.onpointerdown = e => { down = e.pointerId; };
+    let down = null, epoch;
+    b.onpointerdown = e => { down = e.pointerId; epoch = inputEpoch; };
     b.onpointercancel = () => down = null;
     b.onpointerup = e => {
-        if (down === e.pointerId) {
+        if (room && epoch === inputEpoch && down === e.pointerId) {
             down = null;
             fn();
         }
     };
-    b.onclick = e => { if (e.detail === 0) fn(); };
+    b.onclick = e => { if (room && e.detail === 0) fn(); };
 }
 
 function panel(title, sub, label, fn) {
@@ -216,7 +218,7 @@ function move(e) {
     $('thumb').style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
 }
 pad.onpointerdown = e => {
-    if (stick !== null) return;
+    if (mode !== 'play' || stick !== null) return;
     e.preventDefault();
     stick = e.pointerId;
     pad.setPointerCapture(stick);
@@ -228,7 +230,7 @@ pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => {
 };
 
 onkeydown = e => {
-    if (e.repeat) return;
+    if (!room || e.repeat) return;
     const bit = keys[e.code];
     if (bit || e.code === 'Enter') e.preventDefault();
     if (mode === 'play') {
@@ -246,6 +248,7 @@ onkeydown = e => {
 onkeyup = e => keyboard &= ~(keys[e.code] || 0);
 onblur = pause;
 window.addEventListener('pagehide', pause);
+document.addEventListener('freeze', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 oncontextmenu = e => e.preventDefault();
 
@@ -301,8 +304,30 @@ function loop(now) {
         if (!room) throw Error('WebGL');
         canvas.addEventListener('webglcontextlost', e => {
             e.preventDefault();
+            // Only GL handles are invalid. Preserve the reactor and any
+            // active dialogue/choice DOM, including its original callbacks.
+            room = null;
+            clearControls();
             pause();
-            $('modal').textContent = '3D 画面已中断，请重新加载。';
+            document.querySelector('main').inert = true;
+            $('graphics').textContent = '画面恢复中，进度已保留。';
+            $('graphics').hidden = false;
+        });
+        canvas.addEventListener('webglcontextrestored', () => {
+            try {
+                room = createRoom(canvas);
+                if (!room) throw Error('WebGL unavailable');
+                clearControls();
+                acc = 0;
+                prev = performance.now();
+                if (read) paint();
+                $('graphics').hidden = true;
+                document.querySelector('main').inert = false;
+            } catch (error) {
+                room = null;
+                $('graphics').textContent = '画面恢复失败，请重新加载。';
+                console.error(error);
+            }
         });
         const bytes = Uint8Array.from(atob('EMBED_HERE'), c => c.charCodeAt(0));
         w = (await WebAssembly.instantiate(bytes, {})).instance.exports;
