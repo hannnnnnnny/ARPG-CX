@@ -85,10 +85,10 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
         const trace=await page.evaluate(()=>{
             const cues={};
             let miss=false,hit=false;
-            for(let i=0;i<190&&['play','clear'].includes(mode);i++){
+            for(let i=0;i<190&&mode==='play';i++){
                 const before=beat;
                 window.step();
-                if(beat!==before)break;
+                if(beat!==before||earnedPath())break;
                 if(mode!=='play')continue;
                 const s=new Float32Array(w.memory.buffer,w.frame(256));
                 let bolts=0,ice=0,frozen=0,warn=0,flight=0;
@@ -131,7 +131,11 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
         assert(trace.hit);
         if(stage===2){
             assert(trace.miss&&!seen.length);
-            assert.equal(trace.mode,'choice');
+            assert.equal(trace.mode,'play');
+            // A held attack may end above the new button. Require a fresh tap.
+            assert.equal(await page.locator('#use').innerText(),'选战法');
+            await tap('use');
+            assert.equal((await state())[0],'choice');
             await tap(pick);
         }else assert.equal(trace.beat,stage+1);
         return seen;

@@ -34,7 +34,14 @@ function nearPoint() {
     const point = current()?.point;
     return point && Math.hypot(read(8)-point[0],read(9)-point[1]) <= 31;
 }
+const earnedPath = () => chapter && beat === 2 && read(3) === 1;
+const exploring = () => !!current()?.point || earnedPath();
+
 function interact() {
+    if (mode === 'play' && earnedPath()) {
+        if (w.claim()) show('choice');
+        return;
+    }
     if (mode !== 'play' || !nearPoint()) return;
     const j = current();
     if (j.speaker) {
@@ -45,17 +52,18 @@ function interact() {
 }
 
 function chapterControls() {
-    const j = current(), explore = !!j?.point;
+    const j = current(), explore = exploring(), reward = earnedPath();
     $('heal').hidden = explore;
     $('atk').hidden = explore;
     $('use').hidden = !explore;
     if (explore) {
-        $('use').disabled = !nearPoint();
-        label($('use'), $('use').disabled ? '靠近' : j.verb);
+        $('use').disabled = !reward && !nearPoint();
+        label($('use'), reward ? '选战法' : $('use').disabled ? '靠近' : j.verb);
     }
-    label($('kills'), j.place + ' · ' + (j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
+    label($('kills'), j.place + ' · ' + (reward ? '已解围' : j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
     if (beat < 3) label($('rune'), weapons[heavy]);
     if (mode !== 'play') return;
+    if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
         read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : '按住攻击 · 躲红圈';

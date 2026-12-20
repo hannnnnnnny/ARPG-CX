@@ -38,8 +38,8 @@ API(start)(int heavy)
 }
 
 /* Travel only within a disposable run. Safe areas have no monster slots.
- * The road duel uses the existing technique choice. Later encounters end
- * at their own quota, before the practice wave sequencer can advance. */
+ * Keep the simulation live after the last kill. No chapter encounter
+ * spawns three foes, so it cannot reach the practice results menu. */
 API(travel)(int encounter, int stay)
 {
     World *w = &g.s.w;
@@ -48,6 +48,8 @@ API(travel)(int encounter, int stay)
     if (encounter < 0 || encounter > 4)
         return 0;
     start(heavy);
+    w->chapter = true;
+    w->quota = 3;
     if (encounter == 1)
         return 1;
     g.sparring.rune_eff = rune;
@@ -66,7 +68,6 @@ API(travel)(int encounter, int stay)
          * defending the tower. Start well clear of the player. */
         static const int post[][4] = {{11,4,11,8}, {8,6,7,6}, {11,7,12,5}};
         const int *pos = post[encounter - 2];
-        w->quota = 2;
         for (int i = 0; i < 2; i++) {
             bool guard = i == 1 && encounter != 2;
             spawn_monster(w, guard ? MT_GOLEM : MT_SKELETON, pos[2*i], pos[2*i+1], false, false);
@@ -78,6 +79,16 @@ API(travel)(int encounter, int stay)
         }
     }
     world_snapshot_positions(w);
+    return 1;
+}
+
+API(claim)(void)
+{
+    World *w = &g.s.w;
+    if (!w->chapter || g.arena != ARENA_FIGHT || w->nmon != 1 || w->kills != 1)
+        return 0;
+    input_init(&in);
+    g.arena = ARENA_CHOICE;
     return 1;
 }
 

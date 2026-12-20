@@ -269,7 +269,11 @@ void practice_tick(Game *g, Input *in)
         g->arena = w->h.dead_t ? ARENA_LOST : ARENA_WON;
         input_block_held(in);
     } else if (w->kills == 1 && w->nmon == 1) {
-#ifndef PRACTICE_TOUCH
+#ifdef PRACTICE_TOUCH
+        /* The chapter offers a player-initiated choice while walking. */
+        if (w->chapter)
+            return;
+#else
         /* First clear is the only transition with one spawned foe. Refill
          * a spent charge now, never on pause, choice input or subsequent kills. */
         if (!w->h.potions) {

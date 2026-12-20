@@ -231,7 +231,7 @@ onkeydown = e => {
     if (bit || e.code === 'Enter') e.preventDefault();
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
-        else if (current()?.point && (bit === A || e.code === 'Enter')) interact();
+        else if (exploring() && (bit === A || e.code === 'Enter')) interact();
         else if (bit) { keyboard |= bit; taps |= bit; }
     } else if (mode === 'choice') {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
@@ -247,17 +247,12 @@ window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 oncontextmenu = e => e.preventDefault();
 
-let settle = 0;
 const step = 1000 / 30;
 function loop(now) {
     acc += Math.min(100, now - prev);
     prev = now;
     while (acc >= step) {
         acc -= step;
-        if (mode === 'clear') {
-            if (++settle >= 7) { settle = 0; enter(beat+1,true); }
-            continue;
-        }
         if (mode !== 'play') continue;
         let raw = keyboard | taps;
         for (const b of held.values()) raw |= b;
@@ -270,24 +265,19 @@ function loop(now) {
             else { raw |= D; earlyRoll = false; }
         }
         taps = 0;
-        if (current()?.point) raw &= ~(A | H);
+        if (exploring()) raw &= ~(A | H);
         const outbound = read(26) === 1;
         const events = w.tick(raw, x, y);
         sound(events);
         if (outbound && read(26) === 2 && bank && !mute) playCue('blade','magic',.35,1.32);
         const s = read(0);
         if (s === 2 || s === 4 || s === 5) {
-            if (chapter && s === 4) {
-                // Present the finishing contact before returning control at
-                // the same coordinates. Never tick the end menu with held input.
-                mode = 'clear';
-                clearControls();
-                paint();
-                break;
-            }
             show(s === 2 ? 'choice' : s === 4 ? 'win' : 'loss');
             break;
         }
+        // Reveal the objective in the same world. Keep interpolation,
+        // cooldowns, live effects and the current stick pointer intact.
+        if (current()?.fight > 1 && read(3) === 2) beat++;
         hud();
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.

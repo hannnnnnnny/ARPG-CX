@@ -284,7 +284,8 @@ function createRoom(canvas) {
 
     let fixed=0, locationKey;
     function backdrop(){
-        const key=chapter?beat:-1;
+        // The wharf, bridge and unlit tower do not change on a kill.
+        const key=chapter ? (beat>=10 ? beat : current().place) : -1;
         if(key===locationKey)return;
         locationKey=key;
         n=0;
@@ -345,7 +346,7 @@ function createRoom(canvas) {
         solid(0,-1,21+lift,2.5,10,4,gold,.84);
         solid(0,-6,21+lift,2.2,6,3,0x23e2d1,.8);
         if(s[8]) return;
-        if(current()?.point){
+        if(exploring() && !swinging){
             // Keep the blade down while speaking with a traveller.
             solid(7,-2,2,heavy?4:2,4,11,iron,.8);
             solid(7,-2,12,heavy?5:3,4,2,gold);
