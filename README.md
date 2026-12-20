@@ -385,8 +385,13 @@ Campaign saves, rewards and offline time stay separate.
 - Walk out of the red ring or roll with Shift or pad B. Use Q or press the
   left stick to drink a potion. At half health or lower, a clickable reminder
   appears once per run for three seconds if you have a potion ready.
-- The first clear refills a spent potion. Wave two starts at full health
-  against a skeleton and a golem. Choose **Frost** to delay the slam or let
+  The first ring shows how to move clear. Once you evade, the counter cue
+  fades and stays learned on immediate rematches.
+- The first clear refills a spent potion and restores health. Before choosing
+  a rune, use **Up/Down** or click a row to pick the next encounter. Face the
+  skeleton and golem together, or meet two lighter skeletons from opposite
+  sides. The left one arrives first. Immediate rematches remember the row.
+  Choose **Frost** to delay the slam or let
   the enemies group up and use **Thunder** to hit both. The chain jumps once
   within 44 pixels and line of sight. Both runes trigger on contact with a
   three-second cooldown. Use Left/Right and Enter or A, or click a card.
@@ -396,6 +401,8 @@ Campaign saves, rewards and offline time stay separate.
   Immediate rematches alternate your starting side in the first wave.
   Choose **Title** with Up/Down and confirm, click it, or use Esc or pad B
   from the pause or result screen. Returning to the title resets the sequence.
+
+[Build and verify a private Windows playtest](docs/private-windows.md)
 
 [Build and test the standalone touch practice room](platform/mobile/README.md)
 
