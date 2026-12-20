@@ -123,9 +123,12 @@ Compare builds sequentially on the same browser and hardware. Pool at least
 three JSON captures per build with `python3 tests/mobile/pace-report.py run*.json`.
 Use separate filenames for each build. The effect groups can overlap. Some
 runs have no concurrent spin and lightning because cooldowns differ.
+The report separates the interval leading into each sampled frame (rAF)
+from the following interval (next). CPU times cover renderer submission
+only. GPU presentation and perceived audio latency require device testing.
+The double_audio group includes double KO frames with Web Audio starts.
 To compare rendered pixels at matched ticks, run
-`node tests/mobile/geometry.cjs old.html build/mobile/index.html`. It records
-rAF intervals and CPU submission times, not GPU presentation times.
+`node tests/mobile/geometry.cjs old.html build/mobile/index.html`.
 The other browser checks use the practice query so the historical measurements remain comparable.
 Thunder draws from active skybolt records in the same cast. A single
 target has no connecting arc. Frost crystals follow actual freeze time.
