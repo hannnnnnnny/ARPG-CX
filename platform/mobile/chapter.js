@@ -53,15 +53,16 @@ function interact() {
 
 function chapterControls() {
     const j = current(), explore = exploring(), reward = earnedPath();
-    $('heal').hidden = explore;
-    $('atk').hidden = explore;
-    $('use').hidden = !explore;
+    if ($('atk').hidden !== explore) {
+        $('heal').hidden = $('atk').hidden = explore;
+        $('use').hidden = !explore;
+    }
     if (explore) {
-        $('use').disabled = !reward && !nearPoint();
+        const far = !reward && !nearPoint();
+        if ($('use').disabled !== far) $('use').disabled = far;
         label($('use'), reward ? '选战法' : $('use').disabled ? '靠近' : j.verb);
     }
     label($('kills'), j.place + ' · ' + (reward ? '已解围' : j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
-    if (beat < 3) label($('rune'), weapons[heavy]);
     if (mode !== 'play') return;
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :

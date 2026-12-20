@@ -22,7 +22,7 @@ function clearControls() {
     document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
 }
 
-let presentedTick = -1, presentedAlpha = 0;
+let presentedTick = -1, presentedAlpha = 0, sceneView;
 function paint(alpha = 256) {
     // A panel can present the current pose immediately. Never draw
     // an earlier time on the following rAF within the same logic tick.
@@ -31,7 +31,9 @@ function paint(alpha = 256) {
     presentedTick = tick;
     presentedAlpha = alpha;
     const ptr = w.frame(alpha);
-    room.render(new Float32Array(w.memory.buffer,ptr),alpha/256,quiet.matches);
+    if (!sceneView || sceneView.buffer !== w.memory.buffer || sceneView.byteOffset !== ptr)
+        sceneView = new Float32Array(w.memory.buffer,ptr);
+    room.render(sceneView,alpha/256,quiet.matches);
 }
 
 window.addEventListener('resize', () => {
@@ -61,9 +63,9 @@ function hud() {
     const wave = (read(23) - 1) / 2, cd = read(7);
     $('hp').style.width = h / m * 100 + '%';
     label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
-    label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
-    label($('rune'), wave ? buildName() + (style || read(6) ?
-        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : mode === 'start' ? '' : weapons[heavy]);
+    if (!chapter) label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
+    label($('rune'), (chapter ? beat >= 3 : wave) ? buildName() + (style || read(6) ?
+        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
     label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
     label($('heal'), '药水 ' + read(5));

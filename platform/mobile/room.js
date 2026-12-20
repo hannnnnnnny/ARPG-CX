@@ -1,7 +1,9 @@
 // World coordinates are (east, south, elevation) in combat units.
 // One cached room and one streamed mesh per frame, both depth tested.
 function createRoom(canvas) {
-    const gl = canvas.getContext('webgl', {alpha:false, depth:true, antialias:true, powerPreference:'low-power'});
+    // Use the phone's capped high-DPI drawing buffer directly. Avoid
+    // resolving a second multisampled buffer on every combat frame.
+    const gl = canvas.getContext('webgl', {alpha:false, depth:true, antialias:false, powerPreference:'low-power'});
     if (!gl) return null;
     const program = gl.createProgram();
     function shader(type, source) {
