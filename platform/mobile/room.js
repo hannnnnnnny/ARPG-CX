@@ -42,9 +42,9 @@ function createRoom(canvas) {
     const stone=gl.createBuffer(), actors=gl.createBuffer();
     const tau=2*Math.PI, {sin,cos}=Math;
     const data=new Float32Array(6*65536);
-    let n=0, ox=0, oz=0, yaw=0, cs=1, sn=0;
+    let n=0, ox=0, oz=0, cs=1, sn=0;
     function at(x=0,z=0,angle=0) {
-        ox=x; oz=z; yaw=angle; cs=cos(yaw); sn=sin(yaw);
+        ox=x; oz=z; cs=cos(angle); sn=sin(angle);
     }
     function vertex(x,z,h,c,l=1) {
         data[n++]=ox+x*cs+z*sn;
@@ -54,17 +54,32 @@ function createRoom(canvas) {
         data[n++]=(c>>8&255)*l/255;
         data[n++]=(c&255)*l/255;
     }
-    // Bevelled and tapered solids. Each side has its own light value.
+    // Reuse the same unit profiles for stage props and moving equipment.
+    // Store the face normal separately from the two corner directions.
+    const profiles=[];
+    function profile(sides){
+        const shape=[], scale=sides===4?Math.SQRT1_2:.5;
+        for(let i=0;i<=sides;i++){
+            const b=tau*i/sides, a=Math.PI/sides+b;
+            shape.push({x:scale*cos(a),z:scale*sin(a),nx:cos(b),nz:sin(b)});
+        }
+        profiles[sides]=shape;
+        return shape;
+    }
     function solid(x,z,h,width,depth,height,c,taper=1,sides=4,light=1) {
-        const scale=sides===4 ? Math.SQRT1_2 : .5;
-        const r=width*scale, d=depth*scale, a0=Math.PI/sides;
-        let u=r*cos(a0), v=d*sin(a0);
+        const shape=profiles[sides]||profile(sides);
+        let u=width*shape[0].x, v=depth*shape[0].z;
         for(let i=1;i<=sides;i++){
-            const a=a0+tau*i/sides, b=a-a0-yaw;
-            const U=r*cos(a), V=d*sin(a);
-            const l=light*(.65-.18*cos(b)-.13*sin(b));
-            vertex(x+u,z+v,h,c,l); vertex(x+U,z+V,h,c,l); vertex(x+U*taper,z+V*taper,h+height,c,l);
-            vertex(x+u,z+v,h,c,l); vertex(x+U*taper,z+V*taper,h+height,c,l); vertex(x+u*taper,z+v*taper,h+height,c,l);
+            const f=shape[i], U=width*f.x, V=depth*f.z;
+            // Signed area after the shader's fixed (south, elevation)
+            // projection. Each opaque frustum is convex. Its hidden faces
+            // cannot cover a visible pixel, even when the actor turns.
+            const edge=(U-u)*cs+(V-v)*sn;
+            if(.6*height*edge <= .8*(1-taper)*(u*V-U*v)){
+                const l=light*(.65-.18*(f.nx*cs+f.nz*sn)-.13*(f.nz*cs-f.nx*sn));
+                vertex(x+u,z+v,h,c,l); vertex(x+U,z+V,h,c,l); vertex(x+U*taper,z+V*taper,h+height,c,l);
+                vertex(x+u,z+v,h,c,l); vertex(x+U*taper,z+V*taper,h+height,c,l); vertex(x+u*taper,z+v*taper,h+height,c,l);
+            }
             vertex(x,z,h+height,c,light); vertex(x+u*taper,z+v*taper,h+height,c,light);
             vertex(x+U*taper,z+V*taper,h+height,c,light);
             u=U; v=V;
