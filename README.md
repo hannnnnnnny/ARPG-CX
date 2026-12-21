@@ -390,14 +390,18 @@ Campaign saves, rewards and offline time stay separate.
 - The first clear refills a spent potion and restores health. Before choosing
   a rune, use **Up/Down** or click a row to pick the next encounter. Face the
   skeleton and golem together, or meet two lighter skeletons from opposite
-  sides. The left one arrives first. Immediate rematches remember the row.
+  sides. The left one arrives first. Step up for a shield against the golem
+  or left for faster strikes against flankers. Each floor seal works once.
+  Both are optional. Immediate rematches remember the row.
   Choose **Frost** to delay the slam or let
   the enemies group up and use **Thunder** to hit both. The chain jumps once
   within 44 pixels and line of sight. Both runes trigger on contact with a
   three-second cooldown. Use Left/Right and Enter or A, or click a card.
   Esc, right click or pad B skips the rune.
 - Esc, right click or pad A pauses. Enter or A resumes. After a win or loss,
-  check your waves, rune and time, then press Enter or A to play again.
+  check your waves, rune and time. Enter or A retries the lost fight with
+  full health, the same enemies and rune. Victory starts a full rematch.
+  Switching windows during a fight pauses it until you confirm resume.
   Immediate rematches alternate your starting side in the first wave.
   Choose **Title** with Up/Down and confirm, click it, or use Esc or pad B
   from the pause or result screen. Returning to the title resets the sequence.
