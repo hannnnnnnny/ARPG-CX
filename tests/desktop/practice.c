@@ -546,6 +546,33 @@ static void pad(uint16_t mask, int n)
     hold(raw ? raw | INPUT_FROM_PAD : 0, n);
 }
 
+static void focus_loss(void)
+{
+    init();
+    step(BTN_OK);
+    step(BTN_RIGHT);
+    for (int i = 0; i < 180 && !w->mon[0].windup; i++) step(0);
+    int tick = w->tick, warning = w->mon[0].windup;
+    assert(warning);
+    hold(INPUT_BACKGROUND, 900);
+    assert(game.arena == ARENA_PAUSED && w->tick == tick && w->mon[0].windup == warning);
+    click(160, 108, 30);
+    assert(game.arena == ARENA_PAUSED);
+    step(0);
+    pad(PAD_A, 1);
+    assert(game.arena == ARENA_FIGHT && w->tick == tick);
+    step(0);
+    assert(w->tick == tick + 1 && w->mon[0].windup == warning - 1);
+    first_clear();
+    hold(INPUT_BACKGROUND, 100);
+    pad(PAD_A | PAD_DOWN, 30);
+    assert(game.arena == ARENA_CHOICE && !game.flanks);
+    step(0);
+    pad(PAD_A, 1);
+    assert(game.arena == ARENA_READY);
+    puts("PASS  background freezes warning, refocus click and held choice ignored, fresh A resumes");
+}
+
 static void opening_lesson(void)
 {
     for (int device = 0; device < 3; device++) {
@@ -935,6 +962,7 @@ int main(void)
     assert(sprites_init());
     gfx_bind(fb);
     manual_and_loss();
+    focus_loss();
     opening_lesson();
     contact();
     recovery();
