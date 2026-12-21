@@ -115,17 +115,19 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 08 · 3D');
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 09 · 3D');
     if (s === 'start') {
         $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +
             '双刃<small>' + (chapter?'连中三击 · 环斩四周':'近身快攻 · 左右连斩') + '</small></button><button id=cleaver>' +
             insignia(1) + '重刃<small>' + (chapter?'首击蓄势 · 再击震退':'长距横扫 · 一击多敌') + '</small></button></div>';
+        if (chapter) offerResume();
         activate('go', () => begin(0));
         activate('cleaver', () => begin(1));
     }
-    if (s === 'pause') panel('已暂停', current()?.goal || '战场已冻结', '继续', () => show('play'));
+    if (s === 'pause') panel('已暂停', (current()?.goal || '战场已冻结') +
+        (saveFailed ? '<br>本机无法保存，可继续本局' : remember ? '<br>本机续玩已开启' : ''), '继续', () => show('play'));
     if (s === 'win' || s === 'loss') {
         if (chapter) return chapterResult(s === 'win');
         const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
@@ -147,13 +149,19 @@ function show(s) {
     }
 }
 
+function equip(id) {
+    $('atk').innerHTML = insignia(id) + '<span>' + (id ? '横扫' : '连斩') + '</span>';
+}
+
 function begin(id) {
     unlock();
+    remember = chapter && mode === 'start' && $('remember').getAttribute('aria-pressed') === 'true';
+    saveFailed = false;
     heavy = id;
     w.start(id);
     beat = checkpoint = 0;
     if (chapter) w.travel(0,0);
-    $('atk').innerHTML = insignia(id) + '<span>' + (id ? '横扫' : '连斩') + '</span>';
+    equip(id);
     show('play');
     sound(POTION);
 }
