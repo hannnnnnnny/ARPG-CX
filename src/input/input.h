@@ -34,6 +34,7 @@ enum {
 #ifdef GFX_HD
 /* Sample metadata. Stripped before repeat and held-button processing. */
 #define INPUT_FROM_PAD (1u << 23)
+#define INPUT_BACKGROUND (1u << 24)
 #endif
 
 typedef struct {
@@ -41,6 +42,7 @@ typedef struct {
     uint32_t repeat_mask; /* buttons that auto-repeat while held */
     int      repeat_timer;
 #ifdef GFX_HD
+    bool     background;  /* freeze a manual fight until an explicit resume */
     bool     pad;         /* origin of the last active sample, not connection status */
 #endif
     bool     mouse;       /* a pointer is available (desktop) */

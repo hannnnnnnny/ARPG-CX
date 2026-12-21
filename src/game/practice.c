@@ -264,6 +264,16 @@ static void update_recovery(Game *g)
 void practice_tick(Game *g, Input *in)
 {
     World *w = &g->s.w;
+#ifndef PRACTICE_TOUCH
+    if (in->background) {
+        if (g->arena == ARENA_FIGHT) {
+            g->before_pause = g->arena;
+            g->arena = ARENA_PAUSED;
+            g->title_action = false;
+        }
+        return;
+    }
+#endif
     bool ok = in_ok(in) && !in_pressed(in, BTN_AUTO);
 #ifndef PRACTICE_TOUCH
     /* Practice bypasses game_mouse_ui, including its normal right-click Back. */
@@ -432,6 +442,9 @@ static void render_result(const Game *g)
         again = g->pad_active ? practice_text("A    RETRY THIS FIGHT", "A    本波再战", "A    本波再戰")
                               : practice_text("ENTER    RETRY THIS FIGHT", "ENTER    本波再战", "ENTER    本波再戰");
 #endif
+    if (paused && !g->title_action)
+        again = g->pad_active ? practice_text("A    RESUME", "A    继续", "A    繼續")
+                              : practice_text("ENTER    RESUME", "ENTER    继续", "ENTER    繼續");
     const char *title_label = practice_text("TITLE", "返回主菜单", "返回主選單");
     action_button(PRIMARY_Y, again, !g->title_action);
     action_button(TITLE_Y, title_label, g->title_action);

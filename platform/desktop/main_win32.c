@@ -194,8 +194,11 @@ static uint32_t mouse_bits(void)
 uint32_t plat_read_buttons(void)
 {
     pump_messages();
-    if (GetForegroundWindow() != g_wnd)
-        return g_last_buttons = 0;
+    if (GetForegroundWindow() != g_wnd || IsIconic(g_wnd)) {
+        g_wheel = 0;
+        g_last_buttons = 0;
+        return INPUT_BACKGROUND;
+    }
     uint32_t keys = input_keys() | mouse_bits(), pad = input_pad();
     return g_last_buttons = keys | pad | (pad && !keys ? INPUT_FROM_PAD : 0);
 }
