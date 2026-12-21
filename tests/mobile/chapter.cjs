@@ -82,10 +82,19 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
             if(process.env.SHOTS)fs.writeFileSync(path.join(process.env.SHOTS,width+'-tell.png'),Buffer.from(warning[2],'base64'));
         }
         await down('atk');
-        const steer=stage===3&&pick==='bolt';
+        const steer=(stage===3&&pick==='bolt')||(stage===8&&pick==='plain');
         if(steer){
             // Add a second finger after first contact, while still attacking.
-            await page.evaluate(()=>{for(let i=0;i<125&&!read(29);i++)window.step(1000/30);});
+            await page.evaluate(stage=>{
+                for(let i=0;i<320;i++){
+                    if(stage===3&&read(29))break;
+                    if(stage===8&&read(3)===1){
+                        const s=new Float32Array(w.memory.buffer,w.frame(256));
+                        if(s[19]<=.24)break;
+                    }
+                    window.step(1000/30);
+                }
+            },stage);
             const a=await page.locator('#atk').boundingBox(),b=await page.locator('#pad').boundingBox();
             await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
                 {id:1,x:a.x+a.width/2,y:a.y+a.height/2},
@@ -95,7 +104,12 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
         const trace=await page.evaluate(steer=>{
             const cues={};
             let miss=false,hit=false,defeats=0;
-            let previous=0;
+            let previous=read(3);
+            if(previous===1&&steer){
+                // The late steering sample intentionally starts after the first KO.
+                defeats=1;
+                hit=notes.some(a=>a[1]===beat&&(a[0]==='impact'||a[0]==='crush'));
+            }
             for(let i=0;i<190&&mode==='play';i++){
                 const before=beat;
                 window.step();
@@ -174,6 +188,7 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
         }else assert.equal(trace.beat,stage+1);
         return seen;
     }
+    if(pick==='plain')await tap('remember');
     await tap(weapon);
     assert.equal((await state())[2],Number(weapon==='cleaver'));
     await use(0,true);
@@ -198,7 +213,19 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
     await use(5);
     cues.push(...await fight(6));
     await use(7);
+    if(pick==='plain'){
+        await page.reload();
+        await tap('resume');
+        assert.deepEqual(await page.evaluate(()=>[beat,read(27),read(6),read(18),read(14)]),
+            [8,Number(weapon==='cleaver'),0,0,0]);
+        if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,width+'-tower.png')});
+        await down('pad',1);
+        await page.evaluate(()=>{for(let i=0;i<18&&!read(43);i++)window.step(1000/30);});
+        await up();
+        assert.equal(await page.evaluate(()=>read(24)>0&&read(43)===1),true);
+    }
     cues.push(...await fight(8));
+    if(pick==='plain')assert.equal(await page.evaluate(()=>read(43)),1);
     await use(9);
     await use(10,true);
     await use(11);
@@ -206,10 +233,11 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
     assert.equal((await state())[0],'win');
     const [audio,sounds,storage]=await page.evaluate(()=>[ac.state,[...new Set(notes.map(a=>a[0]))],localStorage.length]);
     assert.equal(audio,'running');
-    assert(sounds.includes(({bolt:'thunder',frost:'ice',breaker:'break',blade:'blade'})[pick]));
-    for(const k of ({bolt:['bolt2'],frost:['frost'],breaker:['shield','break'],blade:['out','back']})[pick])
+    if(pick!=='plain')assert(sounds.includes(({bolt:'thunder',frost:'ice',breaker:'break',blade:'blade'})[pick]));
+    for(const k of ({bolt:['bolt2'],frost:['frost'],breaker:['shield','break'],blade:['out','back'],plain:[]})[pick])
         assert(cues.includes(k),k);
-    assert.equal(storage,0);
+    assert.equal(storage,pick==='plain'?1:0);
+    if(pick==='plain')assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem(saveKey))).beat,11);
     assert(sounds.includes('hearth'));
     if(pick==='breaker')assert(sounds.includes('guard'));
     await tap('go');
@@ -229,7 +257,7 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
         await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
         const url='http://127.0.0.1:'+server.address().port;
         for(const [w,h] of [[390,844],[844,390]]){
-            for(const [i,pick] of ['bolt','frost','breaker','blade'].entries()){
+            for(const [i,pick] of ['bolt','frost','breaker','blade','plain'].entries()){
                 if(process.env.PICK&&!process.env.PICK.split(',').includes(pick))continue;
                 await run(browser,url,w,h,(i+(w===390?0:1))%2?'cleaver':'go',pick,w===844&&pick==='frost');
             }
