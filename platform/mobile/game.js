@@ -280,8 +280,15 @@ function loop(now) {
         taps = 0;
         if (exploring()) raw &= ~(A | H);
         const outbound = read(26) === 1;
+        const tower = chapter && beat === 8;
+        const openWard = tower && read(36);
         const events = w.tick(raw, x, y);
-        sound(events);
+        const slam = tower && read(39) === 7;
+        sound(slam ? events & ~HURT : events);
+        if (tower && bank && !mute) {
+            if (slam) playCue('crush','hurt',.71,.76);
+            if (openWard && read(43)) playCue('guard','ward',.47,1.17);
+        }
         if (outbound && read(26) === 2 && bank && !mute) playCue('blade','magic',.35,1.32);
         const s = read(0);
         if (s === 2 || s === 4 || s === 5) {
@@ -294,7 +301,7 @@ function loop(now) {
         hud();
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.
-        if (events & (HIT | KO)) {
+        if (slam || (events & (HIT | KO))) {
             // Contact pose is already live at alpha zero. Keep feet on
             // their continuous trajectory even on an impact frame.
             paint(Math.min(256, Math.round(256 * acc / step)));
