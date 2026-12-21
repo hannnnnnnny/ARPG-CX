@@ -117,6 +117,7 @@ function show(s) {
     if (s !== 'play') label($('hint'), s === 'choice'
         ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 09 · 3D');
     if (s === 'start') {
+        if (!chapter) label(document.querySelector('footer'), '弧光版 09 · 3D　◆　灰烬试炼　◆　无存档');
         $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +
@@ -241,6 +242,11 @@ onkeydown = e => {
     if (!room || e.repeat) return;
     const bit = keys[e.code];
     if (bit || e.code === 'Enter') e.preventDefault();
+    if (mode === 'start' && (e.code === 'Enter' || e.code === 'Space')
+        && $('modal').contains(document.activeElement) && document.activeElement.matches('button')) {
+        document.activeElement.click();
+        return;
+    }
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (exploring() && (bit === A || e.code === 'Enter')) interact();

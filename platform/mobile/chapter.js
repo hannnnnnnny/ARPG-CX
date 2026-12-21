@@ -134,6 +134,7 @@ function chapterControls() {
     const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     if (beat===8) {
+        if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
         if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
         if (read(39)) return label($('hint'),'重击落地 · 趁机反击');
         if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');

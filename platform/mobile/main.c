@@ -312,6 +312,7 @@ API(readout)(int key)
     case 41: return w->impact_y;
     case 42: return w->tower && w->mon[1].alive ? w->mon[1].windup : 0;
     case 43: return w->wick_taken;
+    case 44: return w->tower && w->mon[1].alive && w->mon[1].freeze;
     default: return 0;
     }
 }
