@@ -1,0 +1,372 @@
+const canvas = document.querySelector('canvas');
+let room, inputEpoch = 0;
+let w, read, mode = 'boot', stick = null, x = 0, y = 0;
+let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
+const held = new Map(), A = 4096, D = 4194304, H = 262144;
+const keys = {
+    KeyW: 4, KeyS: 8, KeyA: 1, KeyD: 2, ArrowUp: 4, ArrowDown: 8,
+    ArrowLeft: 1, ArrowRight: 2, Space: A, Digit1: A, ShiftLeft: D, ShiftRight: D, KeyQ: H
+};
+
+function clearPad() {
+    stick = null;
+    x = y = 0;
+    $('thumb').style.transform = '';
+}
+
+function clearControls() {
+    inputEpoch++;
+    keyboard = taps = 0;
+    earlyRoll = false;
+    clearPad();
+    held.clear();
+    document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
+}
+
+let presentedTick = -1, presentedAlpha = 0, sceneView;
+function paint(alpha = 256) {
+    if (!room) return;
+    // A panel can present the current pose immediately. Never draw
+    // an earlier time on the following rAF within the same logic tick.
+    const tick = read(14);
+    if (presentedTick === tick && alpha < presentedAlpha) alpha = presentedAlpha;
+    presentedTick = tick;
+    presentedAlpha = alpha;
+    const ptr = w.frame(alpha);
+    if (!sceneView || sceneView.buffer !== w.memory.buffer || sceneView.byteOffset !== ptr)
+        sceneView = new Float32Array(w.memory.buffer,ptr);
+    room.render(sceneView,alpha/256,quiet.matches);
+}
+
+window.addEventListener('resize', () => {
+    if (room && read) { room.resize(); paint(); }
+});
+
+const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+const weapons = ['双刃','重刃'];
+let heavy = 0;
+function insignia(id) {
+    const path = id ? 'M5 28 16 17 M9 15 17 23 M13 16 23 3 29 5 27 13 18 20 Z M18 17 26 9'
+        : 'M5 28 22 4 27 3 25 9 9 24 M5 18 13 24 M27 28 10 4 5 3 7 9 23 24 M27 18 19 24';
+    return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="' + path + '"/></svg>';
+}
+const paths = ['普攻', '破势', '回刃'];
+const waves = ['初战', '夹击', '纵列'];
+function buildName() {
+    return read(6) === 5 ? '霜冻' : read(6) === 7 ? '雷击' : paths[read(18)];
+}
+
+function label(el, value) {
+    if (el.textContent !== value) el.textContent = value;
+}
+
+function hud() {
+    const h = read(1), m = read(2), d = read(4), style = read(18);
+    const wave = (read(23) - 1) / 2, cd = read(7);
+    $('hp').style.width = h / m * 100 + '%';
+    label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
+    if (!chapter) label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
+    label($('rune'), (chapter ? beat >= 3 : wave) ? buildName() + (style || read(6) ?
+        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
+    label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
+    $('roll').style.opacity = d ? .54 : 1;
+    label($('heal'), '药水 ' + read(5));
+    $('heal').style.opacity = read(5) ? 1 : .4;
+    if (chapter) return chapterControls();
+    if (mode !== 'play') return;
+    const hints = ['金标可命中 · 离开红圈再反击', '贴近破势 · 打断红圈可得护盾', '对齐敌人 · 横移改变回刃路线'];
+    let hint = hints[style];
+    if (style === 1 && read(25)) hint = '破势！趁现在追击 · 双倍伤害';
+    if (style === 2 && read(26)) hint = read(26) === 1 ? '飞刃出手 · 横移接刀' : '回刃 · 让敌人挡在归途上';
+    if (read(6)) hint = read(6) === 5 ? '冻住近敌 · 趁机抢攻' : '雷击双敌 · 留意重击红圈';
+    label($('hint'), hint);
+}
+
+// A held attack can end over a newly opened rune card. Require a fresh press.
+function activate(id, fn) {
+    const b = $(id);
+    let down = null, epoch;
+    b.onpointerdown = e => { down = e.pointerId; epoch = inputEpoch; };
+    b.onpointercancel = () => down = null;
+    b.onpointerup = e => {
+        if (room && epoch === inputEpoch && down === e.pointerId) {
+            down = null;
+            fn();
+        }
+    };
+    b.onclick = e => { if (room && e.detail === 0) fn(); };
+}
+
+function panel(title, sub, label, fn) {
+    $('modal').innerHTML = '<h2>' + title + '</h2><p>' + sub +
+        '</p><button class=action id=go>' + label + '</button>';
+    activate('go', fn);
+}
+
+function show(s) {
+    clearControls();
+    mode = s;
+    presentedTick = -1;
+    acc = 0;
+    document.body.dataset.stage = s;
+    $('controls').hidden = s !== 'play';
+    $('modal').hidden = s === 'play';
+    $('pause').disabled = s !== 'play';
+    hud();
+    paint();
+    if (s !== 'play') label($('hint'), s === 'choice'
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 09 · 3D');
+    if (s === 'start') {
+        if (!chapter) label(document.querySelector('footer'), '弧光版 09 · 3D　◆　灰烬试炼　◆　无存档');
+        $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
+            '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
+            '<div class=arms><button id=go>' + insignia(0) +
+            '双刃<small>' + (chapter?'连中三击 · 环斩四周':'近身快攻 · 左右连斩') + '</small></button><button id=cleaver>' +
+            insignia(1) + '重刃<small>' + (chapter?'首击蓄势 · 再击震退':'长距横扫 · 一击多敌') + '</small></button></div>';
+        if (chapter) offerResume();
+        activate('go', () => begin(0));
+        activate('cleaver', () => begin(1));
+    }
+    if (s === 'pause') panel('已暂停', (current()?.goal || '战场已冻结') +
+        (saveFailed ? '<br>本机无法保存，可继续本局' : remember ? '<br>本机续玩已开启' : ''), '继续', () => show('play'));
+    if (s === 'win' || s === 'loss') {
+        if (chapter) return chapterResult(s === 'win');
+        const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
+            '去程 ' + read(21) + ' 击 · 回程 ' + read(22) + ' 击'][read(18)];
+        panel(s === 'win' ? '三战全胜' : '倒在了灰烬中',
+            weapons[heavy] + ' · ' + buildName() + ' · ' + (read(14) / 30).toFixed(1) + ' 秒<br>' + summary,
+            '再战一次', () => begin(heavy));
+        $('modal').insertAdjacentHTML('beforeend', '<button id=swap>换' + weapons[1-heavy] + '开战</button>');
+        activate('swap', () => begin(1-heavy));
+    }
+    if (s === 'choice') {
+        $('modal').innerHTML = '<h2>选择战法</h2><div class=picks>' +
+            '<button id=breaker class="action option">◇ 破势<small>近击破防 · 打断得盾</small></button>' +
+            '<button id=blade class="action option">↶ 回刃<small>穿透往返 · 横移接刀</small></button>' +
+            '<button id=frost class="action option">❄︎ 霜冻<small>冻结近敌 · 延缓重击</small></button>' +
+            '<button id=bolt class="action option">ϟ 雷击<small>落雷轰击 · 可击双敌</small></button></div>' +
+            '<button id=plain>只用普攻</button>';
+        for (const id of ['breaker','blade','frost','bolt','plain']) activate(id, () => choose(id));
+    }
+}
+
+function equip(id) {
+    $('atk').innerHTML = insignia(id) + '<span>' + (id ? '横扫' : '连斩') + '</span>';
+}
+
+function begin(id) {
+    unlock();
+    remember = chapter && mode === 'start' && $('remember').getAttribute('aria-pressed') === 'true';
+    saveFailed = false;
+    heavy = id;
+    w.start(id);
+    beat = checkpoint = 0;
+    if (chapter) w.travel(0,0);
+    equip(id);
+    show('play');
+    sound(POTION);
+}
+
+function choose(id) {
+    if (mode !== 'choice') return;
+    w.tick(0);
+    if (id === 'bolt' || id === 'frost') {
+        if (id === 'bolt') w.tick(2);
+        w.tick(16);
+    } else w.technique(['plain','breaker','blade'].indexOf(id));
+    w.tick(0);
+    if (chapter) return enter(3);
+    show('play');
+    sound(POTION);
+}
+
+function pause() {
+    if (mode === 'play') show('pause');
+}
+
+activate('use', interact);
+$('pause').onclick = pause;
+for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
+    const b = $(name);
+    b.onpointerdown = e => {
+        if (mode !== 'play') return;
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        held.set(e.pointerId, bit);
+        taps |= bit;
+        b.classList.add('on');
+    };
+    function finish(e, cancelled) {
+        // Normal up is followed by lostpointercapture. Keep a deliberate
+        // sub-tick tap, but never replay a cancelled or stolen pointer.
+        if (!held.delete(e.pointerId)) return;
+        if (![...held.values()].includes(bit)) {
+            if (cancelled && !(keyboard & bit)) {
+                taps &= ~bit;
+                if (bit === D) earlyRoll = false;
+            }
+            b.classList.remove('on');
+        }
+    }
+    b.onpointerup = e => finish(e, false);
+    b.onpointercancel = b.onlostpointercapture = e => finish(e, true);
+}
+
+const pad = $('pad');
+function move(e) {
+    if (stick !== e.pointerId) return;
+    const r = pad.getBoundingClientRect();
+    const dx = e.clientX - r.x - r.width / 2, dy = e.clientY - r.y - r.height / 2;
+    const len = Math.hypot(dx, dy), radius = r.width * .26;
+    const k = Math.min(1, radius / (len || 1));
+    // A quiet centre for finger jitter, then a quick walking band.
+    const travel = Math.max(0, Math.min(1, (len - 3) / (radius - 3)));
+    const speed = travel ? .20 + .80 * Math.sqrt(travel) : 0;
+    x = Math.round(100 * speed * dx / (len || 1));
+    y = Math.round(100 * speed * dy / (len || 1));
+    $('thumb').style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
+}
+pad.onpointerdown = e => {
+    if (mode !== 'play' || stick !== null) return;
+    e.preventDefault();
+    stick = e.pointerId;
+    pad.setPointerCapture(stick);
+    move(e);
+};
+pad.onpointermove = move;
+pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => {
+    if (stick === e.pointerId) clearPad();
+};
+
+onkeydown = e => {
+    if (!room || e.repeat) return;
+    const bit = keys[e.code];
+    if (bit || e.code === 'Enter') e.preventDefault();
+    if (mode === 'start' && (e.code === 'Enter' || e.code === 'Space')
+        && $('modal').contains(document.activeElement) && document.activeElement.matches('button')) {
+        document.activeElement.click();
+        return;
+    }
+    if (mode === 'play') {
+        if (e.code === 'Escape' || e.code === 'KeyP') pause();
+        else if (exploring() && (bit === A || e.code === 'Enter')) interact();
+        else if (bit) { keyboard |= bit; taps |= bit; }
+    } else if (mode === 'choice') {
+        const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
+            ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
+        if (pick) choose(pick);
+    } else if (['start','win','loss'].includes(mode) && ['Digit1','Digit2'].includes(e.code)) {
+        begin(Number(e.code === 'Digit2'));
+    } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
+};
+onkeyup = e => keyboard &= ~(keys[e.code] || 0);
+onblur = pause;
+window.addEventListener('pagehide', pause);
+document.addEventListener('freeze', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+oncontextmenu = e => e.preventDefault();
+
+const step = 1000 / 30;
+function loop(now) {
+    acc += Math.min(100, now - prev);
+    prev = now;
+    while (acc >= step) {
+        acc -= step;
+        if (mode !== 'play') continue;
+        let raw = keyboard | taps;
+        for (const b of held.values()) raw |= b;
+        // One fresh roll press can land up to two updates early. Never
+        // buffer a basic attack or auto-repeat a held roll.
+        const cd = read(4);
+        if ((taps & D) && cd > 1 && cd <= 3) earlyRoll = true;
+        if (earlyRoll) {
+            if (cd > 1) raw &= ~D;
+            else { raw |= D; earlyRoll = false; }
+        }
+        taps = 0;
+        if (exploring()) raw &= ~(A | H);
+        const outbound = read(26) === 1;
+        const tower = chapter && beat === 8;
+        const openWard = tower && read(36);
+        const events = w.tick(raw, x, y);
+        const slam = tower && read(39) === 7;
+        sound(slam ? events & ~HURT : events);
+        if (tower && bank && !mute) {
+            if (slam) playCue('crush','hurt',.71,.76);
+            if (openWard && read(43)) playCue('guard','ward',.47,1.17);
+        }
+        if (outbound && read(26) === 2 && bank && !mute) playCue('blade','magic',.35,1.32);
+        const s = read(0);
+        if (s === 2 || s === 4 || s === 5) {
+            show(s === 2 ? 'choice' : s === 4 ? 'win' : 'loss');
+            break;
+        }
+        // Reveal the objective in the same world. Keep interpolation,
+        // cooldowns, live effects and the current stick pointer intact.
+        if (current()?.fight > 1 && read(3) === 2) {
+            beat++;
+            if (beat === 9 && bank && !mute) playCue('hearth','beacon',.36,1.38);
+        }
+        hud();
+        // Even after a late browser frame, present contact before the next
+        // simulation step can move the blade away. Carry forward spare time.
+        if (slam || (events & (HIT | KO))) {
+            // Contact pose is already live at alpha zero. Keep feet on
+            // their continuous trajectory even on an impact frame.
+            paint(Math.min(256, Math.round(256 * acc / step)));
+            requestAnimationFrame(loop);
+            return;
+        }
+    }
+    if (mode === 'play' && read(0) === 1) paint(Math.round(256 * acc / step));
+    requestAnimationFrame(loop);
+}
+
+(async () => {
+    try {
+        room = createRoom(canvas);
+        if (!room) throw Error('WebGL');
+        canvas.addEventListener('webglcontextlost', e => {
+            e.preventDefault();
+            // Only GL handles are invalid. Preserve the reactor and any
+            // active dialogue/choice DOM, including its original callbacks.
+            room = null;
+            clearControls();
+            pause();
+            document.querySelector('main').inert = true;
+            $('graphics').textContent = '画面恢复中，进度已保留。';
+            $('graphics').hidden = false;
+        });
+        canvas.addEventListener('webglcontextrestored', () => {
+            try {
+                room = createRoom(canvas);
+                if (!room) throw Error('WebGL unavailable');
+                clearControls();
+                acc = 0;
+                prev = performance.now();
+                if (read) paint();
+                $('graphics').hidden = true;
+                document.querySelector('main').inert = false;
+            } catch (error) {
+                room = null;
+                $('graphics').textContent = '画面恢复失败，请重新加载。';
+                console.error(error);
+            }
+        });
+        const bytes = Uint8Array.from(atob('EMBED_HERE'), c => c.charCodeAt(0));
+        w = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+        w._initialize();
+        if (!w.boot()) throw Error('sprites');
+        w.motion(quiet.matches);
+        quiet.addEventListener?.('change', () => w.motion(quiet.matches));
+        w.start();
+        if (chapter) w.travel(0,0);
+        read = w.readout;
+        show('start');
+        requestAnimationFrame(loop);
+    } catch (e) {
+        $('modal').textContent = room ? '游戏未能加载，请重新打开。'
+            : '此浏览器无法启动 WebGL 3D，请用支持 WebGL 的 Safari 打开。';
+        console.error(e);
+    }
+})();

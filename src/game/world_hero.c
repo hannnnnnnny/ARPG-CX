@@ -4,6 +4,9 @@
  * (Diablo IV style), fires cooldown skills when useful, drinks potions,
  * loots and takes the stairs.
  */
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "world_int.h"
 #include "events.h"
 #include "balance.h"
@@ -357,6 +360,22 @@ void hero_update(World *w, Profile *p)
     }
     h->hp = MIN(w->st.max_hp, h->hp + w->st.regen / TICK_HZ);
     hero_gain_res(w, w->st.res_regen / TICK_HZ);
+#ifdef GFX_HD
+    if (w->practice) {
+        /* No idle planner, automatic potion or queued attacks in the arena. */
+#ifdef PRACTICE_TOUCH
+        int period = touch_weapon(w)->interval;
+        if (!hero_dodge_update(w))
+            touch_control(w, p, period);
+        else if (!h->dodge_t)
+            touch_strike(w, p, period);
+#else
+        if (!hero_dodge_update(w))
+            practice_control(w, p);
+#endif
+        return;
+    }
+#endif
     hero_drink_potion(w, false);
     if (w->cmd.active)
         w->ctl.manual_t = MANUAL_HOLD;

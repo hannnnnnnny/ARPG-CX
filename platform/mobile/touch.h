@@ -1,0 +1,19 @@
+#ifndef DRAEMVORN_TOUCH_H
+#define DRAEMVORN_TOUCH_H
+
+#include "game/world_int.h"
+
+enum { TOUCH_PLAIN, TOUCH_BREAK, TOUCH_RETURN };
+#define BREAK_REACH 26
+/* One shared profile for combat and scene projection. Angle units are
+ * 1/64 turn, cadence and poses are simulation ticks. */
+typedef struct { int reach, half_arc, interval, pose; double power; } TouchWeapon;
+const TouchWeapon *touch_weapon(const World *w);
+void touch_flight(World *w, Profile *p, Proj *blade);
+void touch_control(World *w, Profile *p, int period);
+void touch_strike(World *w, Profile *p, int period);
+bool touch_cleave(World *w, Profile *p, int skill);
+int touch_links(const World *w);
+int touch_target(const World *w);
+
+#endif

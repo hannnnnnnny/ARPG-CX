@@ -67,6 +67,10 @@ typedef struct {
     fx      px, py;      /* position at the previous tick (render interpolation) */
     double  hp, max_hp, dmg;
     int16_t atk_cd, flash, anim, slam_cd;
+#ifdef PRACTICE_TOUCH
+    int8_t recoil_x, recoil_y;
+    uint8_t recoil_t;            /* sprite only, never displaces the warning */
+#endif
     int16_t windup;      /* boss slam wind-up ticks left (a ring fills on the ground) */
     int16_t weak_t;      /* opened by a perfect dodge: takes WEAK_MULT damage */
     uint8_t dodged;      /* the hero rolled out of this wind-up */
@@ -175,7 +179,7 @@ typedef struct {
  * keyboard and mouse; all zero on the calculator and in simulations). */
 typedef struct {
     bool active;          /* any steering input this tick */
-    int8_t mx, my;        /* WASD direction, -1..1 */
+    int8_t mx, my;        /* WASD -1..1, touch build -100..100 */
     bool click;           /* left button went down this tick */
     bool hold;            /* left button held */
     fx tx, ty;            /* cursor in world pixels */
@@ -278,6 +282,24 @@ typedef struct {
     char boss_name[64];
     uint16_t accent;           /* build colour: staff orb, buff glow */
     bool boss_floor;
+#ifdef GFX_HD
+#ifdef PRACTICE_TOUCH
+    bool chapter, finisher;
+    bool tower, wick_taken;
+    int tower_impact, impact_x, impact_y; /* resolved sentinel strike, fixed ground position */
+    uint8_t links;
+    int last_contact;
+    uint64_t shove_targets;
+    uint8_t weapon_heavy, blade_hand, strike_count;
+    uint8_t technique, breaks, counters, outward_hits, return_hits;
+    int8_t stick_x, stick_y, sweep; /* percent movement and captured blade angle */
+#else
+    enum { MARK_NONE, MARK_WARD, MARK_HASTE } practice_mark;
+    int mark_x, mark_y; /* floor pixels, one optional pickup per second fight */
+#endif
+    bool practice;        /* desktop arena, no loot or progression */
+    int8_t swing_face, swing_lift;  /* visual aim at contact, zero face on a miss */
+#endif
     int quota, kills;
     int stairs_x, stairs_y;    /* cell */
     HeroRT h;

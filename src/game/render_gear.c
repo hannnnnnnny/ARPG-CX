@@ -3,6 +3,9 @@
  * code so they can swing, and take the colour of their material (rarity):
  * legendary and better gear glints.
  */
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "render_fx.h"
 #include "items.h"
 #include "skills.h"
@@ -139,15 +142,105 @@ static void swing_tip(int hx, int hy, int f, int attack_t, int len, int *tx, int
     *ty = hy - isin(ang) * len / 127;
 }
 
-static void blade(int x, int y, int f, int attack_t, int mat, int len, int tick)
+static void draw_blade(int hx, int hy, int tx, int ty, int mat, int tick)
 {
-    int hx = x + f * 4, hy = y + 1, tx, ty;
-    swing_tip(hx, hy, f, attack_t, len, &tx, &ty);
     gfx_line(hx, hy, tx, ty, metal(mat));
     gfx_line(hx, hy + 1, tx, ty + 1, RGB565(110, 115, 130));
     gfx_fill_rect(hx - 1, hy - 1, 3, 3, RGB565(250, 210, 80));
     glint(tx, ty, mat, tick);
 }
+
+static void blade(int x, int y, int f, int attack_t, int mat, int len, int tick)
+{
+    int hx = x + f * 4, hy = y + 1, tx, ty;
+    swing_tip(hx, hy, f, attack_t, len, &tx, &ty);
+    draw_blade(hx, hy, tx, ty, mat, tick);
+}
+
+#ifdef GFX_HD
+#ifdef PRACTICE_TOUCH
+/* A short steel core drives a longer tapered cutting edge. The first
+ * frame crosses the captured aim, then the tip follows through, the
+ * trail catches up and the weapon folds back to its resting pose. */
+void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool reduced)
+{
+    bool hit = w->swing_face != 0;
+    const TouchWeapon *weapon = touch_weapon(w);
+    int phase = (hit ? weapon->pose : 5) - w->h.attack_t;
+    int face = hit ? w->swing_face : w->h.face;
+    /* Keep contact on the captured axis for its first tick, even at
+     * the end of an interpolated frame. The hero stays fully steerable. */
+    int t = hit ? MAX(0, (phase - 1) * 256 + alpha) : MAX(0, phase * 256 + alpha - 128);
+    int advance = MIN(weapon->half_arc, t * weapon->half_arc / 512);
+    int angle = w->sweep + face * advance;
+    int back = CLAMP((t - 512) / (hit ? 5 : 2), 0, 256);
+    int hx = x + face * 4, hy = y - 3;
+    int tx = x + isin(angle + 16) * 18 / 127, ty = hy + isin(angle) * 18 / 127;
+    int i;
+    if (!reduced && phase < 4) {
+        int start = MAX(-weapon->half_arc, advance - 11 + phase * 2);
+        int px = 0, py = 0;
+        for (i = start; i <= advance; i++) {
+            int a = w->sweep + face * i;
+            int fade = advance - i + phase * 3;
+            int radius = weapon->reach - fade / 4;
+            int nx = x + isin(a + 16) * radius / 127;
+            int ny = hy + isin(a) * radius / 127;
+            uint16_t c = hit ? RGB565(255 - 9 * fade, 236 - 11 * fade, 156 - 7 * fade)
+                             : RGB565(166 - 6 * fade, 185 - 7 * fade, 198 - 7 * fade);
+            if (i > start) {
+                gfx_line(px, py, nx, ny, c);
+                if (fade < 6)
+                    gfx_line(px, py + 1, nx, ny + 1, c);
+            }
+            if (i == advance && phase < 3)
+                gfx_line(tx, ty, nx, ny, c);
+            px = nx;
+            py = ny;
+        }
+    }
+    tx += (x + face * 9 - tx) * back / 256;
+    ty += (y - 7 - ty) * back / 256;
+    draw_blade(hx, hy + 4 * back / 256, tx, ty, mat, w->tick);
+}
+#else
+/* Pose keys in 1/64 turns. Contact is immediate, followed by a short
+ * downswing and an eased return to the idle angle. The clock belongs to
+ * the existing attack, so rendering cannot delay a roll or the next hit. */
+void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool reduced)
+{
+    static const int hit[] = { 9, 3, -2, -5, -5, -2, 4, 8, 10 };
+    static const int miss[] = { 10, 3, -4, -3, 5, 10 };
+    bool landed = w->swing_face != 0;
+    const int *keys = landed ? hit : miss;
+    int duration = landed ? ARRAY_LEN(hit) - 1 : ARRAY_LEN(miss) - 1;
+    int phase = CLAMP(duration - w->h.attack_t, 0, duration - 1);
+    int face = landed ? w->swing_face : w->h.face;
+    int angle = keys[phase] + (keys[phase + 1] - keys[phase]) * alpha / 256;
+    int reach = landed ? MAX(0, 5 - phase) : 0;
+    int hx = x + face * (4 + reach / 2), hy = y + 1 - reach / 2;
+    int tx, ty, i;
+    angle += w->swing_lift * reach / 5;
+    tx = hx + face * isin(angle + 16) * 10 / 127;
+    ty = hy - isin(angle) * 10 / 127;
+    /* The taper stays inside the forward sweep. No orbit behind the hero. */
+    if (landed && !reduced && phase < 4) {
+        int span = MIN(10 - 2 * phase, 16 - angle);
+        int px = tx, py = ty;
+        for (i = 1; i <= span; i++) {
+            int r = 11 - i / 4;
+            int nx = hx + face * isin(angle + i + 16) * r / 127;
+            int ny = hy - isin(angle + i) * r / 127;
+            int fade = i + phase * 3;
+            gfx_line(px, py, nx, ny, RGB565(255 - 11 * fade, 226 - 12 * fade, 148 - 9 * fade));
+            px = nx;
+            py = ny;
+        }
+    }
+    draw_blade(hx, hy, tx, ty, mat, w->tick);
+}
+#endif
+#endif
 
 static void hafted(int x, int y, int f, int attack_t, int mat, int kind, int tick)
 {

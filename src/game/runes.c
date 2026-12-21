@@ -101,8 +101,13 @@ static void nova(World *w, Profile *p, int x, int y, int r, const Hit *h, uint16
     int i;
     effect(w, FX_NOVA, x, y, 0, 0, r, 12, c);
     for (i = 0; i < w->nmon; i++)
-        if (w->mon[i].alive && dist_px(FX_FROM_INT(x), FX_FROM_INT(y), w->mon[i].x, w->mon[i].y) <= r)
+        if (w->mon[i].alive && dist_px(FX_FROM_INT(x), FX_FROM_INT(y), w->mon[i].x, w->mon[i].y) <= r) {
+#ifdef PRACTICE_TOUCH
+            if (w->practice && !line_of_sight(w, w->h.x, w->h.y, w->mon[i].x, w->mon[i].y))
+                continue;
+#endif
             deal_damage(w, p, i, h);
+        }
 }
 
 static void thunder(World *w, Profile *p)
@@ -115,6 +120,10 @@ static void thunder(World *w, Profile *p)
         for (i = 0; i < w->nmon; i++)
             if (w->mon[i].alive && !((done >> i) & 1u)) {
                 int d = dist_px(w->h.x, w->h.y, w->mon[i].x, w->mon[i].y);
+#ifdef PRACTICE_TOUCH
+                if (w->practice && !line_of_sight(w, w->h.x, w->h.y, w->mon[i].x, w->mon[i].y))
+                    continue;
+#endif
                 if (d < bd) { bd = d; best = i; }
             }
         if (best < 0)
@@ -152,6 +161,65 @@ static void fire_effect(World *w, Profile *p, int x, int y)
         break;
     }
 }
+
+#ifdef GFX_HD
+#ifndef PRACTICE_TOUCH
+/* A killing blow can still conduct from the impact point. Never pick a
+ * distant enemy near the hero as an unrelated second lightning strike. */
+static void practice_chain(World *w, Profile *p, int target)
+{
+    Monster *origin = &w->mon[target];
+    Hit h = rune_hit(w, 1.5, EL_LIGHT, ST_NONE, 0);
+    /* Frenzy crits can push either body before this hook. Use the positions
+     * captured before the swing for both the range test and the bolt. */
+    int x = FX_TO_INT(origin->px), y = FX_TO_INT(origin->py) - 5;
+    int next = -1, i;
+    int64_t best = (int64_t)FX(PRACTICE_CHAIN_RADIUS) * FX(PRACTICE_CHAIN_RADIUS) + 1;
+    effect(w, FX_SKYBOLT, x, y, 0, 0, 10, 10, rune_color(RN_THUNDER));
+    if (origin->alive)
+        deal_damage(w, p, target, &h);
+    for (i = 0; i < w->nmon; i++) {
+        Monster *m = &w->mon[i];
+        int64_t dx = m->px - origin->px, dy = m->py - origin->py;
+        int64_t d = dx * dx + dy * dy;
+        if (m->alive && i != target && d < best && line_of_sight(w, origin->px, origin->py, m->px, m->py)) {
+            best = d;
+            next = i;
+        }
+    }
+    if (next >= 0) {
+        Monster *m = &w->mon[next];
+        effect(w, FX_BOLT, x, y, FX_TO_INT(m->px), FX_TO_INT(m->py) - 5, 0, 9, rune_color(RN_THUNDER));
+        deal_damage(w, p, next, &h);
+    }
+}
+#endif
+
+/* Practice borrows the effect only. Its trigger requires direct contact,
+ * so no timed damage, retaliation or permanent rune unlock is involved. */
+void runes_practice_hit(World *w, Profile *p, int target)
+{
+    if (w->rune_cd || !rune_is_effect(p->rune_eff))
+        return;
+#ifdef PRACTICE_TOUCH
+    if (w->weapon_heavy && p->rune_eff == RN_FROST) {
+        /* A 48-unit contact can lie outside a hero-centred 40-unit nova.
+         * Keep its radius and centre the burst between hand and foe. */
+        const Monster *m = &w->mon[target];
+        Hit h = rune_hit(w, 1.2, EL_COLD, ST_FREEZE, TICK_HZ * 3 / 2);
+        nova(w, p, FX_TO_INT((m->x + w->h.x) / 2), FX_TO_INT((m->y + w->h.y) / 2),
+             40, &h, rune_color(RN_FROST));
+    } else
+#else
+    if (p->rune_eff == RN_THUNDER)
+        practice_chain(w, p, target);
+    else
+#endif
+        fire_effect(w, p, FX_TO_INT(w->h.x), FX_TO_INT(w->h.y));
+    w->rune_cd = RUNE_SWIFT_TICKS;
+    world_sound(w, p->rune_eff == RN_FROST ? SND_CAST_COLD : SND_CAST_LIGHTNING);
+}
+#endif
 
 void runes_on_crit(World *w, Profile *p, int target)
 {

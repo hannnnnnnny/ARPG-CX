@@ -29,6 +29,9 @@ void fx_draw_ground(const Ground *g, int cam_x, int cam_y);
 void fx_draw_proj(const Proj *pj, int x, int y);
 /* kind: WK_* weapon / OK_* off-hand, -1 = none; mat: gear material 0..6. */
 void fx_draw_weapon(int kind, int mat, int x, int y, int face, int attack_t, uint16_t accent, int tick);
+#ifdef GFX_HD
+void fx_practice_swing(const World *w, int x, int y, int mat, int alpha, bool reduced);
+#endif
 void fx_draw_offhand(int kind, int mat, int x, int y, int face, int tick);
 
 /* render_sig.c: signature builds (effects, aura, giant spear, shake). */

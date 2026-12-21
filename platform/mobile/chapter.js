@@ -1,0 +1,158 @@
+// One linear journey. Only a new press in reach can talk, take or travel.
+// Each destination is in the same ground coordinates as the WASM hero.
+const journey = [
+    {place:'驿站', goal:'与守灯人阿禾交谈', point:[112,104], verb:'交谈',
+        speaker:'守灯人 · 阿禾', line:'北塔的灯灭了。我弟弟小满还在送信。<br>他怕黑，你能替我去河边找根灯芯吗？', reply:'我带他回来'},
+    {place:'驿站', goal:'向右走到门前 · 去北坡', point:[247,104], verb:'出门'},
+    {place:'北坡', goal:'赶走拦路的灰骸', fight:1},
+    {place:'渡口', goal:'夺回邮袋', fight:2},
+    {place:'渡口', goal:'去右上方检查邮袋', point:[227,76], verb:'翻找',
+        speaker:'一封没封口的信', line:'「姐，灯芯我换好啦，旧的还够用一回。<br>别等我吃饭，汤凉了就不好喝了。」', reply:'带上旧灯芯'},
+    {place:'渡口', goal:'右下方上桥 · 去找小满', point:[244,134], verb:'过桥'},
+    {place:'风桥', goal:'突破桥上的石卫', fight:3},
+    {place:'风桥', goal:'往左走 · 登上北塔', point:[66,104], verb:'登塔'},
+    {place:'北塔', goal:'击退吞火守卫', fight:4},
+    {place:'北塔', goal:'走近上方的灯座 · 换上旧灯芯', point:[160,68], verb:'点灯'},
+    {place:'北塔', goal:'灯亮了！沿金光往右找小满交谈', point:[229,111], verb:'交谈',
+        speaker:'送信人 · 小满', line:'我看见灯了！刚才我把灯芯分给了山下的人。<br>你看，桥那头也有人给我们点灯。', reply:'一起回驿站'},
+    {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
+];
+const chapter = !new URLSearchParams(location.search).has('practice');
+let beat = 0, checkpoint = 0;
+const current = () => chapter ? journey[beat] : null;
+// Checkpoints contain only named journey boundaries. An uninterrupted clear
+// never touches synchronous storage. Save at a reply, exit or explicit retry
+// only for opted-in runs. The beat encodes the linear story and inventory.
+const saveKey = 'draemvorn.chapter1.v1';
+const stops = [1,2,3,5,6,8,10,11];
+let remember = false, saveFailed = false;
+function readStop() {
+    if (!chapter) return null;
+    try {
+        const raw = localStorage.getItem(saveKey);
+        if (!raw || raw.length > 160) return null;
+        const s = JSON.parse(raw);
+        if (s?.version !== 1 || !stops.includes(s.beat) || ![0,1].includes(s.heavy)
+            || ![0,1,2].includes(s.style) || ![0,5,7].includes(s.rune)
+            || (s.rune && s.style) || (s.beat < 3 && (s.rune || s.style))) return null;
+        return s;
+    } catch { return null; }
+}
+function saveStop() {
+    if (!chapter || !remember || !stops.includes(beat)) return;
+    try {
+        localStorage.setItem(saveKey, JSON.stringify({
+            version:1, beat, heavy, style:read(18), rune:read(6)
+        }));
+    } catch {
+        remember = false;
+        saveFailed = true;
+    }
+}
+function offerResume() {
+    const stop = readStop();
+    const modal = $('modal');
+    modal.querySelector('p').textContent = stop ? '选武器另开新局 · 默认保留记录' : '左手移动 · 右手互动或攻击';
+    modal.insertAdjacentHTML('beforeend', '<div class=saves>' +
+        (stop ? '<button id=resume></button>' : '') +
+        '<button id=remember aria-pressed="false"></button></div>');
+    const update = on => {
+        $('remember').setAttribute('aria-pressed', String(on));
+        label($('remember'), (on ? '✓ ' : '○ ') + (stop ? '新局覆盖记录' : '本机记住章节进度'));
+    };
+    update(false);
+    activate('remember', () => update($('remember').getAttribute('aria-pressed') !== 'true'));
+    if (!stop) return;
+    const path = stop.rune === 5 ? '霜冻' : stop.rune === 7 ? '雷击' : paths[stop.style];
+    label($('resume'), '继续 · ' + journey[stop.beat].place + ' · ' + weapons[stop.heavy] +
+        (stop.beat >= 3 ? ' ' + path : ''));
+    activate('resume', () => resumeStop(stop));
+}
+
+function resumeStop(s) {
+    unlock();
+    if (!w.resume_room(s.heavy, journey[s.beat].fight || 0, s.style, s.rune)) return;
+    beat = checkpoint = s.beat;
+    heavy = s.heavy;
+    remember = true;
+    equip(heavy);
+    show('play');
+    sound(POTION);
+}
+
+function enter(next, stay = false) {
+    beat = next;
+    const j = current();
+    if (j.fight) checkpoint = next;
+    w.travel(j.fight || 0, +stay);
+    saveStop();
+    show('play');
+    if ((next===10 || next===11) && bank && !mute) playCue('hearth','magic',.57,next===11?1.25:1);
+    else sound(POTION);
+}
+
+function nearPoint() {
+    const point = current()?.point;
+    return point && Math.hypot(read(8)-point[0],read(9)-point[1]) <= 31;
+}
+const earnedPath = () => chapter && beat === 2 && read(3) === 1;
+const exploring = () => !!current()?.point || earnedPath();
+
+function interact() {
+    if (mode === 'play' && earnedPath()) {
+        if (w.claim()) show('choice');
+        return;
+    }
+    if (mode !== 'play' || !nearPoint()) return;
+    const j = current();
+    if (j.speaker) {
+        show('talk');
+        panel(j.speaker, j.line, j.reply, () => enter(beat+1, beat !== 10));
+    } else if (beat === 11) show('win');
+    else enter(beat+1, beat === 9);
+}
+
+function chapterControls() {
+    const j = current(), explore = exploring(), reward = earnedPath();
+    if ($('atk').hidden !== explore) {
+        $('heal').hidden = $('atk').hidden = explore;
+        $('use').hidden = !explore;
+    }
+    if (explore) {
+        const far = !reward && !nearPoint();
+        if ($('use').disabled !== far) $('use').disabled = far;
+        label($('use'), reward ? '选战法' : $('use').disabled ? '靠近' : j.verb);
+    }
+    label($('kills'), j.place + ' · ' + (reward ? '已解围' : j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
+    if (mode !== 'play') return;
+    if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
+    if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
+    if (explore) return label($('hint'),j.goal);
+    const links=read(34), loaded=links===(heavy?1:2);
+    label($('atk').lastElementChild, heavy ? (loaded?'震退':'横扫') : (loaded?'环斩':links?'再斩':'连斩'));
+    if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
+    const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
+        (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
+    if (beat===8) {
+        if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
+        if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
+        if (read(39)) return label($('hint'),'重击落地 · 趁机反击');
+        if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');
+        if (read(24)) return label($('hint'),'灯芯护盾 · 靠近守卫连续攻击');
+    }
+    const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
+        read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
+        read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';
+    label($('hint'), j.goal + '　' + combat);
+}
+
+function chapterResult(win) {
+    if (win) {
+        panel('第一章 · 灯火相传', '阿禾端来第三只碗。「汤一直热着呢。」<br>' +
+            weapons[heavy] + ' · ' + buildName() + '　◆　小满平安到家', '重走归途', () => begin(heavy));
+    } else {
+        panel('灯还在等你', current().place + ' · 满血重试，保留战法', '重试此处', () => enter(checkpoint));
+    }
+    $('modal').insertAdjacentHTML('beforeend', '<button id=swap>换' + weapons[1-heavy] + '从头开始</button>');
+    activate('swap', () => begin(1-heavy));
+}

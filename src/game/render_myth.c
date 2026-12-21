@@ -72,6 +72,26 @@ static void reap(const Effect *e, int x, int y)
 static void spark(const Effect *e, int x, int y)
 {
     int r = e->r - e->t, k;
+#ifdef GFX_HD
+    if (e->x2) {
+        /* A two-tick glint breaks into three short cooling flecks.
+         * Effects first reach the screen at age one. */
+        int t = MAX(0, e->t - 1);
+        int d = (t * (10 - t) * e->r) / 24;
+        uint16_t c = t <= 1 ? e->color : RGB565(255 - 25 * t, 190 - 25 * t, 75 - 14 * t);
+        if (t < 2) {
+            gfx_hline(x - 3 + t, y, 7 - 2 * t, C_WHITE);
+            gfx_vline(x, y - 4 + t, 8 - 2 * t, e->color);
+        }
+        for (k = -1; k <= 1; k++) {
+            int dx = e->x2 * (d + 2 - ABS(k));
+            int dy = k * (d + 2) - t + t * t / 5;
+            int tail = MAX(0, 3 - t);
+            gfx_line(x + dx, y + dy, x + dx + e->x2 * tail, y + dy + k * tail, c);
+        }
+        return;
+    }
+#endif
     if (r <= 0)
         return;
     for (k = 0; k < 4; k++) {

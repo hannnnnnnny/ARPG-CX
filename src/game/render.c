@@ -8,6 +8,9 @@
  * Legendary and better loot stands in a pillar of light you can see from
  * across the room, like in Diablo IV.
  */
+#ifdef PRACTICE_TOUCH
+#include "touch.h"
+#endif
 #include "render.h"
 #include "render_fx.h"
 #include "world_int.h"
@@ -39,11 +42,21 @@ static int ipx(fx prev, fx cur)
     fx d = cur - prev;
     if (d > FX(24) || d < -FX(24))
         return FX_TO_INT(cur);
+#ifdef PRACTICE_TOUCH
+    /* Symmetric rounding makes a short rightward nudge as visible as left. */
+    prev += FX(0.5);
+#endif
     return FX_TO_INT(prev + (fx)((int64_t)d * g_alpha / 256));
 }
 
 static void compute_camera(const World *w)
 {
+#ifdef GFX_HD
+    if (w->practice) {
+        cam_x = cam_y = 0;  /* the entire room fits the desktop viewport */
+        return;
+    }
+#endif
     cam_x = CLAMP(ipx(w->h.px, w->h.x) - SCREEN_W / 2, 0, MAP_W * TILE_SIZE - SCREEN_W) + render_sig_shake(w, 0);
     cam_y = CLAMP(ipx(w->h.py, w->h.y) - VIEW_H / 2, 0, MAP_H * TILE_SIZE - VIEW_H) + render_sig_shake(w, 1);
 }
@@ -146,6 +159,10 @@ static void draw_map(const World *w)
 
 static bool visible_px(const World *w, fx x, fx y)
 {
+#ifdef GFX_HD
+    if (w->practice)
+        return true;
+#endif
     return w->seen[px_to_cell(y)][px_to_cell(x)] && dist_px(w->h.x, w->h.y, x, y) <= LIGHT_PX;
 }
 
@@ -205,15 +222,76 @@ static void draw_monster(const World *w, const Monster *m)
     if (m->special == MS_BUTCHER)                    /* a pool of blood follows him */
         fx_ellipse(x, y + 6, 14 + ((w->tick >> 3) & 1), m->hp < m->max_hp * 0.4 ? RGB565(255, 40, 30)
                    : RGB565(150, 20, 20));
-    if (m->windup > 0)
-        draw_windup(m, x, y);
+    if (m->windup > 0) {
+#ifdef GFX_HD
+        if (w->practice) {
+            int radius = practice_reach(m), duration = practice_windup(m);
+            int r = radius * (duration - m->windup) / duration;
+            bool iced = m->freeze != 0;
+            uint16_t rim = iced ? RGB565(104, 188, 250) : RGB565(255, 85, 52);
+            uint16_t fill = iced ? RGB565(190, 238, 255) : RGB565(255, 185, 75);
+            gfx_circle(x, y, radius, rim);
+            gfx_circle(x, y, r, fill);
+            if (m->type == MT_GOLEM) {
+                int d;
+                for (d = -1; d <= 1; d += 2) {
+                    gfx_line(x + d * (radius - 4), y, x + d * (radius + 2), y, fill);
+                    gfx_line(x, y + d * (radius - 4), x, y + d * (radius + 2), fill);
+                }
+            }
+            if (iced) {
+                /* Six-point ice mark replaces the urgent exclamation. */
+                gfx_line(x - 4, top - 11, x + 4, top - 11, fill);
+                gfx_line(x - 2, top - 14, x + 2, top - 8, fill);
+                gfx_line(x - 2, top - 8, x + 2, top - 14, fill);
+            } else {
+                font_draw_shadow(x - 2, top - 14, "!", RGB565(255, 184, 64), 0, 1);
+            }
+        } else
+#endif
+            draw_windup(m, x, y);
+    }
+#ifdef PRACTICE_TOUCH
+    if (m->weak_t && w->practice) {
+        /* Fixed broken chevron over an exposed target, outside the ring. */
+        uint16_t c = RGB565(255, 166, 91);
+        gfx_line(x - 5, top - 12, x, top - 8, c);
+        gfx_line(x, top - 8, x + 5, top - 12, c);
+    } else
+#endif
     if (m->weak_t > 0 && (w->tick & 4))                /* opened by a perfect dodge */
         fx_ellipse(x, y + 6, 18, RGB565(255, 200, 60));
-    gfx_blit(spr_mon(m->type, frame, big), x - size / 2, top, flags);
+    int sprite_x = x - size / 2, sprite_y = top;
+#ifdef PRACTICE_TOUCH
+    if (w->practice) flags &= ~BLIT_WHITE;
+    if (m->recoil_t) {
+        /* Three frames of give. Keep the bar, shadow and warning fixed. */
+        sprite_x += m->recoil_x * m->recoil_t / 3;
+        sprite_y += m->recoil_y * m->recoil_t / 3;
+    }
+#endif
+    gfx_blit(spr_mon(m->type, frame, big), sprite_x, sprite_y, flags);
     if (m->freeze)
         gfx_rect(x - size / 2, top, size, size, RGB565(140, 210, 255));
     status_marks(w, m, x, top);
     render_monster_extras(w, m, x, top);
+#ifdef PRACTICE_TOUCH
+    if (w->practice) {
+        /* The paired brass brackets mean an attack can reach this foe.
+         * Keep both the warning ring and the space above the bar free. */
+        gfx_fill_rect(x - 10, top - 5, 20, 4, RGB565(23, 13, 19));
+        draw_hp_bar(x - 9, top - 4, 18, m->hp / m->max_hp,
+                    m->freeze ? RGB565(119, 216, 255) : RGB565(241, 84, 62));
+        if (touch_target(w) == m - w->mon) {
+            uint16_t gold = RGB565(255, 215, 122);
+            gfx_hline(x - 12, top - 6, 4, gold);
+            gfx_hline(x + 9, top - 6, 4, gold);
+            gfx_line(x - 12, top - 6, x - 12, top - 2, gold);
+            gfx_line(x + 12, top - 6, x + 12, top - 2, gold);
+        }
+        return;
+    }
+#endif
     if (m->hp < m->max_hp)
         draw_hp_bar(x - size / 3, top - 3, size * 2 / 3, m->hp / m->max_hp,
                     m->vuln ? RGB565(200, 110, 255) : big ? RGB565(255, 120, 40) : RGB565(220, 40, 40));
@@ -229,12 +307,27 @@ static void draw_hero(const World *w, const Profile *p)
     int frame = h->moving ? 2 + ((h->anim >> 3) & 1) : ((h->anim >> 5) & 1);
     unsigned flags = (h->face < 0 ? BLIT_FLIP_X : 0) | (h->flash ? BLIT_WHITE : 0);
     const Item *wp = &p->equip[SLOT_WEAPON], *oh = &p->equip[SLOT_OFFHAND];
+#ifdef PRACTICE_TOUCH
+    if (p->low_power) flags &= ~BLIT_WHITE;
+#endif
     hero_look_from(&look, p);
     if (h->dead_t > 0) {
         gfx_blit(spr_hero_look(&look, 0), x - 8, y - 8, BLIT_FLIP_Y);
         return;
     }
     shadow(x, y + 7, 5);
+#ifdef GFX_HD
+    if (w->practice) {
+        uint16_t mint = RGB565(100, 230, 201);
+        fx_ellipse(x, y + 4, 8, RGB565(42, 129, 114));
+        fx_arc(x, y + 4, 8, 6, 20, mint);
+#ifdef PRACTICE_TOUCH
+        gfx_line(x - 3, y - 18, x, y - 15, mint);
+        gfx_line(x, y - 15, x + 3, y - 18, mint);
+        gfx_hline(x - 2, y - 18, 5, mint);
+#endif
+    }
+#endif
     if (h->barrier > 0)                    /* barrier: a pale shell around the hero */
         fx_arc(x, y - 3, 11, w->tick, 40, RGB565(220, 230, 255));
     if (h->buff_t[BUFF_ULT] > 0 || h->buff_t[BUFF_BERSERK] > 0)
@@ -244,8 +337,13 @@ static void draw_hero(const World *w, const Profile *p)
     if (oh->used)
         fx_draw_offhand(oh->base, oh->rarity + 1, x, y, h->face, w->tick);
     gfx_blit(spr_hero_look(&look, frame), x - 8, y - 13, flags);
-    if (wp->used)
-        fx_draw_weapon(wp->base, wp->rarity + 1, x, y, h->face, h->attack_t, w->accent, w->tick);
+    if (wp->used) {
+#ifdef GFX_HD
+        /* The arena draws the active blade above the target, regardless of Y sorting. */
+        if (!w->practice || !h->attack_t)
+#endif
+            fx_draw_weapon(wp->base, wp->rarity + 1, x, y, h->face, h->attack_t, w->accent, w->tick);
+    }
     render_sig_aura(w, x, y);
     render_myth_aura(w, x, y);
 }
@@ -366,6 +464,23 @@ static int collect(const World *w, DrawItem *items)
     return n;
 }
 
+#ifdef PRACTICE_TOUCH
+static void draw_returning_blade(const World *w, const Proj *b, bool quiet)
+{
+    int x = ipx(b->px, b->x) - cam_x, y = ipx(b->py, b->y) - cam_y - 4;
+    int a = quiet ? 0 : (w->tick * 5 + 5 * g_alpha / 256) & 63;
+    uint16_t c = b->returned ? RGB565(125, 255, 211) : RGB565(209, 161, 255);
+    if (!quiet)
+        gfx_line(x - 3 * b->vx / FX_ONE, y - 3 * b->vy / FX_ONE, x, y, c);
+    for (int i = 0; i < 64; i += 32) {
+        int dx = isin(a + i + 16) * 7 / 127, dy = isin(a + i) * 7 / 127;
+        gfx_line(x, y, x + dx, y + dy, 0xffff);
+        gfx_line(x + dx, y + dy, x + dx / 2 - dy / 2, y + dy / 2 + dx / 2, c);
+    }
+    gfx_rect(x - 2, y - 2, 5, 5, c);
+}
+#endif
+
 static void draw_entities(const World *w, const Profile *p)
 {
     DrawItem items[MAX_MON + MAX_DROP + MAX_PROJ + MAX_ALLY + 1];
@@ -377,6 +492,12 @@ static void draw_entities(const World *w, const Profile *p)
         case DI_DROP: draw_drop(w, &w->dr[items[i].idx]); break;
         case DI_MON:  draw_monster(w, &w->mon[items[i].idx]); break;
         case DI_PROJ:
+#ifdef PRACTICE_TOUCH
+            if (w->practice && pj->ret) {
+                draw_returning_blade(w, pj, p->low_power);
+                break;
+            }
+#endif
             if (pj->sig & SIGP_GIANT)
                 render_sig_giant(pj, ipx(pj->px, pj->x) - cam_x, ipx(pj->py, pj->y) - cam_y);
             else
@@ -410,6 +531,29 @@ void render_camera(int *x, int *y)
     *y = cam_y;
 }
 
+#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+static void draw_practice_mark(const World *w)
+{
+    if (!w->practice || !w->practice_mark)
+        return;
+    const int x = w->mark_x, y = w->mark_y;
+    const uint16_t c = w->practice_mark == MARK_WARD ? RGB565(96,235,245) : RGB565(255,206,86);
+    fx_ellipse(x, y, 9, c);
+    if (w->practice_mark == MARK_WARD) {
+        gfx_line(x-4,y-3,x+4,y-3,c);
+        for (int side = -1; side <= 1; side += 2) {
+            gfx_line(x+side*4,y-3,x+side*3,y+2,c);
+            gfx_line(x+side*3,y+2,x,y+4,c);
+        }
+    } else {
+        for (int i = -3; i <= 1; i += 4) {
+            gfx_line(x+i+3,y-3,x+i,y,c);
+            gfx_line(x+i+3,y+3,x+i,y,c);
+        }
+    }
+}
+#endif
+
 void render_world(const World *w, const Profile *p)
 {
     tiles_build(w->theme);       /* both are no-ops unless the depth theme changed */
@@ -419,7 +563,15 @@ void render_world(const World *w, const Profile *p)
     draw_ground_items(w);
     draw_grounds(w);
     render_event_object(w, cam_x, cam_y);
+#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+    draw_practice_mark(w);
+#endif
     draw_entities(w, p);
+#ifdef GFX_HD
+    if (w->practice && w->h.attack_t && !w->h.dead_t && !w->h.dodge_t)
+        fx_practice_swing(w, ipx(w->h.px, w->h.x) - cam_x, ipx(w->h.py, w->h.y) - cam_y,
+                          p->equip[SLOT_WEAPON].rarity + 1, g_alpha, p->low_power);
+#endif
     draw_overlays(w);
     render_ambient(w, cam_x, cam_y);
     render_myth_tint(w, VIEW_H);

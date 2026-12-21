@@ -1,6 +1,7 @@
 /*
  * game.h - top-level state machine:
  *
+ *   TITLE -> PRACTICE (desktop, temporary hero) -> replay or TITLE
  *   TITLE -> SLOTS -> CLASS SELECT -> CREATE (look + name) -> BATTLE
  *   TITLE -> CONTINUE / LOAD -> (offline report) -> BATTLE
  *   BATTLE <-> MENU [HERO|BAG|SKILLS|BOARD|TOWN|GOALS|EMBERS|OPTIONS]
@@ -19,7 +20,10 @@
 #include "../input/input.h"
 
 typedef enum {
-    GS_TITLE, GS_SLOTS, GS_CLASS_SELECT, GS_CREATE, GS_OFFLINE, GS_STORY, GS_BATTLE, GS_MENU
+    GS_TITLE, GS_SLOTS, GS_CLASS_SELECT, GS_CREATE, GS_OFFLINE, GS_STORY, GS_BATTLE, GS_MENU,
+#ifdef GFX_HD
+    GS_PRACTICE,
+#endif
 } GameState;
 typedef enum { PG_HERO, PG_BAG, PG_SKILLS, PG_PARAGON, PG_TOWN, PG_GOALS, PG_CODEX, PG_EMBERS, PG_OPTIONS, PG_COUNT } MenuPage;
 typedef enum {
@@ -108,6 +112,23 @@ typedef struct {
     int hitstop_cool;           /* frames before the next hit stop may freeze the battle */
     OfflineReport off;
     TrialState trial;
+#ifdef GFX_HD
+    /* Only the world buffer is reused. The selected slot stays in p. */
+    Profile sparring;
+    enum { ARENA_READY, ARENA_FIGHT, ARENA_CHOICE, ARENA_PAUSED, ARENA_WON, ARENA_LOST } arena, before_pause;
+    int rune_pick_arena;
+    int recovery_t;           /* -1 waiting, positive while offered, 0 spent this run */
+    bool title_action;        /* pause/end screen selection, primary by default */
+    bool pad_active;          /* prompt device survives release and menu changes */
+    bool start_right;         /* alternate the opening side on immediate rematches */
+#ifndef PRACTICE_TOUCH
+    int first_reply_t;       /* opening exchange feedback, in active ticks */
+    int opening_ticks;       /* keep the first clear time on a second-fight retry */
+    bool flanks;             /* optional second encounter, remembered on rematch */
+    bool stepped_clear;      /* keep the lesson learned on immediate rematch */
+#endif
+    bool potion_refilled;     /* first-clear receipt, never saved */
+#endif
     uint32_t now;               /* wall clock of the current tick (unix seconds) */
     char toast[112];
     uint16_t toast_color;
@@ -133,7 +154,21 @@ void game_save(Game *g, uint32_t now);
 static inline bool game_should_quit(const Game *g) { return g->quit; }
 static inline bool game_low_power(const Game *g) { return g->p.low_power != 0; }
 /* Battle view benefits from in-between (interpolated) frames; menus don't. */
-static inline bool game_animating(const Game *g) { return g->state == GS_BATTLE; }
+static inline bool game_animating(const Game *g)
+{
+#ifdef GFX_HD
+    if (g->state == GS_PRACTICE)
+        return g->arena == ARENA_FIGHT;
+#endif
+    return g->state == GS_BATTLE;
+}
+#ifdef GFX_HD
+const char *practice_text(const char *en, const char *hans, const char *hant);
+void title_default(Game *g);
+void practice_start(Game *g);
+void practice_tick(Game *g, Input *in);
+void practice_render(const Game *g);
+#endif
 static inline void game_set_perf(Game *g, PerfStats p) { g->perf = p; }
 void game_toast(Game *g, const char *text, uint16_t color);
 

@@ -163,7 +163,22 @@ void confirm_render(Game *g)
 
 /* --------------------------------------------------------------- title */
 
-enum { TI_CONTINUE, TI_NEW, TI_LOAD, TI_LANG, TI_QUIT, TI_COUNT };
+enum {
+#ifdef GFX_HD
+    TI_PLAY,
+#endif
+    TI_CONTINUE, TI_NEW, TI_LOAD, TI_LANG, TI_QUIT, TI_COUNT
+};
+
+#ifdef GFX_HD
+void title_default(Game *g) { g->title_sel = g->has_save ? TI_CONTINUE : TI_PLAY; }
+
+static int title_y(int i) { return i == TI_PLAY ? 76 : 88 + i * 14; }
+static bool title_enabled(const Game *g, int i)
+{
+    return g->has_save || (i != TI_CONTINUE && i != TI_LOAD);
+}
+#endif
 
 /* LANGUAGE on the title: cycles through the five languages at once. */
 static void title_language(Game *g, int step)
@@ -190,10 +205,26 @@ void title_tick(Game *g, Input *in, uint32_t now)
     }
     if (g->title_sel == TI_LANG && (in_left(in) || in_right(in)))
         title_language(g, in_left(in) ? -1 : 1);
+#ifdef GFX_HD
+    if (in_click(in) && in->mx >= 48 && in->mx < 272) {
+        int i;
+        for (i = 0; i < TI_COUNT; i++)
+            if (title_enabled(g, i) && in->my >= title_y(i) - 3 &&
+                in->my < title_y(i) + (i == TI_PLAY ? 18 : 11)) {
+                g->title_sel = i;
+                in->pressed |= BTN_OK;
+                game_sfx(g, SND_UI_OK);
+                break;
+            }
+    }
+#endif
     if (!in_ok(in))
         return;
     input_block_held(in);
     switch (g->title_sel) {
+#ifdef GFX_HD
+    case TI_PLAY:     practice_start(g); break;
+#endif
     case TI_LANG:     title_language(g, 1); break;
     case TI_CONTINUE: start_continue(g, now); break;
     case TI_NEW:      open_slots(g, true); break;
@@ -237,6 +268,45 @@ static void title_heroes(const Game *g)
 
 void title_render(Game *g)
 {
+#ifdef GFX_HD
+    static const char *const items[] = { "", "CONTINUE", "NEW GAME", "LOAD GAME", "", "QUIT" };
+    int i;
+    char buf[128];
+    title_backdrop(g->tick);
+    font_draw_centered(13, "DRAEMVORN", C_TITLE, C_SHADE, 5);
+    if (g->title_sel == TI_PLAY)
+        font_draw_centered(56, practice_text("2 WAVES    CHOOSE A RUNE", "两波战斗    选择符文", "兩波戰鬥    選擇符文"),
+                           C_TEXT, C_SHADE, 1);
+    else if (g->title_sel == TI_NEW || g->title_sel == TI_CONTINUE || g->title_sel == TI_LOAD)
+        font_draw_centered(56, practice_text("CAMPAIGN  /  SAVE SLOTS", "地牢  /  存档", "地牢  /  存檔"),
+                           C_TEXT, C_SHADE, 1);
+    for (i = 0; i < TI_COUNT; i++) {
+        bool on = g->title_sel == i, play = i == TI_PLAY;
+        int y = title_y(i);
+        const char *label = items[i];
+        if (play)
+            label = practice_text("MANUAL RUN", "手动短战", "手動短戰");
+        if (i == TI_LANG) {
+            snprintf(buf, sizeof buf, "LANGUAGE / %s", lang_name(g->p.lang));
+            label = buf;
+        }
+        if (on || play) {
+            gfx_fill_rect(48, y - 3, 224, play ? 21 : 14, on ? RGB565(99, 39, 18) : C_SHADE);
+            gfx_rect(48, y - 3, 224, play ? 21 : 14, on ? C_SEL : C_DIM);
+        }
+        if (play) {
+            /* Keep the save boundary visible even when Continue has focus. */
+            const char *tag = practice_text("NO SAVE", "不存档", "不存檔");
+            font_draw(62, y, label, on ? C_SEL : C_TEXT, 2);
+            font_draw(258 - font_text_width(tag, 1), y + 4, tag, RGB565(110, 235, 216), 1);
+        } else
+            font_draw_centered(y, label, !title_enabled(g, i) ? C_DIM : on ? C_SEL : C_TEXT, C_SHADE, 1);
+    }
+    const char *prompt = g->pad_active
+        ? practice_text("STICK / D-PAD MOVE    A SELECT", "方向键选择    A 确定", "方向鍵選擇    A 確定")
+        : practice_text("UP / DOWN    ENTER OR CLICK", "上下选择    ENTER 或点击", "上下選擇    ENTER 或點擊");
+    font_draw_centered(170, prompt, C_SEL, C_SHADE, 1);
+#else
     static const char *const items[TI_COUNT] = { "CONTINUE", "NEW GAME", "LOAD GAME", "", "QUIT" };
     int i;
     char buf[128];
@@ -255,6 +325,7 @@ void title_render(Game *g)
         game_ui_row(116 + i * 12 - 2, 12, on);
         font_draw_centered(116 + i * 12, buf, !enabled ? RGB565(70, 60, 56) : on ? C_SEL : C_TEXT, C_SHADE, 1);
     }
+#endif
     if (g->has_save) {
         snprintf(buf, sizeof buf, T("SLOT %d: %s, %s LV %d  FLOOR %d"), g->slot, g->p.look.name,
                  T(class_defs[g->p.cls % CLASS_COUNT].name), g->p.level, g->p.floor);

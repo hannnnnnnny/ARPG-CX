@@ -1,0 +1,195 @@
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 09 · 3D
+
+A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
+WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
+for the room and one for the moving meshes. Resolution is capped at 1.75x
+and 896 pixels wide, without an additional multisample resolve. The WASM reactor runs the same planar 30 Hz practice
+simulation. It exports interpolated positions, weapon angles, reach and
+live warning radii. The page needs WebGL and shows a message if unavailable. A lost WebGL
+context pauses gameplay. On restoration the page rebuilds GPU resources,
+keeps the same reactor and dialogue, and waits for fresh input.
+
+There are no accounts, campaign saves, telemetry or network dependencies. The
+web build alone defines `PRACTICE_TOUCH`. Desktop and calculator controls,
+presentation and save formats are independent of this scene.
+
+## Build
+
+From the repository root with Python 3.9+ and Zig 0.14.1 on PATH, run
+
+```sh
+python3 platform/mobile/build.py --zip
+```
+
+If Zig is installed as the Python package, use
+`ZIG='python3 -m ziglang' python3 platform/mobile/build.py`.
+The optional `--zip` flag writes `build/mobile/Draemvorn-mobile.zip` with only the page at its root.
+Open **build/mobile/index.html** in a browser with inline JavaScript,
+WebAssembly and Pointer Events enabled. The template under platform/mobile
+is build input. The generated HTML includes the reactor, scripts and license
+notices. Only that HTML is needed for hosting. Keep generated files under build/.
+
+## Play
+
+The default entry opens Chapter 1. Tap a weapon, then 交谈 to speak with 阿禾.
+Follow the gold markers with the stick. A fresh press on the interaction
+button (Space or Enter) works within 31 units. Take the east exit, defeat
+the road skeleton and tap 选战法 when ready, then tap a path. The stick
+remains live through a clear. The menu opens only on a fresh press.
+Recover the mailbag at the upper right
+of the wharf, take the wick, then cross at the lower right. After the
+bridge fight leave to the left. Clear the tower, light its beacon, speak
+to 小满 on the right and rejoin 阿禾 at the hearth. A loss retries only
+the current encounter with your weapon and path. 重走归途 restarts the
+chapter. The alternate button switches weapons and starts over.
+Append `?practice` to the page URL for the older three-wave drill.
+
+### Continue locally
+
+Before choosing a weapon, tap **本机记住章节进度** to opt in. This is off by
+default. The page stores just a version, story step, weapon and path in
+`draemvorn.chapter1.v1` on this browser origin. A reply, departure, path
+choice, beacon interaction or retry records the new room start. Combat and
+kills never write to storage. Reload and tap **继续** to resume at that
+boundary, with fresh controls, health and cooldowns. The story is linear,
+so the step also determines whether the letter and wick are in hand.
+An unfinished fight or walk can be repeated. Selecting a new weapon starts
+fresh and keeps the prior stop unless **新局覆盖记录** is selected first.
+The drill ignores this key. A denied write leaves the run playable and
+indicates the problem on the HUD and pause panel.
+
+At the tower, walk right onto the mint shield seal for a one-time barrier.
+The crown marks the sentinel. Its four orange arcs approach the edge of
+the actual threat circle. Walking clear avoids the impact. After the last
+KO, move directly to the open cradle to install the wick and follow the
+gold trail to 小满.
+
+Tap a weapon to start. 双刃 (1) alternates short blades every 6 ticks
+with 38 units of reach and a 79° arc. 重刃 (2) sweeps every 13 ticks with
+48 units of reach and a 135° arc. Both strike immediately in range.
+
+In the chapter, two consecutive twin hits prime a 360° third hit with
+1.65× damage. Each link lasts 27 ticks, so you can roll between foes to
+catch both. The cleaver banks a 180° sweep on its first hit. You can hold
+attack to use it immediately on the next contact or wait to line up the
+sweep. It interrupts and briefly stuns close foes, pushing them up to
+eight units away inside 34 units. A miss costs no stored cleaver charge.
+The button changes to 环斩 or 震退 when primed. Neither weapon schedules
+a strike on release. Both respect their usual reach and walls. The
+optional drill retains the original attacks.
+
+Armour folds into an ember at the actual kill position. A simultaneous
+double kill releases two embers and one sound. Reduced motion keeps the
+ember still. The story objective appears in the existing scene without
+resetting simulation time, reloading the scene or dropping the stick.
+
+Drag the left stick to control direction and speed. The mint ring marks
+the hero. Gold diamonds mark the selected reachable enemy. Hold the
+right attack button to slash while moving. Aim is captured at the start of
+each swing, and can catch another enemy within the forward arc. A grey
+sweep with only air noise is a miss. Move out of the filling red circle
+or tap 闪避 to roll. 药水 heals once per chapter encounter or once per
+practice run. Each chapter encounter starts with full life and waits
+for fresh input. The first duel offers the following paths.
+
+- 破势 (3) opens a nearby target within 26 pixels for double damage.
+  Interrupt a filling ring to also gain a short shield. Close hits work
+  even without timing an interrupt.
+- 回刃 (4) fires through the target on contact. Line up two foes, then
+  sidestep to bend the return path. Purple is outbound and mint is inbound.
+  Each leg can hit each enemy once. Both techniques recharge in 1.6 seconds.
+- 霜冻 (1) freezes nearby enemies. 雷击 (2) strikes multiple targets.
+  Both have a three-second cooldown. 只用普攻 (Esc) keeps the basic attack.
+- In the optional practice drill, tap 再战一次 to keep your weapon or the switch button to start with the
+  other one. Both give you a fresh hero and a fresh path choice.
+
+Keyboard controls are WASD or arrows, Space to attack, Shift to dodge, Q to
+heal, Esc to pause and Enter to start or resume. The page honors the system
+reduced-motion preference and keeps warning rings and hit paths visible.
+
+## Reproduce the checks
+
+Run these commands from the root. The native test uses a C99 compiler.
+The touch test uses Node with Playwright and Chromium available. Set
+`CHROMIUM=/path/to/chromium` to use a system browser in place of Playwright's
+bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
+
+```sh
+sh tests/mobile/check.sh
+python3 platform/mobile/build.py
+node tests/mobile/chapter.cjs
+node tests/mobile/pace.cjs
+node tests/mobile/graphics.cjs
+node tests/mobile/checkpoint.cjs
+node tests/mobile/beacon.cjs
+node tests/mobile/timing.cjs
+node tests/mobile/check.cjs
+node tests/mobile/paths.cjs
+node tests/mobile/room.cjs
+node tests/mobile/loadouts.cjs
+sh tools/check_practice.sh
+sh tools/build_host.sh
+build/tests
+```
+
+The chapter check uses Chromium touch events and a controlled display
+clock. It follows all four paths and plain attacks in portrait and landscape with alternating
+weapons, including a deliberate interrupt, a checkpoint retry and homecoming.
+It checks that the stick keeps moving through a clear, looks for both
+finishers, and counts one sound per kill tick even for double kills.
+Set `SHOTS=build/mobile` to retain cue frames. The pace test observes the
+default chapter using the unmodified browser clock. Pass an HTML file and
+an optional JSON output path, for example
+`node tests/mobile/pace.cjs build/mobile/index.html build/mobile/frames.json`.
+Compare builds sequentially on the same browser and hardware. Pool at least
+three JSON captures per build with `python3 tests/mobile/pace-report.py run*.json`.
+Use separate filenames for each build. The effect groups can overlap. Some
+runs have no concurrent spin and lightning because cooldowns differ.
+The report separates the interval leading into each sampled frame (rAF)
+from the following interval (next). CPU times cover renderer submission
+only. GPU presentation and perceived audio latency require device testing.
+The double_audio group includes double KO frames with Web Audio starts.
+To compare rendered pixels at matched ticks, run
+`node tests/mobile/geometry.cjs old.html build/mobile/index.html`.
+The other browser checks use the practice query so the historical measurements remain comparable.
+Thunder draws from active skybolt records in the same cast. A single
+target has no connecting arc. Frost crystals follow actual freeze time.
+Guard and blade cues use the barrier and projectile state. The render
+pass never infers damage from a blade crossing a silhouette.
+
+The C fixtures cover both ranges (38 and 48 logical units), one fixed-point
+unit beyond the edge, oblique angles, secondary targets, walls, rune damage,
+sound flags and mid-swing controls. The browser test serves the built file
+on ephemeral localhost, drives real pointer events in portrait and landscape,
+observes Web Audio buffer starts and captures PNGs under build/mobile. The
+landscape run stands still while attacking so the first hit must land outside
+the skeleton's 16-pixel reach. It also exercises defeat, retry and mute.
+These checks do not verify physical phone speakers or Safari.
+
+### Input and contact checks
+
+The timing test advances browser presentation at 60 Hz. It reads the hero
+ring vertex in the WebGL upload and the underlying 30 Hz position. To compare
+with the original Arc 02 HTML, run
+`node tests/mobile/timing.cjs /path/to/arc02/index.html --baseline`.
+The baseline mode records the original input delays without enforcing the
+new thresholds. The current page must respond on the next update, drop
+cancelled taps and stop attacking on release. One deliberate dodge press
+can be made up to two ticks before it is ready. A held attack can connect
+on the last roll step or when the enemy enters range.
+
+The room test checks occlusion by reversing the order of overlapping
+meshes in a copy of the scene, then drives the actual page with touches.
+It checks switching, rotation, audio unavailable and the WebGL error
+message. The separate reactor test clears both weapons with each of the
+four paths and with ordinary attacks.
+
+The timing check also samples an 8 CSS pixel nudge and forward travel
+through contact. Compare with a built Arc 03 page by passing its path and
+`--baseline`. The paths check advances the display clock with touch input
+through the new routes and plain attacks in both orientations, including
+reduced motion in landscape. It records counts at each encounter boundary.
+
+The separate real-time check records actual Web Audio starts against the
+blade pose and enemy recoil on each ordinary first-wave contact. A hit can
+only begin once per strike, even if more than one enemy takes damage.

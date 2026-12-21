@@ -179,6 +179,13 @@ static void damage_floater(World *w, const Monster *m, double dmg, bool crit, bo
     int x = FX_TO_INT(m->x) + rng_range(&w->rng, -5, 5), y = FX_TO_INT(m->y) - (h->dot ? 6 : 12);
     if (w->dmg_numbers == DMGNUM_OFF || (w->dmg_numbers == DMGNUM_BIG && !crit && !op && !m->boss))
         return;
+#ifdef GFX_HD
+    if (w->practice) {
+        /* Keep the warning above the skull clear even as numbers stack. */
+        x += m->x >= w->h.x ? 17 : -17;
+        y -= 6;
+    }
+#endif
     fmt_num(buf, sizeof buf, dmg);
     if (h->dot)
         c = h->element == EL_PHYS ? RGB565(230, 60, 60) : element_color((Element)h->element);
@@ -274,8 +281,15 @@ static void hit_feel(World *w, Monster *m, const HitLog *l, const Hit *h)
     fx dx, dy;
     if (h->dot || (!l->is_crit && !h->sig))
         return;
-    effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0, l->is_crit ? 10 : 7, 6,
-           l->is_crit ? RGB565(255, 240, 150) : gore_color(m));
+#ifdef GFX_HD
+    if (!w->practice)
+#endif
+        effect(w, FX_SPARK, FX_TO_INT(m->x), FX_TO_INT(m->y) - 6, 0, 0, l->is_crit ? 10 : 7, 6,
+               l->is_crit ? RGB565(255, 240, 150) : gore_color(m));
+#ifdef GFX_HD
+    if (w->practice && (m->windup || m->freeze))
+        return; /* A critical hit must not move the telegraphed danger zone. */
+#endif
     if (m->boss || m->special || m->goblin)
         return;
     step_toward(w->h.x, w->h.y, m->x, m->y, l->is_crit ? FX(3) : FX(2), &dx, &dy);
@@ -328,6 +342,25 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
         log_hit(w, &l);
         on_hit_effects(w, m, h);
         hit_feel(w, m, &l, h);
+#ifdef GFX_HD
+        if (w->practice && !h->rune && !p->low_power) {
+            int face = m->x > w->h.x ? 1 : -1;
+#ifdef PRACTICE_TOUCH
+            /* Pin the contact to the struck edge. Recoil is visual only,
+             * including against a skeleton already committed to a swing. */
+            fx rx, ry;
+            step_toward(w->h.x, w->h.y, m->x, m->y, FX(3), &rx, &ry);
+            m->recoil_x = (int8_t)((rx + SIGN(rx) * FX(0.5)) / FX_ONE);
+            m->recoil_y = (int8_t)((ry + SIGN(ry) * FX(0.5)) / FX_ONE);
+            m->recoil_t = 4;  /* monsters_update ages it on this tick */
+#endif
+            /* Local contact instead of whitening the entire skeleton.
+             * x2 carries the direction in which the flecks fly. */
+            m->flash = 0;
+            effect(w, FX_SPARK, FX_TO_INT(m->x) - face * 2, FX_TO_INT(m->y) - 5,
+                   face, 0, l.is_crit ? 10 : 7, 5, RGB565(255, 206, 104));
+        }
+#endif
     }
     if (!h->dot || (w->tick % 30) < DOT_EVERY)
         damage_floater(w, m, dmg, l.is_crit, l.is_vuln, l.is_op, h);
@@ -600,6 +633,13 @@ void kill_rewards(World *w, Profile *p, Monster *m)
     int levels;
     m->alive = 0;
     w->kills++;
+#ifdef GFX_HD
+    if (w->practice) {
+        effect(w, FX_GIB, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, 9, 14, gore_color(m));
+        world_sound(w, SND_KILL);
+        return;
+    }
+#endif
     w->minute_kills++;
     w->h.idle_ticks = 0;
     p->total_kills += 1;
