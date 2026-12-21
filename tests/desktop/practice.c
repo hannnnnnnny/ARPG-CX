@@ -672,6 +672,31 @@ static void encounter_choice(void)
 }
 
 /* Physical input is substituted only at the platform boundary. */
+static void seal_payoff(void)
+{
+    int cadence[2];
+    for (int take = 0; take < 2; ++take) {
+        first_clear();
+        step(BTN_DOWN);
+        step(0);
+        step(BTN_BACK);
+        step(0);
+        if (take) hold(BTN_LEFT, 17);
+        double hits = w->hs.hits;
+        for (int i = 0; i < 150 && w->hs.hits == hits; i++) step(BTN_SKILL1);
+        assert(w->hs.hits > hits);
+        cadence[take] = w->h.atk_cd;
+    }
+    assert(cadence[1] < cadence[0]);
+    second(RN_NONE);
+    hold(BTN_UP, 17);
+    double shield = w->h.barrier;
+    for (int i = 0; i < 140 && w->h.barrier == shield; i++) step(0);
+    assert(w->h.barrier > 0 && w->h.barrier < shield && w->h.hp == w->st.max_hp);
+    printf("PASS  attack cooldown %d -> %d ticks, ward absorbed %.1f damage\n",
+           cadence[0], cadence[1], shield - w->h.barrier);
+}
+
 static void formation_retry(void)
 {
     enum { KEYS, MOUSE, PAD };
@@ -1038,6 +1063,7 @@ int main(void)
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
+    seal_payoff();
     formation_retry();
     encounter_choice();
     rematches();
