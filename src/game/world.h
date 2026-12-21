@@ -291,6 +291,9 @@ typedef struct {
     uint8_t weapon_heavy, blade_hand, strike_count;
     uint8_t technique, breaks, counters, outward_hits, return_hits;
     int8_t stick_x, stick_y, sweep; /* percent movement and captured blade angle */
+#else
+    enum { MARK_NONE, MARK_WARD, MARK_HASTE } practice_mark;
+    int mark_x, mark_y; /* floor pixels, one optional pickup per second fight */
 #endif
     bool practice;        /* desktop arena, no loot or progression */
     int8_t swing_face, swing_lift;  /* visual aim at contact, zero face on a miss */

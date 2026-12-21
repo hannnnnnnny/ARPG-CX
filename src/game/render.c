@@ -531,6 +531,29 @@ void render_camera(int *x, int *y)
     *y = cam_y;
 }
 
+#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+static void draw_practice_mark(const World *w)
+{
+    if (!w->practice || !w->practice_mark)
+        return;
+    const int x = w->mark_x, y = w->mark_y;
+    const uint16_t c = w->practice_mark == MARK_WARD ? RGB565(96,235,245) : RGB565(255,206,86);
+    fx_ellipse(x, y, 9, c);
+    if (w->practice_mark == MARK_WARD) {
+        gfx_line(x-4,y-3,x+4,y-3,c);
+        for (int side = -1; side <= 1; side += 2) {
+            gfx_line(x+side*4,y-3,x+side*3,y+2,c);
+            gfx_line(x+side*3,y+2,x,y+4,c);
+        }
+    } else {
+        for (int i = -3; i <= 1; i += 4) {
+            gfx_line(x+i+3,y-3,x+i,y,c);
+            gfx_line(x+i+3,y+3,x+i,y,c);
+        }
+    }
+}
+#endif
+
 void render_world(const World *w, const Profile *p)
 {
     tiles_build(w->theme);       /* both are no-ops unless the depth theme changed */
@@ -540,6 +563,9 @@ void render_world(const World *w, const Profile *p)
     draw_ground_items(w);
     draw_grounds(w);
     render_event_object(w, cam_x, cam_y);
+#if defined(GFX_HD) && !defined(PRACTICE_TOUCH)
+    draw_practice_mark(w);
+#endif
     draw_entities(w, p);
 #ifdef GFX_HD
     if (w->practice && w->h.attack_t && !w->h.dead_t && !w->h.dodge_t)

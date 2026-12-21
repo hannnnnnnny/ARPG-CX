@@ -149,6 +149,9 @@ static void next_wave(Game *g, int rune)
     }
 #else
     g->opening_ticks = w->tick;
+    w->practice_mark = g->flanks ? MARK_HASTE : MARK_WARD;
+    w->mark_x = g->flanks ? 96 : 120;
+    w->mark_y = g->flanks ? 104 : 72;
     for (i = 1; i <= 2; i++) {
         if (g->flanks) {
             /* Shorter, lighter attacks from opposite sides. Let the
@@ -249,6 +252,22 @@ static void choose_rune(Game *g, Input *in, bool ok)
 enum { HEAL_X = 14, HEAL_Y = 220, HEAL_W = 200, HEAL_H = 16 };
 
 #ifndef PRACTICE_TOUCH
+static void take_mark(Game *g)
+{
+    World *w = &g->s.w;
+    if (!w->practice_mark || w->h.dead_t || w->kills >= w->quota)
+        return;
+    int dx = FX_TO_INT(w->h.x) - w->mark_x, dy = FX_TO_INT(w->h.y) - w->mark_y;
+    if (dx * dx + dy * dy > 9 * 9)
+        return;
+    if (w->practice_mark == MARK_WARD)
+        hero_add_barrier(w, .25);
+    else
+        w->h.haste_t = 5 * TICK_HZ;
+    w->practice_mark = MARK_NONE;
+    game_sfx(g, SND_SHRINE);
+}
+
 static void update_recovery(Game *g)
 {
     const World *w = &g->s.w;
@@ -340,6 +359,7 @@ void practice_tick(Game *g, Input *in)
 #endif
     world_tick(w, &g->sparring);
 #ifndef PRACTICE_TOUCH
+    take_mark(g);
     if (g->first_reply_t > 0) g->first_reply_t--;
     if (resolving && w->mon[0].alive && !w->mon[0].windup) {
         /* The first foe attacks alone. Walking away or rolling both
