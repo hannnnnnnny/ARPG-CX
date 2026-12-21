@@ -1,4 +1,4 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 08 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 09 · 3D
 
 A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
@@ -9,7 +9,7 @@ live warning radii. The page needs WebGL and shows a message if unavailable. A l
 context pauses gameplay. On restoration the page rebuilds GPU resources,
 keeps the same reactor and dialogue, and waits for fresh input.
 
-There are no accounts, save slots, telemetry or network dependencies. The
+There are no accounts, campaign saves, telemetry or network dependencies. The
 web build alone defines `PRACTICE_TOUCH`. Desktop and calculator controls,
 presentation and save formats are independent of this scene.
 
@@ -43,6 +43,26 @@ to 小满 on the right and rejoin 阿禾 at the hearth. A loss retries only
 the current encounter with your weapon and path. 重走归途 restarts the
 chapter. The alternate button switches weapons and starts over.
 Append `?practice` to the page URL for the older three-wave drill.
+
+### Continue locally
+
+Before choosing a weapon, tap **本机记住章节进度** to opt in. This is off by
+default. The page stores just a version, story step, weapon and path in
+`draemvorn.chapter1.v1` on this browser origin. A reply, departure, path
+choice, beacon interaction or retry records the new room start. Combat and
+kills never write to storage. Reload and tap **继续** to resume at that
+boundary, with fresh controls, health and cooldowns. The story is linear,
+so the step also determines whether the letter and wick are in hand.
+An unfinished fight or walk can be repeated. Selecting a new weapon starts
+fresh and keeps the prior stop unless **新局覆盖记录** is selected first.
+The drill ignores this key. A denied write leaves the run playable and
+indicates the problem on the HUD and pause panel.
+
+At the tower, walk right onto the mint shield seal for a one-time barrier.
+The crown marks the sentinel. Its four orange arcs approach the edge of
+the actual threat circle. Walking clear avoids the impact. After the last
+KO, move directly to the open cradle to install the wick and follow the
+gold trail to 小满.
 
 Tap a weapon to start. 双刃 (1) alternates short blades every 6 ticks
 with 38 units of reach and a 79° arc. 重刃 (2) sweeps every 13 ticks with
@@ -100,6 +120,8 @@ python3 platform/mobile/build.py
 node tests/mobile/chapter.cjs
 node tests/mobile/pace.cjs
 node tests/mobile/graphics.cjs
+node tests/mobile/checkpoint.cjs
+node tests/mobile/beacon.cjs
 node tests/mobile/timing.cjs
 node tests/mobile/check.cjs
 node tests/mobile/paths.cjs
@@ -111,7 +133,7 @@ build/tests
 ```
 
 The chapter check uses Chromium touch events and a controlled display
-clock. It follows all four paths in portrait and landscape with alternating
+clock. It follows all four paths and plain attacks in portrait and landscape with alternating
 weapons, including a deliberate interrupt, a checkpoint retry and homecoming.
 It checks that the stick keeps moving through a clear, looks for both
 finishers, and counts one sound per kill tick even for double kills.
