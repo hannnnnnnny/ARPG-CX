@@ -268,6 +268,25 @@ function createRoom(canvas) {
             }
         }
     }
+    function towerLight(t,still) {
+        const radius=read(36);
+        if(radius){
+            const x=read(37), z=read(38), h=still?5:5+sin(t*.18);
+            ring(x,z,.54,radius,1.45,mint,0,tau,24);
+            ring(x,z,.55,radius-3,.75,0xffda8b,0,tau,16);
+            for(const q of [-1,1])
+                filament([[x,z+2,h],[x+q*5,z+2,h+4],[x+q*5,z+2,h+10],[x,z+2,h+12]],1.3,0x34bba9,0xd1fff3);
+        }
+        const left=read(39);
+        if(left){
+            const x=read(40),z=read(41),age=1-left/7;
+            ring(x,z,1.7,still?12:9+age*9,2,0xffbc72,0,tau,12);
+            for(let i=0;i<6;i++){
+                const a=i*tau/6,d=still?12:9+age*8;
+                solid(x+cos(a)*d,z+sin(a)*d,1,3,3,still?5:12*(1-age),0xff8537,.12,4,1.35);
+            }
+        }
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
@@ -278,6 +297,8 @@ function createRoom(canvas) {
             diamond(227,76,10.1,2,0xbf353a);
         }
         if(j.place==='北塔'){
+            if(beat===8) towerLight(t,still);
+            if(beat===9) ring(160,68,7,12,1.8,0xffb042,0,tau,16);
             solid(160,68,0,19,19,6,iron,.68,8);
             solid(160,68,6,10,10,10,0xb28b5a,1.44,8);
             if(beat>=10){
@@ -452,6 +473,7 @@ function createRoom(canvas) {
     function foe(s,i,t,still) {
         const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
+        const sentinel=big&&chapter&&beat===8;
         const progress=wind?1-wind/s[i+6]:0;
         const release=still?0:s[i+14]/5;
         const stagger=still?0:s[i+15]/3;
@@ -465,6 +487,13 @@ function createRoom(canvas) {
             if(!frozen)for(let k=0;k<8;k++){
                 const a=k*tau/8;
                 diamond((r-2)*cos(a),(r-2)*sin(a),.6,progress>.72?2.5:1.6,0xffce6b);
+            }
+        }
+        // Close the four notches on the same radius and clock as the blow.
+        if(sentinel&&wind&&!frozen){
+            for(let q=0;q<4;q++){
+                const a=q*tau/4, d=still?r-4:r-10+progress*8;
+                ring(0,0,1,d,2.5,0xffe08d,a-.26,.52,6);
             }
         }
         const lunge=still?0:release*3-progress*progress*1.8;
@@ -485,6 +514,14 @@ function createRoom(canvas) {
             solid(0,1,16,12,11,8,slate,.76,6);
             solid(0,6,19,7,2,2,0xff8b46);
             solid(0,0,24,7,5,2,0xba927d,.66);
+            if(sentinel){
+                const fire=frozen?0x9decff:wind?0xffd883:0xf28b3b;
+                for(const q of [-1,1]){
+                    solid(q*9,0,19,5,6,10,0x986441,.62);
+                    solid(q*9,0,29,4,5,wind?8:4,fire,.08,5,1.35);
+                }
+                solid(0,6,11,4,3,wind?8:4,fire,.37);
+            }
         } else {
             solid(0,0,5,7,6,9,0x622c38,1.36);
             for(const q of [-1,1]){
@@ -504,7 +541,7 @@ function createRoom(canvas) {
         if(!still&&s[i+13]&&!frozen){
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
-        const bar=big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const bar=sentinel?40:big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
         if(frozen){

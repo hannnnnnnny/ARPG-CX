@@ -11,9 +11,9 @@ const journey = [
     {place:'渡口', goal:'右下方上桥 · 去找小满', point:[244,134], verb:'过桥'},
     {place:'风桥', goal:'突破桥上的石卫', fight:3},
     {place:'风桥', goal:'往左走 · 登上北塔', point:[66,104], verb:'登塔'},
-    {place:'北塔', goal:'击退吞火的守卫', fight:4},
+    {place:'北塔', goal:'击退吞火守卫', fight:4},
     {place:'北塔', goal:'走近上方的灯座 · 换上旧灯芯', point:[160,68], verb:'点灯'},
-    {place:'北塔', goal:'灯亮了！去右边接小满', point:[229,111], verb:'交谈',
+    {place:'北塔', goal:'灯亮了！沿金光往右找小满交谈', point:[229,111], verb:'交谈',
         speaker:'送信人 · 小满', line:'我看见灯了！刚才我把灯芯分给了山下的人。<br>你看，桥那头也有人给我们点灯。', reply:'一起回驿站'},
     {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
 ];
@@ -133,6 +133,12 @@ function chapterControls() {
     if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
     const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
+    if (beat===8) {
+        if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
+        if (read(39)) return label($('hint'),'重击落地 · 趁机反击');
+        if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');
+        if (read(24)) return label($('hint'),'灯芯护盾 · 靠近守卫连续攻击');
+    }
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
         read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';
