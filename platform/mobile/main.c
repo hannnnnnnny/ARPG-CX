@@ -1,5 +1,6 @@
 /* Import-free WASI reactor. Only disposable mobile encounters are reachable. */
 #include "game/game.h"
+#include "game/runes.h"
 #include "touch.h"
 #include "game/world_int.h"
 #include "core/platform.h"
@@ -80,6 +81,20 @@ API(travel)(int encounter, int stay)
     }
     world_snapshot_positions(w);
     return 1;
+}
+
+/* Only load a fresh room. No serialized world, input, HP or combat clocks. */
+API(resume_room)(int heavy, int encounter, int technique, int rune)
+{
+    if ((heavy != 0 && heavy != 1) || encounter < 0 || encounter > 4 ||
+        technique < TOUCH_PLAIN || technique > TOUCH_RETURN ||
+        (rune != RN_NONE && rune != RN_FROST && rune != RN_THUNDER) ||
+        (rune && technique) || (encounter == 1 && (rune || technique)))
+        return 0;
+    start(heavy);
+    g.sparring.rune_eff = rune;
+    g.s.w.technique = technique;
+    return travel(encounter, 0);
 }
 
 API(claim)(void)
