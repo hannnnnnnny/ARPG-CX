@@ -62,6 +62,7 @@ static void begin_run(Game *g, bool start_right)
     p->bar[0] = 1;
 #ifndef PRACTICE_TOUCH
     g->first_reply_t = 0;
+    g->opening_ticks = 0;
 #endif
     g->start_right = start_right;
     practice_room(w, start_right);
@@ -147,6 +148,7 @@ static void next_wave(Game *g, int rune)
         m->dmg = heavy ? 22 : 12;
     }
 #else
+    g->opening_ticks = w->tick;
     for (i = 1; i <= 2; i++) {
         if (g->flanks) {
             /* Shorter, lighter attacks from opposite sides. Let the
@@ -176,6 +178,21 @@ static void next_wave(Game *g, int rune)
 }
 
 #ifndef PRACTICE_TOUCH
+/* Rebuild only the completed slot, never carry a defeated World forward. */
+static void retry_fight(Game *g)
+{
+    World *w = &g->s.w;
+    bool second = w->nmon == 3;
+    int rune = g->sparring.rune_eff, elapsed = g->opening_ticks;
+    begin_run(g, g->start_right);
+    if (second) {
+        w->mon[0].alive = false;
+        w->kills = 1;
+        w->tick = elapsed;
+        next_wave(g, rune);
+    }
+}
+
 enum { ROUTE_X = 15, ROUTE_W = 290, ROUTE_Y = 190, ROUTE_H = 20, ROUTE_STEP = 24 };
 static bool choose_encounter(Game *g, Input *in)
 {
@@ -274,7 +291,10 @@ void practice_tick(Game *g, Input *in)
 #ifdef PRACTICE_TOUCH
                 practice_start(g);
 #else
-                begin_run(g, !g->start_right);
+                if (g->arena == ARENA_LOST)
+                    retry_fight(g);
+                else
+                    begin_run(g, !g->start_right);
 #endif
             }
         } else
@@ -407,6 +427,11 @@ static void render_result(const Game *g)
     if (!paused && !g->title_action)
         again = g->pad_active ? practice_text("A    PLAY AGAIN", "A    再战", "A    再戰")
                               : practice_text("ENTER    PLAY AGAIN", "ENTER    再战", "ENTER    再戰");
+#ifndef PRACTICE_TOUCH
+    if (g->arena == ARENA_LOST)
+        again = g->pad_active ? practice_text("A    RETRY THIS FIGHT", "A    本波再战", "A    本波再戰")
+                              : practice_text("ENTER    RETRY THIS FIGHT", "ENTER    本波再战", "ENTER    本波再戰");
+#endif
     const char *title_label = practice_text("TITLE", "返回主菜单", "返回主選單");
     action_button(PRIMARY_Y, again, !g->title_action);
     action_button(TITLE_Y, title_label, g->title_action);

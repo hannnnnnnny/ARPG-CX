@@ -867,8 +867,8 @@ static void saved_routes(void)
             if (mouse) click(160, 108, 20);
             else hold(ok, 20);
         }
-        ready();
-        assert(!game.start_right);
+        assert(game.arena == ARENA_READY && game.start_right && !game.sparring.rune_eff);
+        assert(w->kills == 1 && w->nmon == 3 && w->h.hp == w->st.max_hp);
         step(0);
         if (mouse) step(BTN_MOUSE_R);
         else step(ok);
