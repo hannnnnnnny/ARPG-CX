@@ -658,6 +658,13 @@ static void footer(const Game *g)
                             "上下選擇    ENTER 或點擊    ESC 返回主選單");
         font_draw_centered(191, nav, GOLD, 0, 1);
         const char *next = practice_text("MANUAL RUN    NO SAVE", "手动短战    不存档", "手動短戰    不存檔");
+#ifndef PRACTICE_TOUCH
+        if (g->arena == ARENA_LOST && !g->title_action)
+            next = g->s.w.nmon > 1
+                ? practice_text("WAVE 2    FULL HP    SAME RUNE AND FOES", "第二波    满血再战    符文和敌人不变", "第二波    滿血再戰    符文和敵人不變")
+                : practice_text("WAVE 1    FULL HP    SAME SIDE", "第一波    满血再战    位置不变", "第一波    滿血再戰    位置不變");
+        else
+#endif
         if (g->arena != ARENA_PAUSED && !g->title_action)
             next = g->start_right
                 ? practice_text("NEXT RUN    START ON LEFT", "再战    从左边开始", "再戰    從左邊開始")
