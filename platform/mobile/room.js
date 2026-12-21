@@ -298,7 +298,16 @@ function createRoom(canvas) {
         }
         if(j.place==='北塔'){
             if(beat===8) towerLight(t,still);
-            if(beat===9) ring(160,68,7,12,1.8,0xffb042,0,tau,16);
+            if(beat===9){
+                // The unlit cradle opens on the last KO. The player alone
+                // can install the wick and light the tower.
+                ring(160,68,7,12,1.8,0xffb042,0,tau,16);
+                for(let i=0;i<6;i++){
+                    const a=i*tau/6, h=still?8:8+sin(.14*t+i)*1.2;
+                    solid(160+cos(a)*11,68+sin(a)*11,6,4,4,h,0xb5642d,.38,5);
+                    diamond(160+cos(a)*11,68+sin(a)*11,6+h,2,0xffefad);
+                }
+            }
             solid(160,68,0,19,19,6,iron,.68,8);
             solid(160,68,6,10,10,10,0xb28b5a,1.44,8);
             if(beat>=10){

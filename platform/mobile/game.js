@@ -297,7 +297,10 @@ function loop(now) {
         }
         // Reveal the objective in the same world. Keep interpolation,
         // cooldowns, live effects and the current stick pointer intact.
-        if (current()?.fight > 1 && read(3) === 2) beat++;
+        if (current()?.fight > 1 && read(3) === 2) {
+            beat++;
+            if (beat === 9 && bank && !mute) playCue('hearth','beacon',.36,1.38);
+        }
         hud();
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.
