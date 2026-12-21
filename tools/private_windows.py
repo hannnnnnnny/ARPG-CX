@@ -36,7 +36,10 @@ def files(commit):
         "Start AshenDepthsDesktop.exe and select Manual Run (Enter or pad A).\r\n"
         "Move with WASD or stick. Hold 1 or pad X to attack. Shift or pad B rolls.\r\n"
         "After the first fight use Up/Down for the encounter, Left/Right for a rune.\r\n"
-        "Enter or A confirms. Esc or B skips the rune. Enter or A retries at the end.\r\n"
+        "Enter or A confirms. Esc or B skips the rune. Both floor seals are optional.\r\n"
+        "Move up for a shield against the golem or left for haste against flankers.\r\n"
+        "Enter or A retries the current fight after defeat or the full run after victory.\r\n"
+        "Switching windows in a fight pauses it. Release buttons before confirming resume.\r\n"
     ).encode("ascii")
     return result
 

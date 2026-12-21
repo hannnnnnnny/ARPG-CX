@@ -34,7 +34,12 @@ python3 tools/private_windows.py --verify "$ZIP" "$ZIP_SHA256"
 2. Check the fresh title and choose Manual Run. Walk out of the first red
    ring, then hold 1 to attack. Check the prompt changes to a counter cue.
 3. Try both second fights with Up/Down, then Esc to skip a rune or Enter
-   to confirm one. Replay with Enter and exit from the result with Esc.
+   to confirm one. Move up to collect the ward or left to gain haste.
+   Switch windows during a red ring, resize the game, then return. Verify
+   the paused warning and that the activation click cannot resume it.
+   Press Enter. Lose the second fight and press Enter to retry that fight
+   with full health and the same rune. Win to replay from the beginning.
+   Exit from the result with Esc and reopen the same extracted copy.
    Repeat with the physical pad using the D-pad, A, X and B. Check sound,
    display scaling and mouse alignment on the target PC.
 4. Close the game. Check that settings.ini is beside the executable, no
