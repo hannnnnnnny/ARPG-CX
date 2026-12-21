@@ -412,6 +412,10 @@ static void render_choice(const Game *g)
                                   : practice_text("HIT TWO FOES", "连锁攻击第二个敌人", "連鎖攻擊第二個敵人");
         const char *tip = i == 0 ? practice_text("DELAY THE SLAM", "暂停石像重击", "暫停石像重擊")
                                  : practice_text("LET THEM GROUP UP", "等敌人聚在一起", "等敵人聚在一起");
+#ifndef PRACTICE_TOUCH
+        if (g->flanks && i == 0)
+            tip = practice_text("HOLD ONE SIDE", "控制一边", "控制一邊");
+#endif
         gfx_fill_rect(x, CARD_Y, CARD_W, CARD_H, RGB565(23, 17, 23));
         gfx_rect(x, CARD_Y, CARD_W, CARD_H, color);
         if (g->rune_pick_arena == i) {
@@ -548,6 +552,17 @@ static void controls(const Game *g)
         wave = g->start_right
             ? practice_text("WAVE 1/2    SKELETON ON LEFT", "第一波    骷髅在左边", "第一波    骷髏在左邊")
             : practice_text("WAVE 1/2    SKELETON ON RIGHT", "第一波    骷髅在右边", "第一波    骷髏在右邊");
+#ifndef PRACTICE_TOUCH
+    if (w->nmon > 1 && w->h.barrier > 0) {
+        snprintf(buf, sizeof buf, practice_text("SHIELD %d    %d SEC", "护盾 %d    %d 秒", "護盾 %d    %d 秒"),
+                 (int)(w->h.barrier+.99), (w->h.barrier_t+TICK_HZ-1)/TICK_HZ);
+        wave = buf;
+    } else if (w->nmon > 1 && w->h.haste_t) {
+        snprintf(buf, sizeof buf, practice_text("ATTACK SPEED +20%%    %d SEC", "攻击速度 +20%%    %d 秒", "攻擊速度 +20%%    %d 秒"),
+                 (w->h.haste_t+TICK_HZ-1)/TICK_HZ);
+        wave = buf;
+    }
+#endif
     font_draw_centered(179, wave, GOLD, 0, 1);
 #ifndef PRACTICE_TOUCH
     if (w->nmon == 1 && w->mon[0].windup && !g->stepped_clear)
@@ -565,9 +580,10 @@ static void controls(const Game *g)
     if (alert)
         font_draw_centered(194, alert, LIGHT, 0, 1);
 #ifndef PRACTICE_TOUCH
-    else if (w->nmon > 1 && g->flanks && g->arena == ARENA_READY)
-        font_draw_centered(194, practice_text("LEFT FOE FIRST    MOVE TO ONE SIDE",
-                           "左边先到    移动到左边攻击", "左邊先到    移動到左邊攻擊"), LIGHT, 0, 1);
+    else if (w->practice_mark)
+        font_draw_centered(194, g->flanks
+            ? practice_text("LEFT FIRST    STEP LEFT FOR FASTER ATTACKS", "左边先到    向左移动提高攻击速度", "左邊先到    向左移動提高攻擊速度")
+            : practice_text("HEAVY SLAM    STEP UP FOR A SHIELD", "石像重击    向上移动获得护盾", "石像重擊    向上移動獲得護盾"), TEAL, 0, 1);
 #endif
     else if (g->pad_active && g->arena == ARENA_READY)
         font_draw_centered(194, practice_text("MOVE OR ATTACK TO ENGAGE", "移动或攻击开始战斗", "移動或攻擊開始戰鬥"), LIGHT, 0, 1);
@@ -620,8 +636,8 @@ static void footer(const Game *g)
                 ? practice_text("2 SKELETONS", "双骷髅", "雙骷髏")
                 : practice_text("SKELETON + GOLEM", "骷髅 + 石像", "骷髏 + 石像");
             const char *tip = i
-                ? practice_text("FAST    BOTH SIDES", "快速    左右攻击", "快速    左右攻擊")
-                : practice_text("SLOW    HEAVY SLAM", "慢速    大环重击", "慢速    大環重擊");
+                ? practice_text("BOTH SIDES    LEFT HASTE", "左右攻击    左边加速", "左右攻擊    左邊加速")
+                : practice_text("SLAM    UP SHIELD", "重击    上方护盾", "重擊    上方護盾");
             gfx_fill_rect(ROUTE_X, y, ROUTE_W, ROUTE_H, active ? RGB565(76, 42, 23) : INK);
             gfx_rect(ROUTE_X, y, ROUTE_W, ROUTE_H, active ? GOLD : RGB565(99, 81, 69));
             if (active) font_draw(ROUTE_X + 5, y + 6, ">", GOLD, 1);
