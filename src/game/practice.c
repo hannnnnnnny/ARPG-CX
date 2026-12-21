@@ -636,8 +636,8 @@ static void footer(const Game *g)
                 ? practice_text("2 SKELETONS", "双骷髅", "雙骷髏")
                 : practice_text("SKELETON + GOLEM", "骷髅 + 石像", "骷髏 + 石像");
             const char *tip = i
-                ? practice_text("BOTH SIDES    LEFT HASTE", "左右攻击    左边加速", "左右攻擊    左邊加速")
-                : practice_text("SLAM    UP SHIELD", "重击    上方护盾", "重擊    上方護盾");
+                ? practice_text("BOTH SIDES   LEFT FOR HASTE", "左右攻击    向左加速", "左右攻擊    向左加速")
+                : practice_text("SLAM   MOVE UP FOR SHIELD", "重击    向上获得护盾", "重擊    向上獲得護盾");
             gfx_fill_rect(ROUTE_X, y, ROUTE_W, ROUTE_H, active ? RGB565(76, 42, 23) : INK);
             gfx_rect(ROUTE_X, y, ROUTE_W, ROUTE_H, active ? GOLD : RGB565(99, 81, 69));
             if (active) font_draw(ROUTE_X + 5, y + 6, ">", GOLD, 1);
