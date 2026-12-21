@@ -80,6 +80,22 @@ static void monster_act(World *w, Profile *p, Monster *m)
         if (m->windup > 0) {
             if (--m->windup == 0) {
                 m->atk_cd = (int16_t)d->atk_ticks;
+#ifdef PRACTICE_TOUCH
+                if (w->tower && m->type == MT_GOLEM) {
+                    /* A rolled or out-of-radius slam cannot create a contact.
+                     * Damage absorbed by a shield still makes contact. */
+                    if (inside) {
+                        double before = w->h.hp + w->h.barrier;
+                        hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
+                        if (w->h.hp + w->h.barrier < before) {
+                            w->tower_impact = w->tick;
+                            w->impact_x = FX_TO_INT(w->h.x);
+                            w->impact_y = FX_TO_INT(w->h.y);
+                        }
+                    }
+                    return;
+                }
+#endif
                 if (inside)
                     hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
                 if (m->type == MT_GOLEM && !p->low_power)

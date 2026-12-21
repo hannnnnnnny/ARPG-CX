@@ -50,6 +50,7 @@ API(travel)(int encounter, int stay)
         return 0;
     start(heavy);
     w->chapter = true;
+    w->tower = encounter == 4;
     w->quota = 3;
     if (encounter == 1)
         return 1;
@@ -119,6 +120,14 @@ API(technique)(int id)
     return g.arena == ARENA_READY;
 }
 
+/* A remnant of the wick, just ahead of the spawn. The same world-space
+ * radius and centre drive the visible ring and the collision test. */
+enum { WICK_X = 116, WICK_Y = 104, WICK_RADIUS = 11 };
+static int wick_radius(const World *w)
+{
+    return w->tower && !w->wick_taken && w->kills < 2 ? WICK_RADIUS : 0;
+}
+
 API(tick)(int buttons, int x, int y)
 {
     sounds = 0;
@@ -133,6 +142,13 @@ API(tick)(int buttons, int x, int y)
      * position. On input edges lead with 4/5 of the actual collision-tested
      * step. Keep smooth interpolation during sustained travel. */
     if (tick != w->tick) {
+        if (wick_radius(w) && !w->h.dead_t) {
+            int64_t a = w->h.x - FX_FROM_INT(WICK_X), b = w->h.y - FX_FROM_INT(WICK_Y);
+            if (a*a + b*b <= (int64_t)FX_FROM_INT(WICK_RADIUS)*FX_FROM_INT(WICK_RADIUS)) {
+                w->wick_taken = true;
+                hero_add_barrier(w, .25);
+            }
+        }
         int dx = w->cmd.mx - old_x, dy = w->cmd.my - old_y;
         bool steer = (w->cmd.mx || w->cmd.my) &&
                      (dx * dx + dy * dy > 900 || w->cmd.mx * old_x + w->cmd.my * old_y <= 0);
@@ -288,6 +304,14 @@ API(readout)(int key)
     case 33: return touch_weapon(w)->pose;
     case 34: return touch_links(w);
     case 35: return w->finisher && w->h.attack_t ? (w->weapon_heavy ? 2 : 1) : 0;
+    case 36: return wick_radius(w);
+    case 37: return WICK_X;
+    case 38: return WICK_Y;
+    case 39: return w->tower_impact ? MAX(0, 7 - (w->tick - w->tower_impact)) : 0;
+    case 40: return w->impact_x;
+    case 41: return w->impact_y;
+    case 42: return w->tower && w->mon[1].alive ? w->mon[1].windup : 0;
+    case 43: return w->wick_taken;
     default: return 0;
     }
 }

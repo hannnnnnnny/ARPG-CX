@@ -285,6 +285,8 @@ typedef struct {
 #ifdef GFX_HD
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
+    bool tower, wick_taken;
+    int tower_impact, impact_x, impact_y; /* resolved sentinel strike, fixed ground position */
     uint8_t links;
     int last_contact;
     uint64_t shove_targets;
