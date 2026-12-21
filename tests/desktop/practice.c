@@ -671,6 +671,75 @@ static void encounter_choice(void)
     }
 }
 
+/* Physical input is substituted only at the platform boundary. */
+static void formation_retry(void)
+{
+    enum { KEYS, MOUSE, PAD };
+    for (int device = KEYS; device <= PAD; ++device)
+    for (int flank = 0; flank <= 1; ++flank) {
+        bool mouse = device == MOUSE;
+        uint32_t ok = device == PAD ? pad_bits(PAD_A,0,0,0,0) | INPUT_FROM_PAD : BTN_OK;
+        uint32_t hit = device == PAD ? pad_bits(PAD_X,0,0,0,0) | INPUT_FROM_PAD : BTN_SKILL1;
+        init();
+        if (mouse) click(160,82,1);
+        else step(ok);
+        step(0);
+        if (mouse) click(200,104,165);
+        else hold(hit,165);
+        assert(game.arena == ARENA_CHOICE);
+        step(0);
+        if (mouse) click(150,flank ? 224 : 196,1);
+        else if (device == PAD) pad(flank ? PAD_DOWN : PAD_UP,1);
+        else step(flank ? BTN_DOWN : BTN_UP);
+        step(0);
+        if (flank) {
+            if (device == PAD) pad(PAD_RIGHT,1);
+            else if (!mouse) step(BTN_RIGHT);
+            step(0);
+        }
+        if (mouse) click(flank ? 222 : 94,108,1);
+        else step(ok);
+        step(0);
+        int tick = w->tick;
+        assert(w->practice_mark == (flank ? MARK_HASTE : MARK_WARD));
+        if (mouse) click(w->mark_x,w->mark_y,21);
+        else if (device == PAD) pad(flank ? PAD_LEFT : PAD_UP,17);
+        else hold(flank ? BTN_LEFT : BTN_UP,17);
+        assert(!w->practice_mark);
+        if (flank) assert(w->h.haste_t > 125);
+        else assert(w->h.barrier >= w->st.max_hp * .25);
+        game_render(&game);
+        hold(0, 1200);
+        assert(game.arena == ARENA_LOST && !w->practice_mark);
+        game_render(&game);
+        step(0);
+        if (mouse) click(160,108,45);
+        else hold(ok | hit,45);
+        assert(game.arena == ARENA_READY && game.flanks == flank && w->tick == tick);
+        assert(game.sparring.rune_eff == (flank ? RN_THUNDER : RN_FROST));
+        assert(!w->mon[0].alive && w->mon[1].alive && w->mon[2].alive && w->kills == 1);
+        assert(!w->h.haste_t && !w->h.barrier && w->h.hp == w->st.max_hp && w->h.potions == 1);
+        assert(!w->h.attack_t && !w->h.dodge_cd && !w->h.potion_cd && !w->rune_cd && !w->hs.hits);
+        assert(w->practice_mark && !w->ctl.dest && w->ctl.target == -1);
+        step(0);
+        if (mouse) {
+            for (int i = 1; i <= 2; i++) {
+                if (w->mon[i].alive)
+                    click(FX_TO_INT(w->mon[i].x), FX_TO_INT(w->mon[i].y), 260);
+                step(0);
+            }
+        } else hold(hit,400);
+        assert(game.arena == ARENA_WON && !w->perfect_dodges);
+        step(0);
+        if (mouse) click(160,108,1);
+        else step(ok);
+        ready();
+        assert(game.start_right && !w->practice_mark);
+        printf("PASS  %s %s seal, defeat, held retry, retained rune, victory, full replay\n",
+               mouse ? "mouse" : device == PAD ? "pad" : "keys", flank ? "haste" : "ward");
+    }
+}
+
 static void pad_run(void)
 {
     assert(!pad_bits(0, 16000, -16000, 100, 100));
@@ -969,6 +1038,7 @@ int main(void)
     clear(RN_FROST);
     clear(RN_THUNDER);
     clear(RN_NONE);
+    formation_retry();
     encounter_choice();
     rematches();
     heavy();
