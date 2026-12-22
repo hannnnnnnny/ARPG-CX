@@ -39,7 +39,14 @@ function paint(alpha = 256) {
     room.render(sceneView,alpha/256,quiet.matches);
 }
 
+let landscape=innerWidth>innerHeight;
 window.addEventListener('resize', () => {
+    const turned=landscape!==(innerWidth>innerHeight);
+    landscape=innerWidth>innerHeight;
+    // A captured contact still uses the old button origin after rotation.
+    // Ignore mere toolbar resizes and require fresh touches on a new layout.
+    if(turned&&chapter&&(stick!==null||held.size||skillTouches.size||lastAim))
+        clearControls();
     if (room && read) { room.resize(); paint(); }
 });
 

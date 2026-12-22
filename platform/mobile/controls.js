@@ -1,10 +1,13 @@
 // Directions are expressed in ground units. Screen Y is foreshortened by
 // the fixed camera. Tapping keeps the original assisted targeting.
+const skillTouches=new Map();
 let pointerAim=null, lastAim=null, order=0, arrowAim=0;
 const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
 let controller=null, padButtons=0, blockPad=false, nav=-1;
 function resetIntent(){
     pointerAim=lastAim=null;
+    skillTouches.clear();
+    $('atk').removeAttribute('data-direction');
     order=arrowAim=0;
     nav=-1;
     blockPad=true;
@@ -29,19 +32,18 @@ function aimRelease(e,cancel){
 }
 function skillButton(id,code){
     const b=$(id);
-    let down=null;
     b.onpointerdown=e=>{
-        if(mode!=='play'||exploring()||down!==null)return;
+        if(mode!=='play'||exploring()||skillTouches.has(code))return;
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
-        down=e.pointerId;
+        skillTouches.set(code,e.pointerId);
         order|=code;
         b.classList.add('on');
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
-        if(e.pointerId!==down)return;
+        if(e.pointerId!==skillTouches.get(code))return;
         if(e.type!=='pointerup')order&=~code;
-        down=null;
+        skillTouches.delete(code);
         b.classList.remove('on');
     };
 }
