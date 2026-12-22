@@ -328,7 +328,8 @@ function loop(now) {
         }
         sound(slam ? events & ~HURT : events);
         if (tower && bank && !mute) {
-            if (slam) playCue('crush','hurt',.71,.76);
+            if (slam) playCue(read(77)?'fault':'crush','hurt',.71,read(77)?1:.76);
+            if (read(76)===read(78))playCue('guard','opening',.31,1.5);
             if (openWard && read(43)) playCue('guard','ward',.47,1.17);
         }
         if (outbound && read(26) === 2 && bank && !mute) playCue('blade','magic',.35,1.32);
@@ -346,7 +347,7 @@ function loop(now) {
         hud();
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.
-        if (slam || (events & (HIT | KO))) {
+        if (slam || (tower && read(76)===read(78)) || (events & (HIT | KO))) {
             // Contact pose is already live at alpha zero. Keep feet on
             // their continuous trajectory even on an impact frame.
             paint(Math.min(256, Math.round(256 * acc / step)));

@@ -20,6 +20,10 @@ function texture(kind, seconds) {
         let sample;
         if (kind === 'cleave') {
             sample = (low * .45 + air * .16) * Math.sin(Math.PI * u) ** 2;
+        } else if (kind === 'fault') {
+            phase += 2*Math.PI*(56+125*Math.exp(-36*t))/rate;
+            const grit=(.7*air+.28*noise)*Math.exp(-45*t);
+            sample=grit+(.57*Math.sin(phase)+.32*Math.sin(phase*2.7)+1.2*low)*Math.exp(-11*t);
         } else if (kind === 'crush') {
             phase += 2 * Math.PI * (67 + 156 * Math.exp(-44*t)) / rate;
             const strike = (.55*noise + .5*air) * Math.exp(-t*90);
@@ -66,7 +70,7 @@ function texture(kind, seconds) {
         }
         out[i] = Math.tanh(sample) * Math.min(1, t * 1100, (seconds - t) * 100);
     }
-    if (kind === 'impact' || kind === 'crush') {
+    if (kind === 'impact' || kind === 'crush' || kind === 'fault') {
         // Match impact energy across randomized attacks and sample rates.
         // Only the short crest approaches the soft ceiling; the master
         // limiter still handles simultaneous damage and rune events.
@@ -104,6 +108,7 @@ function unlock() {
                 ice: texture('ice', .25), rustle: texture('rustle', .18),
                 guard: texture('guard', .36), hearth: texture('hearth', .76),
                 fallen: texture('fallen', .43),
+                fault: texture('fault', .36),
                 break: texture('break', .26), blade: texture('blade', .32)
             };
         }
