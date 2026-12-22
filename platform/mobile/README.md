@@ -1,4 +1,4 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 10 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 11 · 3D
 
 A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
@@ -47,17 +47,26 @@ Append `?practice` to the page URL for the older three-wave drill.
 ### Try the tower immediately
 
 Tap **北塔试招** on the title, select 收索 or 跃灯, then pick a weapon.
-Hold attack to keep the previous assist or drag from attack to set a
-direction independently of the movement stick. Each swing commits its
-own sector. You can turn the next swing or dodge during the current one.
-On a clear, tap 结算 for the result. 再战 keeps the loadout, 换招换武器
-reopens selection and 返回第一章 returns to the title. Defeat also offers
-immediate retry. The shortcut uses the chapter encounter without a rune
-or a save. In the story, pause to switch cord type.
+Holding attack shows 辅助 and aims for you. Drag from attack to switch to
+定向. The arrow on the button follows your finger and the floor arrow
+shows the direction of the next swing. Movement stays independent. A
+swing retains the sector it started with. Returning to center, releasing
+or cancelling clears the drag. After rotating the phone, touch again.
 
-- 投灯 (E) aims at the nearest visible enemy or along manual aim.
-  After three 30 Hz ticks it pins enemies in a 36-unit circle for 24 ticks.
-  The lamp stays for 96 ticks. Throw again after 66 ticks to replace it.
+After a win, tap 结算. 普通再战 starts a normal rematch. 广灯再战 equips
+the broader lamp and starts immediately. The new ring extends to 50 units
+instead of 36. Throw from the starting point to catch both enemies,
+then pull the pair or leap in. The unlinked close pulse keeps its normal
+radius. Losing gives no new reward. 原装备重试 keeps your current kit.
+换招换武器 reopens selection, and 返回第一章 returns to the title. The
+shortcut never writes a checkpoint. Broad lamps stay in this trial only.
+During the story you can still switch cord type on pause.
+
+- 投灯 (E) aims at the closest visible foe with a clear path. The assisted
+  cast stops at that target or 92 units, whichever is closer. Manual aim
+  throws at full range. Walls stop both. After three 30 Hz ticks it pins
+  enemies in the circle for 24 ticks. The lamp stays for 96 ticks. Throw
+  again after 66 ticks to replace it.
 - 震断 (R) interrupts near the cast point after two ticks. With a lamp
   it acts at the lamp instead. 收索 pulls survivors towards you. 跃灯
   sends you to the lamp, even if it missed, to cross the room or approach
@@ -66,7 +75,10 @@ or a save. In the story, pause to switch cord type.
   finishes. A dodge cancels travel. A released attack never queues a swing.
 - At 60% health or below, the free sentinel can mark a narrow red lane
   once. It locks direction for 27 ticks. Walk out sideways, dodge or
-  interrupt before the moving bar reaches the end. Ordinary attacks alone
+  interrupt before the moving bar reaches the end. The mint arcs show
+  an 18-tick opening after evading or interrupting the charge. A freeze
+  holds the warning. Only a real contact gets the heavy fracture cue.
+  Ordinary attacks alone
   can clear both the drill and the chapter.
 
 In the chapter browser entry, I/J/K/L aim up/left/down/right. On standard
@@ -149,6 +161,7 @@ bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
 sh tests/mobile/check.sh
 python3 platform/mobile/build.py
 node tests/mobile/cord.cjs
+COMPACT=1 node tests/mobile/cord.cjs
 node tests/mobile/chapter.cjs
 node tests/mobile/pace.cjs
 node tests/mobile/graphics.cjs
@@ -164,7 +177,11 @@ sh tools/build_host.sh
 build/tests
 ```
 
-The cord check enters the tower through the actual title, tests opposite
+The cord check covers 390×844 and 844×390. COMPACT=1 adds the smaller
+320×568 and 568×320 pair in a separate run. It checks ordinary and broad
+hit counts, loss and retry, a restored story checkpoint, rotated drag
+cancellation and lane hit versus interruption audio.
+It enters the tower through the actual title, tests opposite
 displacements, Web Audio starts at contacts, held attack through a clear,
 loss and rematch, touch cancellation, keyboard and a synthetic standard
 controller. It advances one display update per logic step for exact event
