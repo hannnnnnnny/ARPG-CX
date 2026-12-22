@@ -349,7 +349,7 @@ function createRoom(canvas) {
         const x=s[1],z=s[2], heavy=read(27), roll=read(12), attack=read(11);
         const swinging=attack&&!roll&&!s[8], hit=!!s[6];
         const aim=s[5]*tau/64, face=swinging ? Math.PI/2-aim :
-            roll ? Math.atan2(s[11],s[12]) : s[9]||s[10] ? Math.atan2(s[9],s[10]) : s[3]*1.12;
+            roll ? Math.atan2(s[11],s[12]) : read(45) ? Math.PI/2-read(46)*tau/64 : s[9]||s[10] ? Math.atan2(s[9],s[10]) : s[3]*1.12;
         const step=still||!s[4]?0:sin(t*.55);
         // Wind up only inside the existing cooldown while held. The first
         // press and a dodge cancel remain immediate simulation events.
@@ -483,14 +483,15 @@ function createRoom(canvas) {
         const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
         const sentinel=big&&chapter&&beat===8;
-        const progress=wind?1-wind/s[i+6]:0;
+        const lane=sentinel&&read(63);
+        const progress=wind?1-wind/(lane?read(69):s[i+6]):0;
         const release=still?0:s[i+14]/5;
         const stagger=still?0:s[i+15]/3;
         const side=Math.atan2(s[1]-x,s[2]-z);
         const stride=still||!s[i+12]?0:sin(t*.41);
         at(x,z);
         ring(0,0,.23,big?11:7,12,ink,0,tau,16);
-        if(wind){
+        if(wind&&!lane){
             ring(0,0,.52,r,1.8,frozen?0x7ec6ff:0xff4c42);
             ring(0,0,.56,r*progress,1.4,frozen?0xe0ffff:0xffb249);
             if(!frozen)for(let k=0;k<8;k++){
@@ -499,7 +500,7 @@ function createRoom(canvas) {
             }
         }
         // Close the four notches on the same radius and clock as the blow.
-        if(sentinel&&wind&&!frozen){
+        if(sentinel&&wind&&!lane&&!frozen){
             for(let q=0;q<4;q++){
                 const a=q*tau/4, d=still?r-4:r-10+progress*8;
                 ring(0,0,1,d,2.5,0xffe08d,a-.26,.52,6);
@@ -690,10 +691,59 @@ function createRoom(canvas) {
         gl.viewport(0,0,canvas.width,canvas.height);
     }
     resize();
+    function groundSigns(s,alpha,still){
+        // Lock the stripe to the captured endpoints, even if the hero turns.
+        if(read(63)||read(70)){
+            const x=read(64),z=read(65),dx=read(66)-x,dz=read(67)-z;
+            const length=Math.hypot(dx,dz),r=read(68);
+            at(x,z,Math.atan2(dx,dz));
+            if(read(63)){
+                const cold=read(44),front=length*(1-read(42)/read(69));
+                solid(0,length/2,.38,2*r,length,.04,cold?0x254565:0x822533);
+                for(const sign of [-1,1])
+                    solid(sign*(r-1),length/2,.48,2,length,.06,cold?mint:0xff5336);
+                solid(0,front,.62,r*2,2,.04,cold?0xccffff:0xffe48a);
+                for(let y=15;y<length;y+=12)
+                    diamond(0,y,.55,2.2,cold?mint:y<front?0xffd680:0xec6347);
+            }else solid(0,length/2,.46,read(70)*.44,length,.04,0xffbc86);
+        }
+        if(read(45)&&!read(12)){
+            const a=read(46)*tau/64,reach=read(30),half=read(31)*tau/64;
+            at(s[1],s[2]);
+            ring(0,0,.73,reach,.85,mint,a-half,2*half,24);
+            diamond(reach*cos(a),reach*sin(a),.9,2.6,0xd7fff5);
+        }
+        const lift=read(50),life=read(51),wind=read(52),after=read(53);
+        if(!(lift||life||wind||after))return;
+        const x=read(54),z=read(55),r=read(60),step=read(62);
+        const color=step?0xf7abff:mint;
+        at();
+        if(lift||life||wind){
+            ring(x,z,.66,r,wind?2:1,color);
+            const q=still?1:Math.min(1,(3-lift+alpha)/3);
+            lantern(x+(read(56)-x)*(1-q),z+(read(57)-z)*(1-q),1+24*sin(Math.PI*q));
+        }
+        if(after&&read(58)){
+            ring(x,z,2,r*(still?1:.5+after/14),1+after*.25,0xffe3a2);
+        }
+        if(life||read(59)){
+            const d=Math.hypot(x-s[1],z-s[2]);
+            at(s[1],s[2],Math.atan2(x-s[1],z-s[2]));
+            solid(0,d/2,2,1,d,.1,color);
+            for(let y=12;y<d-6;y+=14){
+                for(const side of [-1,1]){
+                    vertex(0,y+3*(step?1:-1),2.4,0xffffff);
+                    vertex(0,y-2*(step?1:-1),2.4,color);
+                    vertex(side*4,y-2*(step?1:-1),2.4,color);
+                }
+            }
+        }
+    }
     function render(scene,alpha,still) {
         const t=read(14)+alpha;
         backdrop();
         n=0;
+        if(chapter&&!exploring())groundSigns(scene,alpha,still);
         knight(scene,t,alpha,still);
         for(let i=16;scene[i];i+=16){
             if(scene[i]<=3) foe(scene,i,t,still);

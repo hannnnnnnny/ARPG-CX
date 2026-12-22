@@ -183,7 +183,7 @@ function chapterControls() {
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     if (explore) return label($('hint'),j.goal);
     const linked=read(51)||read(50);
-    for(const [id,key,text] of [['throw',48,'投灯'],['pulse',49,linked?(stepMode?'跃灯':'收索'):'震开']]){
+    for(const [id,key,text] of [['throw',48,'投灯'],['pulse',49,linked?(stepMode?'跃灯':'收索'):'震断']]){
         const el=$(id),cool=read(key);
         el.classList.toggle('cool',!!cool);
         el.classList.toggle('armed',id==='pulse'&&!!linked&&!cool);
