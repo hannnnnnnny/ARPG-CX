@@ -308,6 +308,34 @@ static void lantern_test(void)
     release_for(3);
     assert(!w->lamp.hit_count && !w->hs.hits);
     puts("PASS  far target beyond footprint, deliberate full-range miss past close foe");
+
+    setup(-150,0); /* synthetic out-of-room position, behind the west wall */
+    w->chapter = true;
+    w->mon[0].stun = 60;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(212));
+    release_for(3);
+    assert(!w->lamp.hit_count);
+    for (int extra=0; extra<=1; ++extra) {
+        setup(142,0);
+        w->mon[0].x += extra; /* exact radius, then 1/256 pixel beyond */
+        w->mon[0].stun = 60;
+        w->chapter = w->aimed = w->lamp.wide = true;
+        command(LAMP_CAST,0);
+        release_for(3);
+        assert(lamp_radius(&w->lamp) == 50 && w->lamp.hit_count == 1-extra);
+        fx place = w->lamp.x;
+        command(LAMP_PULSE,0);
+        release_for(2);
+        assert(w->lamp.x == place && w->lamp.hit_count == 1-extra);
+    }
+    setup(40,0);
+    w->mon[0].stun = 60;
+    w->chapter = w->lamp.wide = true;
+    command(LAMP_PULSE,0);
+    release_for(2);
+    assert(lamp_radius(&w->lamp) == 36 && !w->lamp.hit_count);
+    puts("PASS  out-of-room ignored, wide linked edge, subpixel miss, unchanged close pulse");
     setup(35,0);
     w->chapter = true;
     command(0,BTN_DODGE);
