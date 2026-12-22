@@ -116,9 +116,9 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 09 · 3D');
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 10 · 3D');
     if (s === 'start') {
-        if (!chapter) label(document.querySelector('footer'), '弧光版 09 · 3D　◆　灰烬试炼　◆　无存档');
+        if (!chapter) label(document.querySelector('footer'), '弧光版 10 · 3D　◆　灰烬试炼　◆　无存档');
         $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +
@@ -128,9 +128,18 @@ function show(s) {
         activate('go', () => begin(0));
         activate('cleaver', () => begin(1));
     }
+    if (s === 'duel') return towerMenu();
     if (s === 'pause') panel('已暂停', (current()?.goal || '战场已冻结') +
         (saveFailed ? '<br>本机无法保存，可继续本局' : remember ? '<br>本机续玩已开启' : ''), '继续', () => show('play'));
+    if (s === 'pause'&&chapter) {
+        cordButton();
+        if(trial){
+            $('modal').insertAdjacentHTML('beforeend','<button id=back>返回第一章</button>');
+            activate('back',backHome);
+        }
+    }
     if (s === 'win' || s === 'loss') {
+        if (trial) return trialResult(s==='win');
         if (chapter) return chapterResult(s === 'win');
         const summary = ['击杀 ' + read(3) + ' / 5', '破势 ' + read(19) + ' 次 · 夺盾 ' + read(20) + ' 次',
             '去程 ' + read(21) + ' 击 · 回程 ' + read(22) + ' 击'][read(18)];
@@ -158,7 +167,7 @@ function equip(id) {
 function begin(id) {
     unlock();
     remember = chapter && mode === 'start' && $('remember').getAttribute('aria-pressed') === 'true';
-    saveFailed = false;
+    trial=stepMode=saveFailed=false;
     heavy = id;
     w.start(id);
     beat = checkpoint = 0;
@@ -246,7 +255,7 @@ onkeydown = e => {
     if (!room || e.repeat) return;
     const bit = keys[e.code];
     if (bit || e.code === 'Enter') e.preventDefault();
-    if (mode === 'start' && (e.code === 'Enter' || e.code === 'Space')
+    if (mode!=='play' && (e.code === 'Enter' || e.code === 'Space')
         && $('modal').contains(document.activeElement) && document.activeElement.matches('button')) {
         document.activeElement.click();
         return;
@@ -262,6 +271,8 @@ onkeydown = e => {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
             ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
         if (pick) choose(pick);
+    } else if ((mode==='duel'||trial&&['win','loss'].includes(mode))&&['Digit1','Digit2'].includes(e.code)) {
+        towerRun(Number(e.code==='Digit2'));
     } else if (['start','win','loss'].includes(mode) && ['Digit1','Digit2'].includes(e.code)) {
         begin(Number(e.code === 'Digit2'));
     } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
