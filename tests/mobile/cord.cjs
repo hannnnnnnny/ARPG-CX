@@ -1,0 +1,190 @@
+// Use Chromium touch and keyboard events and a synthetic standard gamepad.
+// A controlled rAF clock also lets us read the framebuffer on a cast tick.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const dir = path.resolve(__dirname,'../../build/mobile');
+async function run(browser,url,width,height,leap) {
+    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,
+        reducedMotion:leap?'reduce':'no-preference'});
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+    page.setDefaultTimeout(15000);
+    await page.addInitScript(()=>{
+        let queue=[], now=.01;
+        window.requestAnimationFrame=f=>queue.push(f);
+        window.step=(dt=1000/30+1e-6)=>{
+            const batch=queue;
+            queue=[];
+            now+=dt;
+            for(const f of batch)f(now);
+        };
+        window.notes=[];
+        const start=AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start=function(...args) {
+            notes.push([Object.keys(bank).find(k=>bank[k]===this.buffer),beat,read(14)]);
+            return start.apply(this,args);
+        };
+    });
+    await page.goto(url);
+    const tap=async id=>{
+        const target=page.locator('#'+id);
+        await target.waitFor({state:'visible'});
+        const r=await target.boundingBox();
+        assert(r.x>=0 && r.y>=0 && r.x+r.width<=width+.5 && r.y+r.height<=height+.5,id);
+        await target.tap();
+    };
+    const cdp=await page.context().newCDPSession(page);
+    const shot=name=>process.env.SHOTS && page.screenshot({path:path.join(process.env.SHOTS,width+'-'+name+'.png')});
+    const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints});
+    const center=async (key,id)=>{
+        const r=await page.locator('#'+key).boundingBox();
+        return {id,x:r.x+r.width/2,y:r.y+r.height/2};
+    };
+    const tick=(n=1)=>page.evaluate(n=>{
+        while(n-->0)window.step();
+        return {mode,beat,stepMode,t:read(14),hp:read(1),x:read(8),enemy:read(15),kills:read(3),
+            lift:read(50),life:read(51),wind:read(52),after:read(53),count:read(58),travel:read(59),
+            aim:read(45),angle:read(46),captured:read(47),attack:read(11),roll:read(12),lane:read(63)};
+    },n);
+    await page.waitForSelector('#trial');
+    await shot('title');
+    await tap('trial');
+    if(leap)await tap('cord');
+    await shot('loadout');
+    await tap(leap?'cleaver':'go');
+    const start=await tick(6);
+    assert.equal(start.t,0);
+    assert.equal(start.stepMode,leap);
+    await shot('ready');
+    await tap('throw');
+    const cast=await tick();
+    console.log(width,'cast',cast);
+    assert.equal(cast.lift,3);
+    await tap('pulse');
+    assert.equal((await tick(2)).after,0);
+    const landed=await tick();
+    assert.equal(landed.wind,2);
+    assert(landed.count>0);
+    await shot('anchor');
+    const contact=await tick(2);
+    assert.equal(contact.after,7);
+    assert(contact.count>0);
+    assert.equal(contact.travel,4);
+    const finish=await tick(4);
+    console.log(width,'lamp',landed.t,'pulse',contact.t,'hero and target',start.x,start.enemy,'=>',finish.x,finish.enemy);
+    if(leap)assert(finish.x>start.x+65 && finish.enemy>start.x+60);
+    else assert(finish.x===start.x && finish.enemy<start.x+32);
+    const audio=await page.evaluate(()=>notes.filter(([k])=>k==='guard'));
+    for(const time of [landed.t,contact.t])assert(audio.some(a=>a[2]===time),JSON.stringify(audio));
+    const atk=await center('atk',1);
+    await touch('Start',atk);
+    const result=await page.evaluate(()=>{
+        let lane=0;
+        for(let i=0;i<500&&beat===8&&mode==='play';i++){
+            window.step();
+            if(read(63)){lane=read(42);break;}
+        }
+        return {lane,beat,mode};
+    });
+    if(result.lane)await shot('lane');
+    const won=await page.evaluate(()=>{
+        for(let i=0;i<500&&beat===8&&mode==='play';i++)window.step();
+        const end=read(14);
+        window.step();
+        return {end,beat,mode,held:held.size,next:read(14),phase:read(71)};
+    });
+    console.log(width,result,won);
+    assert.equal(won.beat,9);
+    assert.equal(won.next,won.end+1);
+    assert.equal(won.held,1);
+    await touch('End');
+    await tap('use');
+    assert.equal((await tick()).mode,'win');
+    await shot('result');
+    await tap('go');
+    const retry=await tick();
+    assert.deepEqual(retry,start);
+    await tap('atk');
+    const loss=await page.evaluate(()=>{
+        for(let i=0;i<500&&mode==='play';i++)window.step(96);
+        return mode;
+    });
+    assert.equal(loss,'loss');
+    await tap('go');
+    assert.deepEqual(await tick(),start);
+    console.log(width,'win, defeat and clean retry PASS');
+    const pad=await center('pad',2),steer={...pad,x:pad.x+33},left={...atk,x:atk.x-40};
+    await touch('Start',atk,pad);
+    await touch('Move',left,steer);
+    const opposite=await tick();
+    console.log(width,'strafe',opposite);
+    assert(opposite.x>start.x && opposite.aim && Math.abs(opposite.captured)===32);
+    await touch('Start',left,steer,await center('roll',3));
+    assert((await tick()).roll>0);
+    await touch('Cancel');
+    const released=await tick(11);
+    assert(!released.aim&&!released.attack);
+    assert.equal(released.x,(await tick()).x);
+    await page.keyboard.down('a');
+    await page.keyboard.down('l');
+    await page.keyboard.press('e');
+    const keys=await tick();
+    assert(keys.aim&&keys.angle===0&&keys.x<released.x&&keys.lift===3);
+    await page.keyboard.up('a');
+    await page.keyboard.up('l');
+    await page.keyboard.press('p');
+    await tap('back');
+    assert.equal((await tick()).mode,'start');
+    const button=async (mask,axes=[0,0,0,0])=>page.evaluate(({mask,axes})=>{
+        const gp={mapping:'standard',axes,buttons:Array.from({length:16},(_,i)=>({pressed:!!(mask&1<<i)}))};
+        Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[gp]});
+        window.step();
+        return mode;
+    },{mask,axes});
+    await button(0);
+    assert.equal(await button(1),'duel');
+    assert.equal(await button(1),'duel'); // opening press cannot toggle the cord
+    await button(0);
+    await button(1<<13);
+    await button(0);
+    assert.equal(await button(1),'play');
+    await button(0);
+    const strafe=[1,0,-1,0];
+    await button(4|16,strafe);
+    const gp=await tick(0);
+    assert(gp.x>start.x&&gp.aim&&gp.captured===32&&gp.attack&&gp.lift===3&&!gp.stepMode);
+    await button(32,strafe);
+    const whiff=await tick(4);
+    assert.equal(whiff.count,0);
+    assert.equal(whiff.after,7);
+    assert.equal(whiff.kills,0);
+    assert.equal(whiff.travel,4);
+    await button(2);
+    assert((await tick(0)).roll>0);
+    await button(512);
+    assert.equal((await tick()).mode,'pause');
+    await button(0);
+    await button(1);
+    await button(4,strafe);
+    assert.equal((await tick()).aim,0);
+    assert.equal(await page.evaluate(()=>canvas.getContext('webgl').getError()),0);
+    console.log(width,'simultaneous touch, cancel, keys, standard pad, skill miss and pause PASS');
+    assert.deepEqual(errors,[]);
+    await page.close();
+}
+(async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+    const html = fs.readFileSync(path.join(dir,'index.html'));
+    const server = require('node:http').createServer((req,res)=>{
+        res.setHeader('content-type','text/html; charset=utf-8');
+        res.end(html);
+    });
+    try {
+        await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+        const url='http://127.0.0.1:'+server.address().port;
+        for(const [w,h] of [[390,844],[844,390]]){
+            await run(browser,url,w,h,w===844);
+        }
+    } finally { server.close(); await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});
