@@ -40,6 +40,7 @@ static void launch(World *w)
         l->x = x;
         l->y = y;
     }
+    l->linked = true;
     l->life = l->after = l->hit_count = 0;
     l->lift = 3;
     l->throw_cd = 66;
@@ -53,7 +54,7 @@ static void resolve(World *w, Profile *p, bool pulse)
     l->hit_count = 0;
     for (int i = 0; i < w->nmon; ++i) {
         Monster *m = &w->mon[i];
-        if (!m->alive || !within(m->x-l->x, m->y-l->y, LAMP_RADIUS) ||
+        if (!m->alive || !within(m->x-l->x, m->y-l->y, lamp_radius(l)) ||
             !body_line_clear(w, l->x, l->y, m->x, m->y, 1))
             continue;
         ++l->hit_count;

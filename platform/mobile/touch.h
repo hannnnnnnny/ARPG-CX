@@ -6,6 +6,11 @@
 enum { TOUCH_PLAIN, TOUCH_BREAK, TOUCH_RETURN };
 #define BREAK_REACH 26
 enum { LAMP_CAST = 1, LAMP_PULSE, LAMP_RANGE = 92, LAMP_RADIUS = 36, LAMP_TRAVEL = 5 };
+static inline int lamp_radius(const Lamp *l)
+{
+    /* Only the linked field grows. Unlinked interrupts stay close range. */
+    return l->wide && (l->lift || l->life || l->linked) ? 50 : LAMP_RADIUS;
+}
 void lamp_update(World *w, Profile *p, bool rolling);
 enum { LANE_TICKS = 27, LANE_HALF = 12 };
 bool sentinel_lane(World *w, Monster *m, bool *inside);
