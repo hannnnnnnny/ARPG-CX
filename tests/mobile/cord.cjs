@@ -121,9 +121,13 @@ async function run(browser,url,width,height,leap) {
     const opposite=await tick();
     assert.equal(opposite.t,1);
     assert(opposite.x>start.x && opposite.aim && Math.abs(opposite.captured)===32);
+    const guide=()=>page.locator('#atk').getAttribute('data-direction');
+    assert.equal(await guide(),'manual');
+    await shot('aim');
     await touch('Start',left,steer,await center('roll',3));
     assert((await tick()).roll>0);
     await touch('Cancel');
+    assert.equal(await guide(),null);
     const released=await tick(11);
     assert(!released.aim&&!released.attack);
     assert.equal(released.x,(await tick()).x);
@@ -134,6 +138,25 @@ async function run(browser,url,width,height,leap) {
     assert(keys.aim&&keys.angle===0&&keys.x<released.x&&keys.lift===3);
     await page.keyboard.up('a');
     await page.keyboard.up('l');
+    // A deliberate drag released within one tick retains one directed swing,
+    // but the next update no longer aims or repeats it.
+    await tick(15);
+    await touch('Start',atk);
+    await touch('Move',left);
+    await touch('End');
+    assert.equal(await guide(),null);
+    assert.equal(Math.abs((await tick()).captured),32);
+    assert(!(await tick()).aim);
+    await touch('Start',atk,pad);
+    await touch('Move',left,steer);
+    assert((await tick()).aim);
+    await page.setViewportSize({width:height,height:width});
+    await page.waitForFunction(()=>!pointerAim,null,{polling:15});
+    assert.equal(await guide(),null);
+    assert(!(await tick()).aim);
+    assert(await page.evaluate(()=>!held.size&&stick===null));
+    await touch('Cancel');
+    await page.setViewportSize({width,height});
     await page.keyboard.press('p');
     await tap('back');
     assert.equal((await tick()).mode,'start');
