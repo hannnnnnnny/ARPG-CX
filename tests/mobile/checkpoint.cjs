@@ -62,22 +62,34 @@ async function check(browser,url,width,height) {
     assert.equal(await stored(),after);
     await open('reload');await release();
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+width+'-resume.png'});
+    await tap('trial');await tap('cord');await tap('go');
+    await tap('throw');await page.evaluate(()=>run(30));
+    await tap('pause');await tap('back');
+    assert.equal(await stored(),after);
     await tap('resume');
+    assert.equal(await page.evaluate(()=>stepMode),false);
     await page.evaluate(()=>run(120));
     assert.deepEqual(await status(),fresh(3,1,7,0));
     await tap('atk');await page.evaluate(()=>run(1100));
     assert.equal(await page.evaluate(()=>mode),'loss');
     await tap('go');
     assert.deepEqual(await status(),fresh(3,1,7,0));
+    await tap('pause');await tap('cord');await tap('go');
+    await tap('atk');await page.evaluate(()=>run(1100));await tap('go');
+    const changed=await stored();
+    assert.deepEqual(JSON.parse(changed),{...JSON.parse(after),step:true});
+    await open('reload');await tap('resume');
+    assert.equal(await page.evaluate(()=>stepMode),true);
+    assert.deepEqual(await status(),fresh(3,1,7,0));
     await open('reload');await tap('go');await tap('use');await tap('go');
-    assert.equal(await stored(),after);
+    assert.equal(await stored(),changed);
     await open(url+'?practice');assert.equal(await hasStop(),0);
     await tap('go');await tap('atk');await page.evaluate(()=>run(80));
-    assert.equal(await stored(),after);
+    assert.equal(await stored(),changed);
     await open();
     await page.evaluate(()=>{
         for(const raw of ['{','null','[]','x'.repeat(999),...[
-            {version:2},{beat:9},{beat:'3'},{beat:1},{heavy:true},{style:1},{rune:-1}
+            {version:2},{step:'false'},{beat:9},{beat:'3'},{beat:1},{heavy:true},{style:1},{rune:-1}
         ].map(d=>JSON.stringify({...readStopFixture(),...d}))]){
             localStorage.setItem(saveKey,raw);
             if(readStop())throw Error('invalid stop accepted');
