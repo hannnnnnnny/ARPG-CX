@@ -296,6 +296,8 @@ typedef struct {
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
     bool tower, wick_taken;
+    int lane, lane_end; /* 0 ready, 1 winding, 2 spent */
+    fx lane_x, lane_y, lane_dx, lane_dy;
     Lamp lamp;
     bool aimed;
     int8_t aim;  /* 1/64 turn, independent of movement and the last swing */

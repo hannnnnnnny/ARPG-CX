@@ -357,6 +357,15 @@ API(readout)(int key)
     case 60: return LAMP_RADIUS;
     case 61: return w->lamp.pending;
     case 62: return w->lamp.step;
+    case 63: return w->tower && w->mon[1].alive && w->lane == 1 && w->mon[1].windup;
+    case 64: return FX_TO_INT(w->lane_x);
+    case 65: return FX_TO_INT(w->lane_y);
+    case 66: return FX_TO_INT(w->lane_x + w->lane_dx);
+    case 67: return FX_TO_INT(w->lane_y + w->lane_dy);
+    case 68: return LANE_HALF;
+    case 69: return LANE_TICKS;
+    case 70: return MAX(0, w->lane_end - w->tick);
+    case 71: return w->lane;
     default: return 0;
     }
 }

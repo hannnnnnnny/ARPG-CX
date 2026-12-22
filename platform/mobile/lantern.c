@@ -134,3 +134,36 @@ void lamp_update(World *w, Profile *p, bool rolling)
     }
     if (!--l->grace) l->pending = 0;
 }
+
+/* Once, at 60% life, commit to a straight strip. Capture the endpoints in
+ * whole ground pixels so the projected rectangle is exactly the test area.
+ * The standard windup handles stuns, freezing, interrupts and damage. */
+bool sentinel_lane(World *w, Monster *m, bool *inside)
+{
+    if (!w->lane && m->hp <= m->max_hp * .6) {
+        fx dx = w->h.x - m->x, dy = w->h.y - m->y;
+        if (!dx && !dy) dx = FX_ONE;
+        step_toward(0, 0, dx*100, dy*100, FX(72), &dx, &dy);
+        w->lane_x = FX_FROM_INT(FX_TO_INT(m->x));
+        w->lane_y = FX_FROM_INT(FX_TO_INT(m->y));
+        w->lane_dx = FX_FROM_INT(CLAMP(FX_TO_INT(m->x+dx),53,266))-w->lane_x;
+        w->lane_dy = FX_FROM_INT(CLAMP(FX_TO_INT(m->y+dy),53,154))-w->lane_y;
+        if (!w->lane_dx && !w->lane_dy) return false;
+        w->lane = 1;
+        m->windup = LANE_TICKS;
+        return true;
+    }
+    if (w->lane != 1) return false;
+    if (!m->windup) {
+        w->lane = 2; /* cancelled, no release */
+    } else if (m->windup == 1) {
+        int64_t dx = FX_TO_INT(w->lane_dx), dy = FX_TO_INT(w->lane_dy);
+        int64_t x = w->h.x - w->lane_x, y = w->h.y - w->lane_y;
+        int64_t length2 = dx*dx + dy*dy, forward = x*dx + y*dy, across = x*dy - y*dx;
+        *inside = forward >= 0 && forward <= length2*FX_ONE &&
+                  across*across <= length2*FX(LANE_HALF)*FX(LANE_HALF);
+        w->lane = 2;
+        w->lane_end = w->tick + 6;
+    }
+    return false;
+}

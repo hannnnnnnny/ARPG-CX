@@ -7,6 +7,8 @@ enum { TOUCH_PLAIN, TOUCH_BREAK, TOUCH_RETURN };
 #define BREAK_REACH 26
 enum { LAMP_CAST = 1, LAMP_PULSE, LAMP_RANGE = 92, LAMP_RADIUS = 36, LAMP_TRAVEL = 5 };
 void lamp_update(World *w, Profile *p, bool rolling);
+enum { LANE_TICKS = 27, LANE_HALF = 12 };
+bool sentinel_lane(World *w, Monster *m, bool *inside);
 /* One shared profile for combat and scene projection. Angle units are
  * 1/64 turn, cadence and poses are simulation ticks. */
 typedef struct { int reach, half_arc, interval, pose; double power; } TouchWeapon;
