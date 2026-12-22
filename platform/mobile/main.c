@@ -366,6 +366,8 @@ API(readout)(int key)
     case 69: return LANE_TICKS;
     case 70: return MAX(0, w->lane_end - w->tick);
     case 71: return w->lane;
+    case 72: return w->lamp.x; /* subpixel landing and pulse origin */
+    case 73: return w->lamp.y;
     default: return 0;
     }
 }

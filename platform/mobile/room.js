@@ -707,7 +707,7 @@ function createRoom(canvas) {
                     diamond(0,y,.55,2.2,cold?mint:y<front?0xffd680:0xec6347);
             }else solid(0,length/2,.46,read(70)*.44,length,.04,0xffbc86);
         }
-        if(read(45)&&!read(12)){
+        if(read(45)&&!read(12)&&(pointerAim||arrowAim||controller?.dx||controller?.dy)){
             const a=read(46)*tau/64,reach=read(30);
             const charged=read(34)===(read(27)?1:2);
             const half=charged?(read(27)?tau/4:tau/2):read(31)*tau/64;
@@ -723,11 +723,11 @@ function createRoom(canvas) {
         }
         const lift=read(50),life=read(51),wind=read(52),after=read(53);
         if(!(lift||life||wind||after))return;
-        const x=read(54),z=read(55),r=read(60),step=read(62);
+        const x=read(72)/256,z=read(73)/256,r=read(60),step=read(62);
         const color=step?0xf7abff:mint;
         at();
         if(lift||life||wind){
-            ring(x,z,.66,r,wind?2:1,color);
+            ring(x,z,.66,r,wind?2:1,color,0,tau,56);
             const q=still?1:Math.min(1,(3-lift+alpha)/3);
             lantern(x+(read(56)-x)*(1-q),z+(read(57)-z)*(1-q),1+24*sin(Math.PI*q));
         }
