@@ -7,6 +7,7 @@
 #include "core/sound.h"
 #include "i18n/i18n.h"
 #include <string.h>
+#include <math.h>
 
 static Game g;
 static Input in;
@@ -126,6 +127,15 @@ enum { WICK_X = 116, WICK_Y = 104, WICK_RADIUS = 11 };
 static int wick_radius(const World *w)
 {
     return w->tower && !w->wick_taken && w->kills < 2 ? WICK_RADIUS : 0;
+}
+
+API(aim)(int x, int y)
+{
+    World *w = &g.s.w;
+    w->aimed = w->chapter && (x || y);
+    if (w->aimed)
+        w->aim = (int)lround(atan2(y, x) * (32.0 / 3.141592653589793));
+    return w->aimed;
 }
 
 API(tick)(int buttons, int x, int y)
@@ -313,6 +323,9 @@ API(readout)(int key)
     case 42: return w->tower && w->mon[1].alive ? w->mon[1].windup : 0;
     case 43: return w->wick_taken;
     case 44: return w->tower && w->mon[1].alive && w->mon[1].freeze;
+    case 45: return w->aimed;
+    case 46: return w->aim;
+    case 47: return w->sweep;
     default: return 0;
     }
 }

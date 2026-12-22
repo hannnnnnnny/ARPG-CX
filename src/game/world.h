@@ -286,6 +286,8 @@ typedef struct {
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
     bool tower, wick_taken;
+    bool aimed;
+    int8_t aim;  /* 1/64 turn, independent of movement and the last swing */
     int tower_impact, impact_x, impact_y; /* resolved sentinel strike, fixed ground position */
     uint8_t links;
     int last_contact;

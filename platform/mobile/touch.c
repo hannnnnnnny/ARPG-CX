@@ -22,6 +22,17 @@ static bool reachable(const World *w, const Monster *m)
         && body_line_clear(w, w->h.x, w->h.y, m->x, m->y, 1);
 }
 
+static bool in_sweep(const World *w, const Monster *m, int angle, bool finisher)
+{
+    const TouchWeapon *weapon = touch_weapon(w);
+    int ux = isin(angle + 16), uy = isin(angle);
+    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
+    int64_t dot = dx * ux + dy * uy, side = dx * uy - dy * ux;
+    if (finisher)
+        return !w->weapon_heavy || dot >= 0;
+    return dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc);
+}
+
 /* Prefer an enemy ahead of the stick, but allow strafing away from a
  * solitary foe without losing aim. Never translate the hero to attack. */
 int touch_target(const World *w)
@@ -30,6 +41,9 @@ int touch_target(const World *w)
     for (i = 0; i < w->nmon; i++) {
         const Monster *m = &w->mon[i];
         if (reachable(w, m)) {
+            bool finish = touch_links(w) == (w->weapon_heavy ? 1 : 2);
+            if (w->aimed && !in_sweep(w, m, w->aim, finish))
+                continue;
             int d = dist_px(w->h.x, w->h.y, m->x, m->y);
             if ((m->x - w->h.x) * w->cmd.mx + (m->y - w->h.y) * w->cmd.my < 0)
                 d += 12;
@@ -86,18 +100,13 @@ bool touch_cleave(World *w, Profile *p, int skill)
     w->finisher = links == (w->weapon_heavy ? 1 : 2);
     w->shove_targets = 0;
     Hit hit = skill_hit(w, skill, weapon->power * (w->finisher && !w->weapon_heavy ? 1.65 : 1));
-    int ux = isin(w->sweep + 16), uy = isin(w->sweep), i;
+    int i;
     bool landed = false;
     for (i = 0; i < w->nmon; i++) {
         Monster *m = &w->mon[i];
         if (!reachable(w, m))
             continue;
-        int dx = m->x - w->h.x, dy = m->y - w->h.y;
-        int dot = dx * ux + dy * uy, side = dx * uy - dy * ux;
-        bool inside = dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc);
-        if (w->finisher)
-            inside = !w->weapon_heavy || dot >= 0;
-        if (inside) {
+        if (in_sweep(w, m, w->sweep, w->finisher)) {
             if (w->finisher && w->weapon_heavy)
                 w->shove_targets |= UINT64_C(1) << i;
             deal_damage(w, p, i, &hit);
@@ -230,11 +239,15 @@ void touch_strike(World *w, Profile *p, int period)
         return;
     const Monster *m = target < 0 ? NULL : &w->mon[target];
     int dx = m ? m->x - h->x : mx, dy = m ? m->y - h->y : my;
+    if (w->aimed) {
+        dx = isin(w->aim + 16);
+        dy = isin(w->aim);
+    }
     if (!dx && !dy)
         dx = h->face;
     if (dx)
         h->face = dx > 0 ? 1 : -1;
-    w->sweep = (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
+    w->sweep = w->aimed ? w->aim : (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
     w->swing_face = 0;
     w->finisher = false;
     if (m && cast_skill(w, p, skill, &w->st.b.skill[skill], m)) {
