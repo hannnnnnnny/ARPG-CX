@@ -35,6 +35,8 @@ def files(commit):
         "Extract to a new writable folder. Keep campaign saves in their original folder.\r\n"
         "Start AshenDepthsDesktop.exe and select Manual Run (Enter or pad A).\r\n"
         "Move with WASD or stick. Hold 1 or pad X to attack. Shift or pad B rolls.\r\n"
+        "Click PULL (2 / pad Y) to gather enemies, or RUSH (3 / LB) to close in.\r\n"
+        "Both share one cooldown. Roll to cancel movement.\r\n"
         "After the first fight use Up/Down for the encounter, Left/Right for a rune.\r\n"
         "Enter or A confirms. Esc or B skips the rune. Both floor seals are optional.\r\n"
         "Move up for a shield against the golem or left for haste against flankers.\r\n"
