@@ -164,7 +164,7 @@ static void link_start(World *w)
         if (d < best) { best = d; nearest = i; }
     }
     if (!mask) return;
-    w->link_cd = 54;
+    w->link_cd = PRACTICE_LINK_CD;
     w->link_ticks = 5;
     w->reel_mask = w->link_order == LINK_REEL ? mask : 0;
     int held = w->ctl.target;
