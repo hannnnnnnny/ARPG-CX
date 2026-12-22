@@ -338,10 +338,40 @@ static void lane_test(void)
         }
         command(0,0);
         assert(w->lane == 2 && !m->windup && w->lane_end > w->tick);
-        if(sidestep) assert(w->h.hp == hp && !w->tower_impact);
+        assert((w->lane_open_until > w->tick) == sidestep);
+        if(sidestep) assert(w->h.hp == hp && !w->tower_impact && m->stun == LANE_OPEN);
         else assert(w->h.hp < hp && w->tower_impact == w->tick);
     }
-    puts("PASS  fixed lane, walk clear or frame-27 contact");
+    for (int interrupt=0; interrupt<=1; ++interrupt) {
+        setup(25,0);
+        w->chapter = w->tower = true;
+        Monster *m = &w->mon[0];
+        m->type = MT_GOLEM;
+        m->max_hp = 400;
+        m->hp = 200;
+        m->aggro = 1;
+        command(0,BTN_LEFT);
+        assert(w->lane == 1 && m->windup == LANE_TICKS);
+        m->freeze = 5;
+        release_for(5);
+        assert(!m->freeze && m->windup == LANE_TICKS && !w->lane_open_until);
+        if (interrupt) {
+            command(LAMP_PULSE,0);
+            release_for(2);
+            assert(!w->lane_end && m->stun && !m->windup);
+        } else {
+            release_for(LANE_TICKS-2);
+            command(0,BTN_DODGE|BTN_LEFT);
+            release_for(1);
+            assert(w->h.dodge_t && w->lane_end);
+        }
+        assert(!w->tower_impact && w->lane_open_until == w->tick + LANE_OPEN);
+        release_for(LANE_OPEN-1);
+        assert(m->stun && w->tick < w->lane_open_until);
+        release_for(1);
+        assert(w->tick == w->lane_open_until && w->lane == 2);
+    }
+    puts("PASS  lane contact, sidestep, roll, frozen clock, instant interrupt and one recovery");
 }
 
 int main(void)
