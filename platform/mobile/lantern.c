@@ -141,6 +141,13 @@ void lamp_update(World *w, Profile *p, bool rolling)
     if (!--l->grace) l->pending = 0;
 }
 
+void sentinel_open(World *w, Monster *m)
+{
+    w->lane = 2;
+    w->lane_open_until = w->tick + LANE_OPEN;
+    m->stun = MAX(m->stun, LANE_OPEN);
+}
+
 /* Once, at 60% life, commit to a straight strip. Capture the endpoints in
  * whole ground pixels so the projected rectangle is exactly the test area.
  * The standard windup handles stuns, freezing, interrupts and damage. */

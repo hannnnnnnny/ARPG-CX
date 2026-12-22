@@ -394,6 +394,10 @@ API(readout)(int key)
     case 73: return w->lamp.y;
     case 74: return tower_won();
     case 75: return trial_room && w->lamp.wide;
+    case 76: return w->tower && w->mon[1].alive ? MAX(0, w->lane_open_until - w->tick) : 0;
+    case 77: return w->tower_impact && w->lane_end == w->tower_impact + 6 &&
+                    w->tick < w->tower_impact + 7;
+    case 78: return LANE_OPEN;
     default: return 0;
     }
 }

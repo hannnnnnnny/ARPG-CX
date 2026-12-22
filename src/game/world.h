@@ -296,6 +296,7 @@ typedef struct {
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
     bool tower, wick_taken;
+    int lane_open_until; /* actual recovery after a missed or interrupted charge */
     int lane, lane_end; /* 0 ready, 1 winding, 2 spent */
     fx lane_x, lane_y, lane_dx, lane_dy;
     Lamp lamp;

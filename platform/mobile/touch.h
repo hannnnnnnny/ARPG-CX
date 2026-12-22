@@ -12,7 +12,8 @@ static inline int lamp_radius(const Lamp *l)
     return l->wide && (l->lift || l->life || l->linked) ? 50 : LAMP_RADIUS;
 }
 void lamp_update(World *w, Profile *p, bool rolling);
-enum { LANE_TICKS = 27, LANE_HALF = 12 };
+enum { LANE_TICKS = 27, LANE_HALF = 12, LANE_OPEN = 18 };
+void sentinel_open(World *w, Monster *m);
 bool sentinel_lane(World *w, Monster *m, bool *inside);
 /* One shared profile for combat and scene projection. Angle units are
  * 1/64 turn, cadence and poses are simulation ticks. */
