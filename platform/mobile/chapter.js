@@ -189,7 +189,6 @@ function chapterControls() {
     if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     if (explore) return label($('hint'),j.goal);
-    if(trial&&read(75))label($('rune'),'广灯');
     const linked=read(51)||read(50);
     for(const [id,key,text] of [['throw',48,'投灯'],['pulse',49,linked?(stepMode?'跃灯':'收索'):'震断']]){
         const el=$(id),cool=read(key);

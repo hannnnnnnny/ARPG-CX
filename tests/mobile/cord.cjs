@@ -275,8 +275,9 @@ async function run(browser,url,width,height,leap) {
     try {
         await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
         const url='http://127.0.0.1:'+server.address().port;
-        for(const [w,h] of [[390,844],[844,390]]){
-            await run(browser,url,w,h,w===844);
+        const layouts=process.env.COMPACT?[[320,568],[568,320]]:[[390,844],[844,390]];
+        for(const [w,h] of layouts){
+            await run(browser,url,w,h,w>h);
         }
     } finally { server.close(); await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
