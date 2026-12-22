@@ -63,7 +63,15 @@ const server=http.createServer((req,res)=>{
             assert(result[3]>40);
             assert.deepEqual(result.slice(4,9),[0,null,0,0,false]);
         }
+        const attack=await page.locator('#atk').boundingBox();
+        const aim={x:attack.x+attack.width/2,y:attack.y+attack.height/2,id:2};
+        const aimingPad=await page.locator('#pad').boundingBox();
+        const moving={id:1,x:aimingPad.x+aimingPad.width*.81,y:aimingPad.y+aimingPad.height*.5};
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[moving,aim]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[moving,{...aim,x:aim.x-30}]});
+        await page.waitForFunction(()=>read(45)&&pointerAim);
         await lose();
+        assert(await page.evaluate(()=>!pointerAim&&!read(45)&&!$('atk').dataset.direction));
         await up();
         const paused=await capture();
         assert.deepEqual(paused.slice(0,3),[3,7,1]);
