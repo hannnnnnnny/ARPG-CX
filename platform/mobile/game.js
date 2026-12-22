@@ -123,9 +123,9 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 10 · 3D');
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 11 · 3D');
     if (s === 'start') {
-        if (!chapter) label(document.querySelector('footer'), '弧光版 10 · 3D　◆　灰烬试炼　◆　无存档');
+        if (!chapter) label(document.querySelector('footer'), '弧光版 11 · 3D　◆　灰烬试炼　◆　无存档');
         $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +

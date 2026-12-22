@@ -35,14 +35,15 @@ function backHome(){
     w.travel(0,0);
     show('start');
 }
-function towerRun(weapon){
+function towerRun(weapon,action=0){
+    if(!w.spar(weapon,action))return;
     unlock();
     trial=true;
     remember=saveFailed=false;
     heavy=weapon;
     equip(weapon);
-    w.start(weapon);
-    enter(8);
+    beat=checkpoint=8;
+    show('play');
 }
 function towerMenu(){
     $('modal').innerHTML='<h2>北塔试招</h2><p>拖动普攻瞄准 · 投灯后按第二招<br>点击下方切换灯索效果，再选武器</p>';
@@ -55,7 +56,13 @@ function towerMenu(){
 }
 function trialResult(win){
     panel(win?'北塔已解围':'重整旗鼓',weapons[heavy]+' · '+(stepMode?'跃灯':'收索')+' · '+
-        (read(14)/30).toFixed(1)+' 秒','再战',()=>towerRun(heavy));
+        (read(75)?'广灯 · ':'')+(read(14)/30).toFixed(1)+' 秒',
+        win?'普通再战':'原装备重试',()=>towerRun(heavy,win?0:2));
+    if(win&&read(74)){
+        $('go').insertAdjacentHTML('afterend',
+            '<button id=wide>广灯再战 · 灯圈扩大，能同时牵住两敌</button>');
+        activate('wide',()=>towerRun(heavy,1));
+    }
     $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=swap>换招换武器</button><button id=back>返回第一章</button></div>');
     activate('swap',()=>show('duel'));
     activate('back',backHome);
@@ -182,6 +189,7 @@ function chapterControls() {
     if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     if (explore) return label($('hint'),j.goal);
+    if(trial&&read(75))label($('rune'),'广灯');
     const linked=read(51)||read(50);
     for(const [id,key,text] of [['throw',48,'投灯'],['pulse',49,linked?(stepMode?'跃灯':'收索'):'震断']]){
         const el=$(id),cool=read(key);

@@ -728,6 +728,8 @@ function createRoom(canvas) {
         at();
         if(lift||life||wind){
             ring(x,z,.66,r,wind?2:1,color,0,tau,56);
+            if(read(75)&&r>36)for(let i=0;i<8;i++)
+                ring(x,z,.72,r-2,1.5,gold,i*tau/8-.11,.22,4);
             const q=still?1:Math.min(1,(3-lift+alpha)/3);
             lantern(x+(read(56)-x)*(1-q),z+(read(57)-z)*(1-q),1+24*sin(Math.PI*q));
         }
