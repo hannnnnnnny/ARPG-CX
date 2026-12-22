@@ -164,11 +164,15 @@ static void link_start(World *w)
         if (d < best) { best = d; nearest = i; }
     }
     if (!mask) return;
+    int held = w->ctl.target;
+    int target = held >= 0 && held < 3 && (mask & (1u << held)) ? held : nearest;
+    const Monster *m = &w->mon[target];
+    if (w->link_order == LINK_RUSH && dist_px(h->x,h->y,m->x,m->y) <= 13)
+        return; /* already at the stopping distance */
     w->link_cd = PRACTICE_LINK_CD;
     w->link_ticks = 5;
     w->reel_mask = w->link_order == LINK_REEL ? mask : 0;
-    int held = w->ctl.target;
-    w->rush_to = held >= 0 && held < 3 && (mask & (1u << held)) ? held : nearest;
+    w->rush_to = target;
     world_sound(w, w->reel_mask ? SND_CAST_COLD : SND_CAST_PHYS);
     for (int i=0; i<3; ++i) if (w->reel_mask & (1u << i)) {
         Monster *m = &w->mon[i];

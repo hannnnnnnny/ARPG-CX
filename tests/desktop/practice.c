@@ -776,7 +776,19 @@ static void link_actions(void)
     for (int y=3; y<=9; ++y) w->cell[y][9] = CELL_WALL;
     step(BTN_SKILL1 << 1);
     assert(!w->link_cd && !w->link_ticks);
-    puts("PASS  link retry, no forced motion after dodge, blocked group spends nothing");
+    second(RN_NONE);
+    w->mon[1].x = w->h.x + FX(9);
+    w->mon[1].y = w->h.y;
+    step(BTN_SKILL1 << 2);
+    assert(!w->link_cd && !w->link_ticks);
+    step(0);
+    input.mouse = true;
+    input.mx = FX_TO_INT(w->mon[2].x);
+    input.my = FX_TO_INT(w->mon[2].y);
+    step(BTN_MOUSE_L | BTN_RIGHT | (BTN_SKILL1 << 2));
+    assert(w->rush_to == 2 && w->link_ticks == 4 && w->h.x > FX(130));
+    puts("PASS  held click rush while strafing, close and blocked casts spend nothing");
+    puts("PASS  link retry, no forced motion after dodge");
 }
 
 static void formation_retry(void)
