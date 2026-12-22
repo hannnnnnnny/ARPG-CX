@@ -16,6 +16,7 @@ function clearPad() {
 
 function clearControls() {
     inputEpoch++;
+    resetIntent();
     keyboard = taps = 0;
     earlyRoll = false;
     clearPad();
@@ -188,8 +189,10 @@ activate('use', interact);
 $('pause').onclick = pause;
 for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
     const b = $(name);
+    if(bit===A)b.onpointermove=aimDrag;
     b.onpointerdown = e => {
         if (mode !== 'play') return;
+        if(bit===A)aimPress(e);
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
         held.set(e.pointerId, bit);
@@ -199,6 +202,7 @@ for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
     function finish(e, cancelled) {
         // Normal up is followed by lostpointercapture. Keep a deliberate
         // sub-tick tap, but never replay a cancelled or stolen pointer.
+        if(bit===A)aimRelease(e,cancelled);
         if (!held.delete(e.pointerId)) return;
         if (![...held.values()].includes(bit)) {
             if (cancelled && !(keyboard & bit)) {
@@ -250,6 +254,9 @@ onkeydown = e => {
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (exploring() && (bit === A || e.code === 'Enter')) interact();
+        else if(chapter&&directionKeys[e.code])arrowAim|=directionKeys[e.code];
+        else if(chapter&&e.code==='KeyE')order=1;
+        else if(chapter&&e.code==='KeyR')order=2;
         else if (bit) { keyboard |= bit; taps |= bit; }
     } else if (mode === 'choice') {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
@@ -259,7 +266,10 @@ onkeydown = e => {
         begin(Number(e.code === 'Digit2'));
     } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
 };
-onkeyup = e => keyboard &= ~(keys[e.code] || 0);
+onkeyup = e => {
+    keyboard &= ~(keys[e.code] || 0);
+    arrowAim &= ~(directionKeys[e.code] || 0);
+};
 onblur = pause;
 window.addEventListener('pagehide', pause);
 document.addEventListener('freeze', pause);
@@ -272,8 +282,10 @@ function loop(now) {
     prev = now;
     while (acc >= step) {
         acc -= step;
+        pollController();
         if (mode !== 'play') continue;
-        let raw = keyboard | taps;
+        direct();
+        let raw = keyboard | taps | (controller?.attack||0);
         for (const b of held.values()) raw |= b;
         // One fresh roll press can land up to two updates early. Never
         // buffer a basic attack or auto-repeat a held roll.
@@ -288,8 +300,14 @@ function loop(now) {
         const outbound = read(26) === 1;
         const tower = chapter && beat === 8;
         const openWard = tower && read(36);
-        const events = w.tick(raw, x, y);
+        const events = w.tick(raw, stick===null?controller?.mx||0:x, stick===null?controller?.my||0:y);
         const slam = tower && read(39) === 7;
+        if(chapter&&bank&&!mute){
+            if(read(50)===3)playCue('blade','cord',.32,1.37);
+            if(read(52)===2)playCue('cleave','cord',.46,.83);
+            if(read(53)===7&&read(58))playCue('guard','knot',.43,.80);
+            if(read(63)&&read(42)===read(69)&&!read(44))playCue('rustle','warning',.37,.72);
+        }
         sound(slam ? events & ~HURT : events);
         if (tower && bank && !mute) {
             if (slam) playCue('crush','hurt',.71,.76);

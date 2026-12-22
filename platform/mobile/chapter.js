@@ -18,7 +18,7 @@ const journey = [
     {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
 ];
 const chapter = !new URLSearchParams(location.search).has('practice');
-let beat = 0, checkpoint = 0;
+let beat = 0, checkpoint = 0, stepMode = false;
 const current = () => chapter ? journey[beat] : null;
 // Checkpoints contain only named journey boundaries. An uninterrupted clear
 // never touches synchronous storage. Save at a reply, exit or explicit retry

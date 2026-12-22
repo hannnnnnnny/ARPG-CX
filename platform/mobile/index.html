@@ -126,6 +126,8 @@ padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
 <button class=round id=roll><svg viewBox="0 0 32 32"><path d="M3 12h8l-5 8h7M9 6h17L13 26M18 12l-3 5h5"/></svg><span>闪避</span></button>
 <button class=round id=use hidden>交谈</button>
 <button class=round id=atk><svg viewBox="0 0 32 32"><path d="M10 20 23 5l5-1-1 6-15 12m-6-6 11 11m-6-5-6 6m-1-2 3 3"/></svg>攻击</button>
+<button class="round weave" id=throw hidden><svg viewBox="0 0 32 32"><path d="M16 2 5 14 16 29 27 14Z M11 14h10l-5 8Z M16 2v7"/></svg><span>投灯</span></button>
+<button class="round weave" id=pulse hidden><svg viewBox="0 0 32 32"><path d="M2 7 11 16 2 25 M30 7 21 16 30 25 M16 3v26"/></svg><span>收索</span></button>
 <button class=round id=heal>药水</button>
 </section>
 <section id=modal><h2>灰烬试炼</h2><p>正在点亮火把…</p></section>
@@ -139,6 +141,7 @@ const $ = id => document.getElementById(id);
 SOUND_HERE
 ROOM_HERE
 CHAPTER_HERE
+CONTROLS_HERE
 GAME_HERE
 </script>
 <!-- LICENSE_HERE -->
