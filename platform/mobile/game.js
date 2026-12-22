@@ -264,8 +264,8 @@ onkeydown = e => {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (exploring() && (bit === A || e.code === 'Enter')) interact();
         else if(chapter&&directionKeys[e.code])arrowAim|=directionKeys[e.code];
-        else if(chapter&&e.code==='KeyE')order=1;
-        else if(chapter&&e.code==='KeyR')order=2;
+        else if(chapter&&e.code==='KeyE')order|=1;
+        else if(chapter&&e.code==='KeyR')order|=2;
         else if (bit) { keyboard |= bit; taps |= bit; }
     } else if (mode === 'choice') {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',

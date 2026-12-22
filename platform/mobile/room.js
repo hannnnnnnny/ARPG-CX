@@ -708,7 +708,9 @@ function createRoom(canvas) {
             }else solid(0,length/2,.46,read(70)*.44,length,.04,0xffbc86);
         }
         if(read(45)&&!read(12)){
-            const a=read(46)*tau/64,reach=read(30),half=read(31)*tau/64;
+            const a=read(46)*tau/64,reach=read(30);
+            const charged=read(34)===(read(27)?1:2);
+            const half=charged?(read(27)?tau/4:tau/2):read(31)*tau/64;
             at(s[1],s[2]);
             ring(0,0,.73,reach,.85,mint,a-half,2*half,24);
             diamond(reach*cos(a),reach*sin(a),.9,2.6,0xd7fff5);

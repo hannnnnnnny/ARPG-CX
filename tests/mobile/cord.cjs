@@ -59,7 +59,7 @@ async function run(browser,url,width,height,leap) {
     await shot('ready');
     await tap('throw');
     const cast=await tick();
-    console.log(width,'cast',cast);
+    assert.equal(cast.t,1);
     assert.equal(cast.lift,3);
     await tap('pulse');
     assert.equal((await tick(2)).after,0);
@@ -87,7 +87,8 @@ async function run(browser,url,width,height,leap) {
         }
         return {lane,beat,mode};
     });
-    if(result.lane)await shot('lane');
+    assert.equal(result.lane,27);
+    await shot('lane');
     const won=await page.evaluate(()=>{
         for(let i=0;i<500&&beat===8&&mode==='play';i++)window.step();
         const end=read(14);
@@ -118,7 +119,7 @@ async function run(browser,url,width,height,leap) {
     await touch('Start',atk,pad);
     await touch('Move',left,steer);
     const opposite=await tick();
-    console.log(width,'strafe',opposite);
+    assert.equal(opposite.t,1);
     assert(opposite.x>start.x && opposite.aim && Math.abs(opposite.captured)===32);
     await touch('Start',left,steer,await center('roll',3));
     assert((await tick()).roll>0);
@@ -151,10 +152,10 @@ async function run(browser,url,width,height,leap) {
     assert.equal(await button(1),'play');
     await button(0);
     const strafe=[1,0,-1,0];
-    await button(4|16,strafe);
+    await button(4|16|32,strafe);
     const gp=await tick(0);
     assert(gp.x>start.x&&gp.aim&&gp.captured===32&&gp.attack&&gp.lift===3&&!gp.stepMode);
-    await button(32,strafe);
+    await button(0,strafe);
     const whiff=await tick(4);
     assert.equal(whiff.count,0);
     assert.equal(whiff.after,7);
