@@ -311,6 +311,9 @@ typedef struct {
     int8_t stick_x, stick_y, sweep; /* percent movement and captured blade angle */
 #else
     enum { MARK_NONE, MARK_WARD, MARK_HASTE } practice_mark;
+    enum { LINK_NONE, LINK_REEL, LINK_RUSH } link_order;
+    int link_cd, link_ticks, rush_to; /* desktop manual practice only */
+    unsigned reel_mask;
     int mark_x, mark_y; /* floor pixels, one optional pickup per second fight */
 #endif
     bool practice;        /* desktop arena, no loot or progression */

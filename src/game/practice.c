@@ -124,6 +124,8 @@ static void next_wave(Game *g, int rune)
     w->h.x = cell_center(last ? 12 : 7);
 #else
     w->h.x = cell_center(7);
+    w->link_cd = w->link_ticks = w->reel_mask = 0;
+    w->link_order = LINK_NONE;
 #endif
     w->h.y = cell_center(6);
     w->h.face = w->h.x > cell_center(9) ? -1 : 1;
@@ -249,6 +251,18 @@ static void choose_rune(Game *g, Input *in, bool ok)
     }
 }
 
+enum { LINK_LEFT = 4, LINK_RIGHT = 256, LINK_W = 60, LINK_Y = 174, LINK_H = 17 };
+
+static void read_link(World *w, const Input *in)
+{
+    bool click = in->mouse && in_click(in) && in->my >= LINK_Y && in->my < LINK_Y + LINK_H;
+    bool reel = in_pressed(in, BTN_SKILL1 << 1) || (click && in->mx >= LINK_LEFT && in->mx < LINK_LEFT+LINK_W);
+    bool rush = in_pressed(in, BTN_SKILL1 << 2) || (click && in->mx >= LINK_RIGHT && in->mx < LINK_RIGHT+LINK_W);
+    if (w->link_cd > 0) --w->link_cd;
+    w->link_order = w->link_cd || reel == rush ? LINK_NONE : reel ? LINK_REEL : LINK_RUSH;
+    if (w->link_order) w->cmd.active = true;
+}
+
 enum { HEAL_X = 14, HEAL_Y = 220, HEAL_W = 200, HEAL_H = 16 };
 
 #ifndef PRACTICE_TOUCH
@@ -350,6 +364,9 @@ void practice_tick(Game *g, Input *in)
         in->pressed |= BTN_POTION;
 #endif
     game_hero_command(g, in);
+#ifndef PRACTICE_TOUCH
+    read_link(w, in);
+#endif
     if (g->arena == ARENA_READY && !w->cmd.active)
         return;
     g->arena = ARENA_FIGHT;

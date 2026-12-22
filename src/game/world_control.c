@@ -146,6 +146,64 @@ static void try_cast(World *w, Profile *p)
 }
 
 #ifdef GFX_HD
+#ifndef PRACTICE_TOUCH
+/* Both techniques spend the same cooldown. Only the practice room's three
+ * slots are eligible. Never drag in another monster after the initial cast. */
+static void link_start(World *w)
+{
+    HeroRT *h = &w->h;
+    unsigned mask = 0;
+    int nearest = -1;
+    int64_t best = INT64_MAX;
+    for (int i=0; i<w->nmon && i<3; ++i) {
+        Monster *m = &w->mon[i];
+        int64_t x = m->x - h->x, y = m->y - h->y, d = x*x + y*y;
+        if (!m->alive || d > (int64_t)FX(96)*FX(96) ||
+            !body_line_clear(w,h->x,h->y,m->x,m->y,HERO_HALF)) continue;
+        mask |= 1u << i;
+        if (d < best) { best = d; nearest = i; }
+    }
+    if (!mask) return;
+    w->link_cd = 54;
+    w->link_ticks = 5;
+    w->reel_mask = w->link_order == LINK_REEL ? mask : 0;
+    int held = w->ctl.target;
+    w->rush_to = held >= 0 && held < 3 && (mask & (1u << held)) ? held : nearest;
+    world_sound(w, w->reel_mask ? SND_CAST_COLD : SND_CAST_PHYS);
+    for (int i=0; i<3; ++i) if (w->reel_mask & (1u << i)) {
+        Monster *m = &w->mon[i];
+        m->windup = 0;
+        m->stun = MAX(m->stun, 15);
+    }
+}
+
+static void link_step(World *w, Profile *p)
+{
+    if (w->link_order) link_start(w);
+    if (!w->link_ticks) return;
+    --w->link_ticks;
+    HeroRT *h = &w->h;
+    for (int i=0; i<w->nmon && i<3; ++i) {
+        Monster *m = &w->mon[i];
+        bool reel = w->reel_mask != 0;
+        if (!m->alive || !(reel ? (w->reel_mask & (1u << i)) : i == w->rush_to)) continue;
+        fx *x = reel ? &m->x : &h->x, *y = reel ? &m->y : &h->y;
+        fx tx = reel ? h->x : m->x, ty = reel ? h->y : m->y;
+        fx old_x = *x, old_y = *y, dx, dy;
+        int half = reel ? MON_HALF : HERO_HALF;
+        int step = CLAMP(dist_px(*x,*y,tx,ty)-13, 0, 17);
+        if (!step) continue;
+        step_toward(*x,*y,tx,ty,FX_FROM_INT(step),&dx,&dy);
+        if (!body_line_clear(w,*x,*y,*x+dx,*y+dy,half)) continue;
+        move_body(w,x,y,dx,dy,half);
+        if (!reel) h->moving = true;
+        if (!p->low_power)
+            effect(w,FX_DASH,FX_TO_INT(old_x),FX_TO_INT(old_y),FX_TO_INT(*x),FX_TO_INT(*y),
+                   5,4,RGB565(135,235,219));
+    }
+}
+#endif
+
 /* A held mouse attack can chase one foe, never the next one. Releasing
  * cancels the chase immediately. A floor click is just a destination. */
 void practice_control(World *w, Profile *p)
@@ -159,6 +217,9 @@ void practice_control(World *w, Profile *p)
         c->target = -1;
     if (cmd->click)
         point_command(w, cmd);
+#ifndef PRACTICE_TOUCH
+    link_step(w, p);
+#endif
     if (cmd->mx || cmd->my) {
         c->dest = false;
         hero_walk_to(w, w->h.x + FX_FROM_INT(24 * cmd->mx), w->h.y + FX_FROM_INT(24 * cmd->my));
