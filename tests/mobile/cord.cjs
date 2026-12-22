@@ -91,6 +91,19 @@ async function run(browser,url,width,height,leap) {
     });
     assert.equal(result.lane,27);
     await shot('lane');
+    await touch('End');
+    await tick(26);
+    assert.equal(await page.evaluate(()=>read(42)),1);
+    assert(!await page.evaluate(()=>notes.some(a=>a[0]==='fault')));
+    const laneOutcome=()=>page.evaluate(()=>[read(39),read(76),read(77),read(14),
+        notes.filter(a=>a[2]===read(14)).map(a=>a[0])]);
+    await tick();
+    const outcome=await laneOutcome();
+    console.log(width,'lane',outcome);
+    assert.deepEqual(outcome.slice(0,3),[7,0,1]);
+    assert(outcome[4].includes('fault'));
+    await shot('fracture');
+    await touch('Start',atk);
     const won=await page.evaluate(()=>{
         for(let i=0;i<500&&beat===8&&mode==='play';i++)window.step();
         const end=read(14);
@@ -108,6 +121,27 @@ async function run(browser,url,width,height,leap) {
     assert.equal(await page.locator('#wide').count(),1);
     assert.equal(landed.count,1);
     assert.equal(await page.evaluate(()=>read(74)),1);
+    await tap('go');
+    await touch('Start',atk);
+    assert.equal(await page.evaluate(()=>{
+        for(let i=0;i<500&&beat===8&&!read(63);i++)window.step();
+        return read(42);
+    }),27);
+    await touch('End');
+    await tap('throw');
+    await tick();
+    await tap('pulse');
+    await tick(5);
+    const opening=await laneOutcome();
+    console.log(width,'interruption',opening);
+    assert.deepEqual(opening.slice(0,3),[0,18,0]);
+    assert(!opening[4].includes('fault'));
+    assert.equal(opening[4].filter(k=>k==='guard').length,1);
+    await shot('opening');
+    await touch('Start',atk);
+    await page.evaluate(()=>{for(let i=0;i<500&&beat===8;i++)window.step(90);});
+    await touch('End');
+    await tap('use');
     await tap('wide');
     assert.equal(await page.evaluate(()=>read(75)),1);
     await tap('throw');
