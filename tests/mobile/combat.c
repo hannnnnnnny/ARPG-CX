@@ -227,6 +227,25 @@ static void command(int order, uint32_t buttons)
 
 static void lantern_test(void)
 {
+    setup(21,0);
+    w->chapter = true;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(141));
+    release_for(3);
+    assert(w->lamp.hit_count == 1);
+    puts("PASS  assisted point-blank cast stops at 21");
+
+    /* The octagonal walking estimate ranks (40,0) ahead of the closer (36,14). */
+    setup(40,0);
+    w->chapter = true;
+    w->nmon = 2;
+    w->mon[1] = w->mon[0];
+    w->mon[1].x = w->h.x + FX(36);
+    w->mon[1].y = w->h.y + FX(14);
+    command(LAMP_CAST,0);
+    printf("PASS  closest visible offset %d %d\n",FX_TO_INT(w->lamp.x-w->h.x),FX_TO_INT(w->lamp.y-w->h.y));
+    assert(w->lamp.x == FX(156) && w->lamp.y == FX(118));
+
     setup(30, 0);
     w->chapter = true;
     w->aimed = true;
@@ -276,6 +295,19 @@ static void lantern_test(void)
     command(LAMP_CAST,0);
     release_for(3);
     assert(!w->hs.hits && w->lamp.x < FX(144));
+    setup(132,0);
+    w->chapter = true;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(212));
+    release_for(3);
+    assert(!w->lamp.hit_count);
+    setup(20,0);
+    w->chapter = w->aimed = true;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(212));
+    release_for(3);
+    assert(!w->lamp.hit_count && !w->hs.hits);
+    puts("PASS  far target beyond footprint, deliberate full-range miss past close foe");
     setup(35,0);
     w->chapter = true;
     command(0,BTN_DODGE);

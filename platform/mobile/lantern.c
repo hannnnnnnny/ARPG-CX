@@ -14,14 +14,19 @@ static void launch(World *w)
     HeroRT *h = &w->h;
     fx dx = FX_FROM_INT(h->face * LAMP_RANGE), dy = 0;
     if (w->aimed) {
-        dx = FX_FROM_INT(LAMP_RANGE) * isin(w->aim + 16) / 127;
-        dy = FX_FROM_INT(LAMP_RANGE) * isin(w->aim) / 127;
+        /* Normalise the quantised direction so even an oblique throw
+         * respects the range cap. Assist instead stops at the target. */
+        step_toward(0, 0, FX_FROM_INT(2 * isin(w->aim + 16)), FX_FROM_INT(2 * isin(w->aim)),
+                    FX_FROM_INT(LAMP_RANGE), &dx, &dy);
     } else {
-        int best = 10000;
+        int64_t best = INT64_MAX;
         for (int i = 0; i < w->nmon; ++i) {
             Monster *m = &w->mon[i];
-            int d = dist_px(h->x, h->y, m->x, m->y);
-            if (!m->alive || d >= best || !body_line_clear(w, h->x, h->y, m->x, m->y, 1))
+            /* Use the same Euclidean space as the lamp circle. A direction
+             * chosen with the walking approximation can select a farther foe. */
+            int64_t x = m->x - h->x, y = m->y - h->y;
+            int64_t d = x*x + y*y;
+            if (!m->alive || d >= best || !body_line_clear(w, h->x, h->y, m->x, m->y, HERO_HALF))
                 continue;
             best = d;
             step_toward(h->x, h->y, m->x, m->y, FX_FROM_INT(LAMP_RANGE), &dx, &dy);
