@@ -23,7 +23,7 @@ subprocess.run([
     *shlex.split(os.environ.get("ZIG", "zig")), "cc", "-target", "wasm32-wasi",
     "-mexec-model=reactor", "-std=c99", "-Os", "-DGFX_HD", "-DPRACTICE_TOUCH",
     "-Isrc", "-Iplatform/mobile", "-Wl,--strip-all", "-Wl,-z,stack-size=1048576",
-    "-Wl,--export-memory", "platform/mobile/main.c", "platform/mobile/touch.c",
+    "-Wl,--export-memory", "platform/mobile/main.c", "platform/mobile/touch.c", "platform/mobile/lantern.c",
     *core, "-o", wasm, "-lm",
 ], cwd=root, check=True)
 licenses = [root / "LICENSE", *sorted(root.glob("assets/fonts*/**/*.txt"))]
@@ -32,6 +32,7 @@ html = (here / "index.html").read_text(encoding="utf-8")
 html = html.replace("SOUND_HERE", (here / "sound.js").read_text(encoding="utf-8"))
 html = html.replace("ROOM_HERE", (here / "room.js").read_text(encoding="utf-8"))
 html = html.replace("CHAPTER_HERE", (here / "chapter.js").read_text(encoding="utf-8"))
+html = html.replace("CONTROLS_HERE", (here / "controls.js").read_text(encoding="utf-8"))
 html = html.replace("GAME_HERE", (here / "game.js").read_text(encoding="utf-8"))
 html = html.replace("EMBED_HERE", b64encode(wasm.read_bytes()).decode("ascii"))
 html = html.replace("LICENSE_HERE", notices)

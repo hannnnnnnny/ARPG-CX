@@ -218,8 +218,104 @@ static void chapter_finishers(void)
     puts("PASS  combo window, rear hit and wall, stored sweep, miss, shove and interrupt");
 }
 
+static void command(int order, uint32_t buttons)
+{
+    w->lamp.order = order;
+    input_feed(&input, buttons);
+    practice_tick(&game, &input);
+}
+
+static void lantern_test(void)
+{
+    setup(30, 0);
+    w->chapter = true;
+    w->aimed = true;
+    w->aim = 32;
+    swing(false);
+    release_for(5);
+    w->aim = 0;
+    w->stick_x = -100;
+    swing(true);
+    assert(w->h.x < FX(120) && w->sweep == 0);
+    puts("PASS  aimed miss in range, aimed contact while retreating");
+
+    for (int leap=0; leap<=1; ++leap) {
+        setup(72, 0);
+        w->chapter = true;
+        w->lamp.step = leap;
+        w->mon[0].hp = w->mon[0].max_hp = 300;
+        command(LAMP_CAST,0);
+        assert(!w->hs.hits && w->lamp.lift == 3);
+        command(LAMP_PULSE,0);
+        assert(w->lamp.pending && !w->hs.hits);
+        release_for(2);
+        assert(w->hs.hits == 1 && w->lamp.life && w->lamp.wind == 2);
+        w->mon[0].windup = 8;
+        release_for(2);
+        assert(w->hs.hits == 2 && !w->mon[0].windup && w->mon[0].stun);
+        release_for(5);
+        if (leap)
+            assert(w->h.x >= FX(188) && w->mon[0].x > FX(184));
+        else
+            assert(w->h.x == FX(120) && w->mon[0].x < FX(145));
+        printf("PASS  %s hero=%d enemy=%d pulse=%d\n",leap?"leap":"reel",
+               FX_TO_INT(w->h.x), FX_TO_INT(w->mon[0].x), w->lamp.hit_count);
+        command(LAMP_PULSE,0);
+        release_for(42);
+        assert(w->hs.hits == 2 && !w->lamp.pending);
+    }
+    setup(30,0);
+    w->chapter = w->aimed = true;
+    w->aim = 32;
+    command(LAMP_CAST,0);
+    release_for(4);
+    assert(!w->hs.hits && !w->lamp.hit_count);
+    setup(72,0);
+    w->chapter = true;
+    w->cell[6][9] = CELL_WALL;
+    command(LAMP_CAST,0);
+    release_for(3);
+    assert(!w->hs.hits && w->lamp.x < FX(144));
+    setup(35,0);
+    w->chapter = true;
+    command(0,BTN_DODGE);
+    release_for(5);
+    assert(w->h.dodge_t == 3);
+    command(LAMP_CAST,0);
+    assert(!w->lamp.lift && w->lamp.pending);
+    release_for(2);
+    assert(w->lamp.lift == 3 && !w->h.dodge_t);
+    puts("PASS  off-axis, occlusion, cooldown and late-roll one-shot follow-up");
+}
+
+static void lane_test(void)
+{
+    for(int sidestep=0; sidestep<2; ++sidestep){
+        setup(38,0);
+        w->chapter = w->tower = true;
+        Monster *m = &w->mon[0];
+        m->type = MT_GOLEM;
+        m->hp = m->max_hp / 2;
+        m->aggro = 1;
+        double hp = w->h.hp;
+        command(0, BTN_LEFT);
+        assert(w->lane == 1 && m->windup == LANE_TICKS);
+        for(int k=1; k<LANE_TICKS; ++k) {
+            command(0, sidestep ? BTN_UP : 0);
+            assert(w->h.hp == hp && !w->tower_impact);
+        }
+        command(0,0);
+        assert(w->lane == 2 && !m->windup && w->lane_end > w->tick);
+        if(sidestep) assert(w->h.hp == hp && !w->tower_impact);
+        else assert(w->h.hp < hp && w->tower_impact == w->tick);
+    }
+    puts("PASS  fixed lane, walk clear or frame-27 contact");
+}
+
 int main(void)
 {
+    lantern_test();
+    lane_test();
     chapter_finishers();
     weapons(false);
     weapons(true);

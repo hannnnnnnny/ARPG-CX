@@ -171,7 +171,13 @@ void practice_control(World *w, Profile *p)
     }
     if (cmd->cast != 0 && (c->target < 0 || !w->mon[c->target].alive))
         return;
-    target = nearest_monster_to(w, w->h.x, w->h.y, w->st.b.skill[p->bar[0]].radius);
+    /* A nearer foe on the walking side must not steal a held click. */
+    int radius = w->st.b.skill[p->bar[0]].radius;
+    if (c->target >= 0 && w->mon[c->target].alive) {
+        const Monster *m = &w->mon[c->target];
+        target = dist_px(w->h.x, w->h.y, m->x, m->y) <= radius ? c->target : -1;
+    } else
+        target = nearest_monster_to(w, w->h.x, w->h.y, radius);
     if (w->h.atk_cd)
         return;
     if (target >= 0) {

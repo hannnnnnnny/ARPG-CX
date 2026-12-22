@@ -18,7 +18,48 @@ const journey = [
     {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
 ];
 const chapter = !new URLSearchParams(location.search).has('practice');
-let beat = 0, checkpoint = 0;
+let beat = 0, checkpoint = 0, stepMode = false, trial = false;
+function changeCord(){
+    stepMode=!stepMode;
+    label($('cord'),stepMode?'跃灯 · 人冲到灯边 ⇄':'收索 · 拉敌到身前 ⇄');
+}
+function cordButton(){
+    $('modal').insertAdjacentHTML('beforeend','<button id=cord></button>');
+    label($('cord'),stepMode?'跃灯 · 人冲到灯边 ⇄':'收索 · 拉敌到身前 ⇄');
+    activate('cord',changeCord);
+}
+function backHome(){
+    trial=stepMode=remember=saveFailed=false;
+    heavy=beat=checkpoint=0;
+    w.start(0);
+    w.travel(0,0);
+    show('start');
+}
+function towerRun(weapon){
+    unlock();
+    trial=true;
+    remember=saveFailed=false;
+    heavy=weapon;
+    equip(weapon);
+    w.start(weapon);
+    enter(8);
+}
+function towerMenu(){
+    $('modal').innerHTML='<h2>北塔试招</h2><p>拖动普攻瞄准 · 投灯后按第二招<br>点击下方切换灯索效果，再选武器</p>';
+    cordButton();
+    $('modal').insertAdjacentHTML('beforeend','<div class="arms run"><button id=go>双刃 · 环斩</button>'+
+        '<button id=cleaver>重刃 · 震退</button></div><button id=back>返回第一章</button>');
+    activate('go',()=>towerRun(0));
+    activate('cleaver',()=>towerRun(1));
+    activate('back',backHome);
+}
+function trialResult(win){
+    panel(win?'北塔已解围':'重整旗鼓',weapons[heavy]+' · '+(stepMode?'跃灯':'收索')+' · '+
+        (read(14)/30).toFixed(1)+' 秒','再战',()=>towerRun(heavy));
+    $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=swap>换招换武器</button><button id=back>返回第一章</button></div>');
+    activate('swap',()=>show('duel'));
+    activate('back',backHome);
+}
 const current = () => chapter ? journey[beat] : null;
 // Checkpoints contain only named journey boundaries. An uninterrupted clear
 // never touches synchronous storage. Save at a reply, exit or explicit retry
@@ -32,7 +73,7 @@ function readStop() {
         const raw = localStorage.getItem(saveKey);
         if (!raw || raw.length > 160) return null;
         const s = JSON.parse(raw);
-        if (s?.version !== 1 || !stops.includes(s.beat) || ![0,1].includes(s.heavy)
+        if (s?.version !== 1 || (s.step!==undefined && s.step!==true) || !stops.includes(s.beat) || ![0,1].includes(s.heavy)
             || ![0,1,2].includes(s.style) || ![0,5,7].includes(s.rune)
             || (s.rune && s.style) || (s.beat < 3 && (s.rune || s.style))) return null;
         return s;
@@ -42,7 +83,7 @@ function saveStop() {
     if (!chapter || !remember || !stops.includes(beat)) return;
     try {
         localStorage.setItem(saveKey, JSON.stringify({
-            version:1, beat, heavy, style:read(18), rune:read(6)
+            version:1, beat, heavy, style:read(18), rune:read(6), ...(stepMode?{step:true}:{})
         }));
     } catch {
         remember = false;
@@ -52,7 +93,8 @@ function saveStop() {
 function offerResume() {
     const stop = readStop();
     const modal = $('modal');
-    modal.querySelector('p').textContent = stop ? '选武器另开新局 · 默认保留记录' : '左手移动 · 右手互动或攻击';
+    modal.querySelector('p').outerHTML='<button id=trial>北塔试招　◆　直接开战</button>';
+    activate('trial',()=>show('duel'));
     modal.insertAdjacentHTML('beforeend', '<div class=saves>' +
         (stop ? '<button id=resume></button>' : '') +
         '<button id=remember aria-pressed="false"></button></div>');
@@ -74,6 +116,8 @@ function resumeStop(s) {
     if (!w.resume_room(s.heavy, journey[s.beat].fight || 0, s.style, s.rune)) return;
     beat = checkpoint = s.beat;
     heavy = s.heavy;
+    stepMode=!!s.step;
+    trial=false;
     remember = true;
     equip(heavy);
     show('play');
@@ -103,6 +147,7 @@ function interact() {
         if (w.claim()) show('choice');
         return;
     }
+    if (trial && mode==='play' && beat===9) return show('win');
     if (mode !== 'play' || !nearPoint()) return;
     const j = current();
     if (j.speaker) {
@@ -118,6 +163,15 @@ function chapterControls() {
         $('heal').hidden = $('atk').hidden = explore;
         $('use').hidden = !explore;
     }
+    $('controls').classList.toggle('fighting',!explore);
+    $('throw').hidden=$('pulse').hidden=explore;
+    if(trial && beat===9){
+        $('use').disabled=false;
+        label($('use'),'结算');
+        label($('kills'),'北塔 · 胜利');
+        label($('hint'),'试招完成 · 点结算再战或换招');
+        return;
+    }
     if (explore) {
         const far = !reward && !nearPoint();
         if ($('use').disabled !== far) $('use').disabled = far;
@@ -128,6 +182,13 @@ function chapterControls() {
     if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     if (explore) return label($('hint'),j.goal);
+    const linked=read(51)||read(50);
+    for(const [id,key,text] of [['throw',48,'投灯'],['pulse',49,linked?(stepMode?'跃灯':'收索'):'震断']]){
+        const el=$(id),cool=read(key);
+        el.classList.toggle('cool',!!cool);
+        el.classList.toggle('armed',id==='pulse'&&!!linked&&!cool);
+        label(el.lastElementChild,cool?(cool/30).toFixed(1)+'s':text);
+    }
     const links=read(34), loaded=links===(heavy?1:2);
     label($('atk').lastElementChild, heavy ? (loaded?'震退':'横扫') : (loaded?'环斩':links?'再斩':'连斩'));
     if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
@@ -135,11 +196,16 @@ function chapterControls() {
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     if (beat===8) {
         if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
+        if (read(63)) return label($('hint'),read(49)?'裂地 · 侧移出红线':'裂地 · 侧移出红线，或用第二招打断');
         if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
         if (read(39)) return label($('hint'),'重击落地 · 趁机反击');
+        if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
+        if (trial&&read(14)<40&&!read(48)) return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
         if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');
         if (read(24)) return label($('hint'),'灯芯护盾 · 靠近守卫连续攻击');
     }
+    if (linked&&!read(49)) return label($('hint'),stepMode?'跃灯 · 冲向灯心并打断':'收索 · 拉近灯圈中的敌人');
+    if (beat===2&&!read(29))return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
         read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';

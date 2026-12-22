@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh-CN><head>
 <meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0c0a10"><title>Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 09 · 3D</title>
+<meta name="theme-color" content="#0c0a10"><title>Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 10 · 3D</title>
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overflow:hidden;height:100%;color:#f8e6c8;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#0c0a10}
@@ -114,6 +114,46 @@ body[data-stage=talk] p,body[data-stage=win] p{color:#ffedcf;line-height:1.65}
 @media(max-width:360px){.hud{gap:7px}.hud,.bar,#hint,p{font-size:12px}}
 #graphics{position:fixed;inset:0;z-index:2;display:grid;place-items:center;text-align:center;
 padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
+#trial,#cord,#back{min-height:40px;font-size:14px;color:#ffda96;background:#302117;border-color:#956334;padding:0 16px}
+#trial{background:linear-gradient(90deg,#271710,#512c18,#271710);width:min(100%,400px);font-weight:650}
+#cord{background:#153437;border-color:#518b87;color:#9effe6}
+#back{background:transparent;border:0}
+.run button{height:54px;font-size:15px}
+#modal button:focus-visible{outline:2px solid #ffe39d}
+body[data-stage=duel] #modal{gap:7px}
+body[data-stage=start] #modal{padding-block:4px}
+@media(orientation:portrait){
+ body[data-stage=start] #deck,body[data-stage=duel] #deck,body[data-stage=pause] #deck{height:248px}
+}
+@media(orientation:portrait) and (max-height:730px){
+ body[data-stage=start] #deck,body[data-stage=duel] #deck,body[data-stage=pause] #deck{height:210px}
+ body[data-stage=duel] #modal p{font-size:12px}
+ .saves button{font-size:12px;padding:0 4px}
+ .run button{height:43px}
+}
+.weave{background:radial-gradient(ellipse at 50% 15%,#32646b,#142333);color:#b4fff0;border-color:#6fc9b9;font-size:13px;gap:0}
+.weave svg{width:21px;height:21px}
+#pulse{background:radial-gradient(ellipse at 50% 15%,#644376,#2a1838);color:#f2deff;border-color:#ce9bde}
+.weave.cool{opacity:.6}
+#pulse.armed{border-color:#fff1a1;color:#fff2b0;box-shadow:0 0 0 3px #362314,0 0 0 5px #dda852}
+#controls.fighting #pad{width:35%;left:4%;top:54%}
+.fighting .round{translate:50% -50%}
+.fighting #atk{right:17%;top:61%;width:25%;max-width:108px}
+.fighting #heal{right:13%;top:15%;width:14%;height:23%;font-size:12px}
+.fighting #roll{right:39%;top:19%;width:16%;max-width:70px}
+.fighting #roll svg{height:23px}
+.fighting .weave{width:15%;aspect-ratio:1;max-width:64px}
+.fighting #throw{right:49%;top:50%}
+.fighting #pulse{right:44%;top:82%}
+@media(orientation:landscape) and (max-height:620px){
+ #controls.fighting #pad{left:max(3vw,env(safe-area-inset-left));top:60%;width:14vw}
+ .fighting #atk{right:11%;top:53%;width:min(12vw,26vh)}
+ .fighting #roll{right:16%;top:24%;width:min(9vw,19vh)}
+ .fighting #heal{right:6%;top:18%;height:43px;width:55px}
+ .fighting .weave{width:min(8vw,17vh)}
+ .fighting #throw{right:17%;top:81%}
+ .fighting #pulse{right:7%;top:81%}
+}
 </style></head><body>
 <main>
 <header><h1>DRAEMVORN</h1><div class=buttons style="width:auto;gap:2px"><button id=mute aria-label="音效">音效</button><button id=pause aria-label="暂停">Ⅱ</button></div></header>
@@ -126,11 +166,13 @@ padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
 <button class=round id=roll><svg viewBox="0 0 32 32"><path d="M3 12h8l-5 8h7M9 6h17L13 26M18 12l-3 5h5"/></svg><span>闪避</span></button>
 <button class=round id=use hidden>交谈</button>
 <button class=round id=atk><svg viewBox="0 0 32 32"><path d="M10 20 23 5l5-1-1 6-15 12m-6-6 11 11m-6-5-6 6m-1-2 3 3"/></svg>攻击</button>
+<button class="round weave" id=throw hidden><svg viewBox="0 0 32 32"><path d="M16 2 5 14 16 29 27 14Z M11 14h10l-5 8Z M16 2v7"/></svg><span>投灯</span></button>
+<button class="round weave" id=pulse hidden><svg viewBox="0 0 32 32"><path d="M2 7 11 16 2 25 M30 7 21 16 30 25 M16 3v26"/></svg><span>收索</span></button>
 <button class=round id=heal>药水</button>
 </section>
 <section id=modal><h2>灰烬试炼</h2><p>正在点亮火把…</p></section>
 </div>
-<footer>弧光版 09 · 3D　◆　第一章　◆　本机续玩可选</footer>
+<footer>弧光版 10 · 3D　◆　第一章　◆　本机续玩可选</footer>
 </main>
 <div hidden id=graphics role=status></div>
 <script>
@@ -139,6 +181,7 @@ const $ = id => document.getElementById(id);
 SOUND_HERE
 ROOM_HERE
 CHAPTER_HERE
+CONTROLS_HERE
 GAME_HERE
 </script>
 <!-- LICENSE_HERE -->

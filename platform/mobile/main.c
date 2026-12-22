@@ -7,6 +7,7 @@
 #include "core/sound.h"
 #include "i18n/i18n.h"
 #include <string.h>
+#include <math.h>
 
 static Game g;
 static Input in;
@@ -126,6 +127,31 @@ enum { WICK_X = 116, WICK_Y = 104, WICK_RADIUS = 11 };
 static int wick_radius(const World *w)
 {
     return w->tower && !w->wick_taken && w->kills < 2 ? WICK_RADIUS : 0;
+}
+
+/* Commands are consumed once, separate from held basic attacks. */
+API(lamp)(int order, int step)
+{
+    World *w = &g.s.w;
+    Lamp *l = &w->lamp;
+    if (order < 0) {
+        l->pending = l->order = 0;
+        w->aimed = false;
+        return 0;
+    }
+    if (!w->chapter || !w->nmon || w->kills >= w->nmon) return 0;
+    if (!l->wind && !l->travel) l->step = step != 0;
+    l->order = order == LAMP_CAST || order == LAMP_PULSE ? order : 0;
+    return 1;
+}
+
+API(aim)(int x, int y)
+{
+    World *w = &g.s.w;
+    w->aimed = w->chapter && (x || y);
+    if (w->aimed)
+        w->aim = (int)lround(atan2(y, x) * (32.0 / 3.141592653589793));
+    return w->aimed;
 }
 
 API(tick)(int buttons, int x, int y)
@@ -313,6 +339,33 @@ API(readout)(int key)
     case 42: return w->tower && w->mon[1].alive ? w->mon[1].windup : 0;
     case 43: return w->wick_taken;
     case 44: return w->tower && w->mon[1].alive && w->mon[1].freeze;
+    case 45: return w->aimed;
+    case 46: return w->aim;
+    case 47: return w->sweep;
+    case 48: return w->lamp.throw_cd;
+    case 49: return w->lamp.pulse_cd;
+    case 50: return w->lamp.lift;
+    case 51: return w->lamp.life;
+    case 52: return w->lamp.wind;
+    case 53: return w->lamp.after;
+    case 54: return FX_TO_INT(w->lamp.x);
+    case 55: return FX_TO_INT(w->lamp.y);
+    case 56: return FX_TO_INT(w->lamp.from_x);
+    case 57: return FX_TO_INT(w->lamp.from_y);
+    case 58: return w->lamp.hit_count;
+    case 59: return w->lamp.travel;
+    case 60: return LAMP_RADIUS;
+    case 61: return w->lamp.pending;
+    case 62: return w->lamp.step;
+    case 63: return w->tower && w->mon[1].alive && w->lane == 1 && w->mon[1].windup;
+    case 64: return FX_TO_INT(w->lane_x);
+    case 65: return FX_TO_INT(w->lane_y);
+    case 66: return FX_TO_INT(w->lane_x + w->lane_dx);
+    case 67: return FX_TO_INT(w->lane_y + w->lane_dy);
+    case 68: return LANE_HALF;
+    case 69: return LANE_TICKS;
+    case 70: return MAX(0, w->lane_end - w->tick);
+    case 71: return w->lane;
     default: return 0;
     }
 }

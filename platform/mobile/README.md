@@ -1,4 +1,4 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 09 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 10 · 3D
 
 A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
@@ -44,10 +44,41 @@ the current encounter with your weapon and path. 重走归途 restarts the
 chapter. The alternate button switches weapons and starts over.
 Append `?practice` to the page URL for the older three-wave drill.
 
+### Try the tower immediately
+
+Tap **北塔试招** on the title, select 收索 or 跃灯, then pick a weapon.
+Hold attack to keep the previous assist or drag from attack to set a
+direction independently of the movement stick. Each swing commits its
+own sector. You can turn the next swing or dodge during the current one.
+On a clear, tap 结算 for the result. 再战 keeps the loadout, 换招换武器
+reopens selection and 返回第一章 returns to the title. Defeat also offers
+immediate retry. The shortcut uses the chapter encounter without a rune
+or a save. In the story, pause to switch cord type.
+
+- 投灯 (E) aims at the nearest visible enemy or along manual aim.
+  After three 30 Hz ticks it pins enemies in a 36-unit circle for 24 ticks.
+  The lamp stays for 96 ticks. Throw again after 66 ticks to replace it.
+- 震断 (R) interrupts near the cast point after two ticks. With a lamp
+  it acts at the lamp instead. 收索 pulls survivors towards you. 跃灯
+  sends you to the lamp, even if it missed, to cross the room or approach
+  a pack. Either costs the lamp and starts a 42-tick cooldown. You can
+  press the follow-up during flight or up to three ticks before a roll
+  finishes. A dodge cancels travel. A released attack never queues a swing.
+- At 60% health or below, the free sentinel can mark a narrow red lane
+  once. It locks direction for 27 ticks. Walk out sideways, dodge or
+  interrupt before the moving bar reaches the end. Ordinary attacks alone
+  can clear both the drill and the chapter.
+
+In the chapter browser entry, I/J/K/L aim up/left/down/right. On standard
+Gamepad API controllers the left stick moves and right aims. X attacks,
+B rolls, Y heals, LB throws, RB pulses, Start pauses, A interacts or
+confirms, and the D-pad selects buttons. Release sticks and buttons at
+menus before continuing. Gamepad access depends on the browser and origin.
+
 ### Continue locally
 
 Before choosing a weapon, tap **本机记住章节进度** to opt in. This is off by
-default. The page stores just a version, story step, weapon and path in
+default. The page stores just a version, story step, weapon, path and optional leap flag in
 `draemvorn.chapter1.v1` on this browser origin. A reply, departure, path
 choice, beacon interaction or retry records the new room start. Combat and
 kills never write to storage. Reload and tap **继续** to resume at that
@@ -117,6 +148,7 @@ bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
 ```sh
 sh tests/mobile/check.sh
 python3 platform/mobile/build.py
+node tests/mobile/cord.cjs
 node tests/mobile/chapter.cjs
 node tests/mobile/pace.cjs
 node tests/mobile/graphics.cjs
@@ -132,6 +164,11 @@ sh tools/build_host.sh
 build/tests
 ```
 
+The cord check enters the tower through the actual title, tests opposite
+displacements, Web Audio starts at contacts, held attack through a clear,
+loss and rematch, touch cancellation, keyboard and a synthetic standard
+controller. It advances one display update per logic step for exact event
+assertions. Use the separate pace test for actual frame intervals.
 The chapter check uses Chromium touch events and a controlled display
 clock. It follows all four paths and plain attacks in portrait and landscape with alternating
 weapons, including a deliberate interrupt, a checkpoint retry and homecoming.

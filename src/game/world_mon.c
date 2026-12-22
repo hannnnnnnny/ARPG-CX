@@ -77,6 +77,10 @@ static void monster_act(World *w, Profile *p, Monster *m)
             int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
             inside = dx * dx + dy * dy <= (int64_t)FX_FROM_INT(radius) * FX_FROM_INT(radius);
         }
+#ifdef PRACTICE_TOUCH
+        if (w->tower && m->type == MT_GOLEM && sentinel_lane(w, m, &inside))
+            return;
+#endif
         if (m->windup > 0) {
             if (--m->windup == 0) {
                 m->atk_cd = (int16_t)d->atk_ticks;
