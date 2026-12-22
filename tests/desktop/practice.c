@@ -713,6 +713,72 @@ static void seal_payoff(void)
            cadence[0], cadence[1], shield - w->h.barrier);
 }
 
+static void link_actions(void)
+{
+    enum { KEYS, MOUSE, PAD };
+    for (int device=KEYS; device<=PAD; ++device) {
+        for (int rush=0; rush<=1; ++rush) {
+            second(RN_NONE);
+            fx x = w->h.x, near_x = w->mon[2].x;
+            double hits = w->hs.hits;
+            if (device == MOUSE) click(rush ? 282 : 28,181,5);
+            else if (device == PAD) pad(rush ? PAD_LB : PAD_Y,5);
+            else hold(BTN_SKILL1 << (rush ? 2 : 1),5);
+            assert(game.arena == ARENA_FIGHT && !w->link_ticks);
+            assert(w->link_cd == PRACTICE_LINK_CD-4 && w->hs.hits == hits);
+            assert(visible(FX_DASH));
+            game_render(&game);
+            if (rush) {
+                assert(w->h.x > x+FX(32) && w->mon[2].x >= near_x-FX(9));
+                assert(!w->mon[2].stun && !w->h.dodge_t);
+            } else {
+                assert(w->h.x == x && w->mon[1].stun && w->mon[2].stun);
+                for (int i=1; i<=2; ++i)
+                    assert(dist_px(x,w->h.y,w->mon[i].x,w->mon[i].y) <= 18);
+            }
+            int cd = w->link_cd;
+            step(0);
+            step(BTN_SKILL1 << (rush ? 1 : 2));
+            assert(!w->link_ticks && w->link_cd == cd-2);
+            printf("PASS  %s %s, hero %d -> %d, enemies %d and %d, shared cooldown\n",
+                   device==PAD?"pad":device==MOUSE?"mouse":"keys", rush?"rush":"pull",
+                   FX_TO_INT(x),FX_TO_INT(w->h.x),FX_TO_INT(w->mon[1].x),FX_TO_INT(w->mon[2].x));
+            hold(0,1200);
+            assert(game.arena == ARENA_LOST);
+            if (device == MOUSE) click(160,108,1);
+            else if (device == PAD) pad(PAD_A,1);
+            else step(BTN_OK);
+            step(0);
+            assert(game.arena == ARENA_READY && !w->link_ticks && !w->link_cd);
+            if (device == MOUSE) click(28,181,1);
+            else if (device == PAD) pad(PAD_Y,1);
+            else step(BTN_SKILL1 << 1);
+            if (device == MOUSE) {
+                step(0);
+                for (int i=1; i<=2 && game.arena == ARENA_FIGHT; ++i) {
+                    if(w->mon[i].alive)
+                        click(FX_TO_INT(w->mon[i].x),FX_TO_INT(w->mon[i].y),160);
+                    step(0);
+                }
+            } else if (device == PAD) pad(PAD_X,420);
+            else hold(BTN_SKILL1,420);
+            assert(game.arena == ARENA_WON);
+        }
+    }
+    second(RN_NONE);
+    step(BTN_SKILL1 << 2);
+    assert(w->link_ticks == 4);
+    step(BTN_LEFT|BTN_DODGE);
+    assert(!w->link_ticks && w->h.dodge_t);
+    hold(0,11);
+    assert(!w->link_ticks && !w->h.dodge_t);
+    second(RN_NONE);
+    for (int y=3; y<=9; ++y) w->cell[y][9] = CELL_WALL;
+    step(BTN_SKILL1 << 1);
+    assert(!w->link_cd && !w->link_ticks);
+    puts("PASS  link retry, no forced motion after dodge, blocked group spends nothing");
+}
+
 static void formation_retry(void)
 {
     enum { KEYS, MOUSE, PAD };
@@ -1080,6 +1146,7 @@ int main(void)
     clear(RN_THUNDER);
     clear(RN_NONE);
     seal_payoff();
+    link_actions();
     formation_retry();
     encounter_choice();
     rematches();
