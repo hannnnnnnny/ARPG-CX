@@ -244,6 +244,22 @@ static void second(int rune)
     assert(w->nmon == 3 && w->mon[1].type == MT_SKELETON && w->mon[2].type == MT_GOLEM);
 }
 
+static void aimed_strafe(void)
+{
+    second(RN_NONE);
+    fx x = w->h.x;
+    w->mon[1].x = x + FX(12);
+    w->mon[2].x = x - FX(15);
+    w->mon[1].y = w->mon[2].y = w->h.y;
+    input.mouse = true;
+    input.mx = FX_TO_INT(w->mon[2].x);
+    input.my = FX_TO_INT(w->h.y);
+    step(BTN_RIGHT | BTN_MOUSE_L);
+    assert(w->h.x > x && w->ctl.target == 2);
+    assert(w->swing_face == -1);
+    puts("PASS  desktop strafe right, strike the clicked foe on the left");
+}
+
 static void heavy(void)
 {
     int tick, i;
@@ -1067,6 +1083,7 @@ int main(void)
     formation_retry();
     encounter_choice();
     rematches();
+    aimed_strafe();
     heavy();
     rune_effects();
     rune_timing(RN_FROST);
