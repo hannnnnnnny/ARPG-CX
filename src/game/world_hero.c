@@ -365,7 +365,10 @@ void hero_update(World *w, Profile *p)
         /* No idle planner, automatic potion or queued attacks in the arena. */
 #ifdef PRACTICE_TOUCH
         int period = touch_weapon(w)->interval;
-        if (!hero_dodge_update(w))
+        bool rolling = hero_dodge_update(w);
+        if (w->chapter)
+            lamp_update(w, p, rolling);
+        if (!rolling)
             touch_control(w, p, period);
         else if (!h->dodge_t)
             touch_strike(w, p, period);

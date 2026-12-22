@@ -215,6 +215,10 @@ void game_hero_command(Game *g, const Input *in)
         mouse_command(in, c);
     }
     c->active = c->mx || c->my || c->click || c->hold || c->cast >= 0 || c->potion || c->dodge;
+#ifdef PRACTICE_TOUCH
+    if (g->s.w.lamp.order)
+        c->active = true;
+#endif
 }
 
 /* ---------------------------------------------------------------- sound */

@@ -23,7 +23,7 @@ subprocess.run([
     *shlex.split(os.environ.get("ZIG", "zig")), "cc", "-target", "wasm32-wasi",
     "-mexec-model=reactor", "-std=c99", "-Os", "-DGFX_HD", "-DPRACTICE_TOUCH",
     "-Isrc", "-Iplatform/mobile", "-Wl,--strip-all", "-Wl,-z,stack-size=1048576",
-    "-Wl,--export-memory", "platform/mobile/main.c", "platform/mobile/touch.c",
+    "-Wl,--export-memory", "platform/mobile/main.c", "platform/mobile/touch.c", "platform/mobile/lantern.c",
     *core, "-o", wasm, "-lm",
 ], cwd=root, check=True)
 licenses = [root / "LICENSE", *sorted(root.glob("assets/fonts*/**/*.txt"))]

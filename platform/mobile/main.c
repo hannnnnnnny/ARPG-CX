@@ -129,6 +129,22 @@ static int wick_radius(const World *w)
     return w->tower && !w->wick_taken && w->kills < 2 ? WICK_RADIUS : 0;
 }
 
+/* Commands are consumed once, separate from held basic attacks. */
+API(lamp)(int order, int step)
+{
+    World *w = &g.s.w;
+    Lamp *l = &w->lamp;
+    if (order < 0) {
+        l->pending = l->order = 0;
+        w->aimed = false;
+        return 0;
+    }
+    if (!w->chapter || !w->nmon || w->kills >= w->nmon) return 0;
+    if (!l->wind && !l->travel) l->step = step != 0;
+    l->order = order == LAMP_CAST || order == LAMP_PULSE ? order : 0;
+    return 1;
+}
+
 API(aim)(int x, int y)
 {
     World *w = &g.s.w;
@@ -326,6 +342,21 @@ API(readout)(int key)
     case 45: return w->aimed;
     case 46: return w->aim;
     case 47: return w->sweep;
+    case 48: return w->lamp.throw_cd;
+    case 49: return w->lamp.pulse_cd;
+    case 50: return w->lamp.lift;
+    case 51: return w->lamp.life;
+    case 52: return w->lamp.wind;
+    case 53: return w->lamp.after;
+    case 54: return FX_TO_INT(w->lamp.x);
+    case 55: return FX_TO_INT(w->lamp.y);
+    case 56: return FX_TO_INT(w->lamp.from_x);
+    case 57: return FX_TO_INT(w->lamp.from_y);
+    case 58: return w->lamp.hit_count;
+    case 59: return w->lamp.travel;
+    case 60: return LAMP_RADIUS;
+    case 61: return w->lamp.pending;
+    case 62: return w->lamp.step;
     default: return 0;
     }
 }

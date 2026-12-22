@@ -271,6 +271,16 @@ typedef struct {
     bool moving;
 } HeroRT;
 
+#ifdef PRACTICE_TOUCH
+typedef struct {
+    fx x, y, from_x, from_y;
+    int throw_cd, pulse_cd, lift, life, wind, after;
+    int order, pending, grace, hit_count, travel;
+    bool step, linked;
+    uint64_t targets;
+} Lamp;
+#endif
+
 typedef struct {
     uint8_t cell[MAP_H][MAP_W];
     uint8_t var[MAP_H][MAP_W];
@@ -286,6 +296,7 @@ typedef struct {
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
     bool tower, wick_taken;
+    Lamp lamp;
     bool aimed;
     int8_t aim;  /* 1/64 turn, independent of movement and the last swing */
     int tower_impact, impact_x, impact_y; /* resolved sentinel strike, fixed ground position */
