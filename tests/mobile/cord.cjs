@@ -48,6 +48,8 @@ async function run(browser,url,width,height,leap) {
             aim:read(45),angle:read(46),captured:read(47),attack:read(11),roll:read(12),lane:read(63)};
     },n);
     await page.waitForSelector('#trial');
+    const existing=JSON.stringify({version:1,beat:8,rune:7,style:0,heavy:0});
+    await page.evaluate(s=>localStorage.setItem(saveKey,s),existing);
     await shot('title');
     await tap('trial');
     if(leap)await tap('cord');
@@ -89,6 +91,19 @@ async function run(browser,url,width,height,leap) {
     });
     assert.equal(result.lane,27);
     await shot('lane');
+    await touch('End');
+    await tick(26);
+    assert.equal(await page.evaluate(()=>read(42)),1);
+    assert(!await page.evaluate(()=>notes.some(a=>a[0]==='fault')));
+    const laneOutcome=()=>page.evaluate(()=>[read(39),read(76),read(77),read(14),
+        notes.filter(a=>a[2]===read(14)).map(a=>a[0])]);
+    await tick();
+    const outcome=await laneOutcome();
+    console.log(width,'lane',outcome);
+    assert.deepEqual(outcome.slice(0,3),[7,0,1]);
+    assert(outcome[4].includes('fault'));
+    await shot('fracture');
+    await touch('Start',atk);
     const won=await page.evaluate(()=>{
         for(let i=0;i<500&&beat===8&&mode==='play';i++)window.step();
         const end=read(14);
@@ -103,15 +118,64 @@ async function run(browser,url,width,height,leap) {
     await tap('use');
     assert.equal((await tick()).mode,'win');
     await shot('result');
+    assert.equal(await page.locator('#wide').count(),1);
+    assert.equal(landed.count,1);
+    assert.equal(await page.evaluate(()=>read(74)),1);
     await tap('go');
-    const retry=await tick();
-    assert.deepEqual(retry,start);
-    await tap('atk');
-    const loss=await page.evaluate(()=>{
+    await touch('Start',atk);
+    assert.equal(await page.evaluate(()=>{
+        for(let i=0;i<500&&beat===8&&!read(63);i++)window.step();
+        return read(42);
+    }),27);
+    await touch('End');
+    await tap('throw');
+    await tick();
+    await tap('pulse');
+    await tick(5);
+    const opening=await laneOutcome();
+    console.log(width,'interruption',opening);
+    assert.deepEqual(opening.slice(0,3),[0,18,0]);
+    assert(!opening[4].includes('fault'));
+    assert.equal(opening[4].filter(k=>k==='guard').length,1);
+    await shot('opening');
+    await touch('Start',atk);
+    await page.evaluate(()=>{for(let i=0;i<500&&beat===8;i++)window.step(90);});
+    await touch('End');
+    await tap('use');
+    await tap('wide');
+    assert.equal(await page.evaluate(()=>read(75)),1);
+    await tap('throw');
+    const wide=await tick(4);
+    assert.equal(await page.evaluate(()=>read(60)),50);
+    assert.equal(wide.count,2);
+    await shot('wide');
+    await tap('pulse');
+    assert.equal((await tick(3)).count,2);
+    const fall=()=>page.evaluate(()=>{
         for(let i=0;i<500&&mode==='play';i++)window.step(96);
         return mode;
     });
-    assert.equal(loss,'loss');
+    assert.equal(await fall(),'loss');
+    assert.equal(await page.locator('#wide').count(),0);
+    assert.equal(await page.evaluate(()=>read(74)),0);
+    await tap('go');
+    assert.equal(await page.evaluate(()=>read(75)),1);
+    assert.deepEqual(await tick(),start);
+    await touch('Start',atk);
+    assert.equal(await page.evaluate(()=>{
+        for(let i=0;i<500&&beat===8&&mode==='play';i++)window.step(96);
+        return beat;
+    }),9);
+    await touch('End');
+    await tap('use');
+    console.log(width,'reward 36 -> 50, targets',landed.count,'->',wide.count,'wide loss and retry PASS');
+    await tap('go');
+    assert.equal(await page.evaluate(()=>read(75)),0);
+    const retry=await tick();
+    assert.deepEqual(retry,start);
+    await tap('atk');
+    assert.equal(await fall(),'loss');
+    assert.equal(await page.locator('#wide').count(),0);
     await tap('go');
     assert.deepEqual(await tick(),start);
     console.log(width,'win, defeat and clean retry PASS');
@@ -121,9 +185,13 @@ async function run(browser,url,width,height,leap) {
     const opposite=await tick();
     assert.equal(opposite.t,1);
     assert(opposite.x>start.x && opposite.aim && Math.abs(opposite.captured)===32);
+    const guide=()=>page.locator('#atk').getAttribute('data-direction');
+    assert.equal(await guide(),'manual');
+    await shot('aim');
     await touch('Start',left,steer,await center('roll',3));
     assert((await tick()).roll>0);
     await touch('Cancel');
+    assert.equal(await guide(),null);
     const released=await tick(11);
     assert(!released.aim&&!released.attack);
     assert.equal(released.x,(await tick()).x);
@@ -134,6 +202,25 @@ async function run(browser,url,width,height,leap) {
     assert(keys.aim&&keys.angle===0&&keys.x<released.x&&keys.lift===3);
     await page.keyboard.up('a');
     await page.keyboard.up('l');
+    // A deliberate drag released within one tick retains one directed swing,
+    // but the next update no longer aims or repeats it.
+    await tick(15);
+    await touch('Start',atk);
+    await touch('Move',left);
+    await touch('End');
+    assert.equal(await guide(),null);
+    assert.equal(Math.abs((await tick()).captured),32);
+    assert(!(await tick()).aim);
+    await touch('Start',atk,pad);
+    await touch('Move',left,steer);
+    assert((await tick()).aim);
+    await page.setViewportSize({width:height,height:width});
+    await page.waitForFunction(()=>!pointerAim,null,{polling:15});
+    assert.equal(await guide(),null);
+    assert(!(await tick()).aim);
+    assert(await page.evaluate(()=>!held.size&&stick===null));
+    await touch('Cancel');
+    await page.setViewportSize({width,height});
     await page.keyboard.press('p');
     await tap('back');
     assert.equal((await tick()).mode,'start');
@@ -171,6 +258,10 @@ async function run(browser,url,width,height,leap) {
     assert.equal((await tick()).aim,0);
     assert.equal(await page.evaluate(()=>canvas.getContext('webgl').getError()),0);
     console.log(width,'simultaneous touch, cancel, keys, standard pad, skill miss and pause PASS');
+    assert.equal(await page.evaluate(()=>localStorage.getItem(saveKey)),existing);
+    await page.reload();
+    await tap('resume');
+    assert.deepEqual(await page.evaluate(()=>[read(75),read(60),read(6),trial]),[0,36,7,false]);
     assert.deepEqual(errors,[]);
     await page.close();
 }
@@ -184,8 +275,9 @@ async function run(browser,url,width,height,leap) {
     try {
         await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
         const url='http://127.0.0.1:'+server.address().port;
-        for(const [w,h] of [[390,844],[844,390]]){
-            await run(browser,url,w,h,w===844);
+        const layouts=process.env.COMPACT?[[320,568],[568,320]]:[[390,844],[844,390]];
+        for(const [w,h] of layouts){
+            await run(browser,url,w,h,w>h);
         }
     } finally { server.close(); await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

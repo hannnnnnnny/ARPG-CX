@@ -276,7 +276,7 @@ typedef struct {
     fx x, y, from_x, from_y;
     int throw_cd, pulse_cd, lift, life, wind, after;
     int order, pending, grace, hit_count, travel;
-    bool step, linked;
+    bool step, linked, wide;
     uint64_t targets;
 } Lamp;
 #endif
@@ -296,6 +296,7 @@ typedef struct {
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
     bool tower, wick_taken;
+    int lane_open_until; /* actual recovery after a missed or interrupted charge */
     int lane, lane_end; /* 0 ready, 1 winding, 2 spent */
     fx lane_x, lane_y, lane_dx, lane_dy;
     Lamp lamp;
@@ -310,6 +311,9 @@ typedef struct {
     int8_t stick_x, stick_y, sweep; /* percent movement and captured blade angle */
 #else
     enum { MARK_NONE, MARK_WARD, MARK_HASTE } practice_mark;
+    enum { LINK_NONE, LINK_REEL, LINK_RUSH } link_order;
+    int link_cd, link_ticks, rush_to; /* desktop manual practice only */
+    unsigned reel_mask;
     int mark_x, mark_y; /* floor pixels, one optional pickup per second fight */
 #endif
     bool practice;        /* desktop arena, no loot or progression */

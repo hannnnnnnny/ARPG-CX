@@ -382,6 +382,10 @@ Campaign saves, rewards and offline time stay separate.
 
 - Move with WASD or the stick. Hold **1** or **X** on the pad to swing.
   Click the floor to walk, or hold left click on a foe to chase and attack.
+- Click **Pull** (2 or pad Y) to gather nearby enemies and interrupt
+  their attacks. Click **Rush** (3 or pad LB) to move to the nearest enemy
+  or the one you are targeting with a held click. Both use one 1.8-second
+  cooldown. They move bodies without dealing damage. Roll to cancel.
 - Walk out of the red ring or roll with Shift or pad B. Use Q or press the
   left stick to drink a potion. At half health or lower, a clickable reminder
   appears once per run for three seconds if you have a potion ready.

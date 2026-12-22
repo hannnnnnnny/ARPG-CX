@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh-CN><head>
 <meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0c0a10"><title>Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 10 · 3D</title>
+<meta name="theme-color" content="#0c0a10"><title>Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 11 · 3D</title>
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overflow:hidden;height:100%;color:#f8e6c8;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#0c0a10}
@@ -114,6 +114,10 @@ body[data-stage=talk] p,body[data-stage=win] p{color:#ffedcf;line-height:1.65}
 @media(max-width:360px){.hud{gap:7px}.hud,.bar,#hint,p{font-size:12px}}
 #graphics{position:fixed;inset:0;z-index:2;display:grid;place-items:center;text-align:center;
 padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
+#wide{background:#163537;color:#acfff2;border-color:#65b7aa;width:100%;min-height:44px;font-size:14px}
+#modal:has(#wide){gap:6px;padding-block:5px}
+#modal:has(#wide) .action{height:44px;width:100%;font-size:16px}
+@media(orientation:portrait){body[data-stage=win]:has(#wide) #deck{height:232px}}
 #trial,#cord,#back{min-height:40px;font-size:14px;color:#ffda96;background:#302117;border-color:#956334;padding:0 16px}
 #trial{background:linear-gradient(90deg,#271710,#512c18,#271710);width:min(100%,400px);font-weight:650}
 #cord{background:#153437;border-color:#518b87;color:#9effe6}
@@ -139,6 +143,11 @@ body[data-stage=start] #modal{padding-block:4px}
 #controls.fighting #pad{width:35%;left:4%;top:54%}
 .fighting .round{translate:50% -50%}
 .fighting #atk{right:17%;top:61%;width:25%;max-width:108px}
+.fighting #atk::before{content:'辅助';position:absolute;top:6%;color:#ffe9bb;font-size:11px;line-height:1;pointer-events:none}
+.fighting #atk[data-direction]::before{content:'定向';color:#beffef}
+.fighting #atk svg{width:25px;height:25px;margin-top:8px}
+.fighting #atk[data-direction]::after{content:'';position:absolute;inset:-7%;transform:rotate(var(--bearing));
+ background:#94ffdf;clip-path:polygon(91% 42%,100% 50%,91% 58%,94% 50%);pointer-events:none}
 .fighting #heal{right:13%;top:15%;width:14%;height:23%;font-size:12px}
 .fighting #roll{right:39%;top:19%;width:16%;max-width:70px}
 .fighting #roll svg{height:23px}
@@ -153,6 +162,11 @@ body[data-stage=start] #modal{padding-block:4px}
  .fighting .weave{width:min(8vw,17vh)}
  .fighting #throw{right:17%;top:81%}
  .fighting #pulse{right:7%;top:81%}
+}
+@media(max-width:360px),(orientation:landscape) and (max-height:350px){
+ .fighting #atk svg{width:19px;height:19px;margin-top:10px}
+ .fighting #atk{font-size:15px}
+ .fighting #atk::before{top:8%;font-size:10px}
 }
 </style></head><body>
 <main>
@@ -172,7 +186,7 @@ body[data-stage=start] #modal{padding-block:4px}
 </section>
 <section id=modal><h2>灰烬试炼</h2><p>正在点亮火把…</p></section>
 </div>
-<footer>弧光版 10 · 3D　◆　第一章　◆　本机续玩可选</footer>
+<footer>弧光版 11 · 3D　◆　第一章　◆　本机续玩可选</footer>
 </main>
 <div hidden id=graphics role=status></div>
 <script>

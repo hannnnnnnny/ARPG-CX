@@ -1,10 +1,13 @@
 // Directions are expressed in ground units. Screen Y is foreshortened by
 // the fixed camera. Tapping keeps the original assisted targeting.
+const skillTouches=new Map();
 let pointerAim=null, lastAim=null, order=0, arrowAim=0;
 const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
 let controller=null, padButtons=0, blockPad=false, nav=-1;
 function resetIntent(){
     pointerAim=lastAim=null;
+    skillTouches.clear();
+    $('atk').removeAttribute('data-direction');
     order=arrowAim=0;
     nav=-1;
     blockPad=true;
@@ -21,27 +24,33 @@ function aimDrag(e){
     const factor=Math.hypot(dx,dy)>8?100/Math.hypot(dx,dy):0;
     a.dx=Math.round(dx*factor);
     a.dy=Math.round(dy*factor);
+    const b=$('atk');
+    if(!factor)b.removeAttribute('data-direction');
+    else {
+        b.dataset.direction='manual';
+        b.style.setProperty('--bearing',Math.atan2(e.clientY-a.top,dx)+'rad');
+    }
 }
 function aimRelease(e,cancel){
     if(pointerAim?.id!==e.pointerId)return;
+    $('atk').removeAttribute('data-direction');
     if(!cancel && (taps&A))lastAim=pointerAim;
     pointerAim=null;
 }
 function skillButton(id,code){
     const b=$(id);
-    let down=null;
     b.onpointerdown=e=>{
-        if(mode!=='play'||exploring()||down!==null)return;
+        if(mode!=='play'||exploring()||skillTouches.has(code))return;
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
-        down=e.pointerId;
+        skillTouches.set(code,e.pointerId);
         order|=code;
         b.classList.add('on');
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
-        if(e.pointerId!==down)return;
+        if(e.pointerId!==skillTouches.get(code))return;
         if(e.type!=='pointerup')order&=~code;
-        down=null;
+        skillTouches.delete(code);
         b.classList.remove('on');
     };
 }

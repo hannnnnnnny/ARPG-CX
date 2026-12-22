@@ -280,6 +280,17 @@ function createRoom(canvas) {
         const left=read(39);
         if(left){
             const x=read(40),z=read(41),age=1-left/7;
+            if(read(77)){
+                // A short seam across the actual contact, perpendicular
+                // to the captured charge. A miss never emits this seam.
+                at(x,z,Math.atan2(read(66)-read(64),read(67)-read(65)));
+                const d=still?14:10+age*7;
+                for(const side of [-1,1]){
+                    filament([[0,0,2],[side*d*.5,2,3],[side*d,-2,1]],2.3,0xe85621,0xffeda8);
+                    solid(side*d*.8,1,1,3,4,still?6:16*(1-age),0xff9e43,.18);
+                }
+                at();
+            }
             ring(x,z,1.7,still?12:9+age*9,2,0xffbc72,0,tau,12);
             for(let i=0;i<6;i++){
                 const a=i*tau/6,d=still?12:9+age*8;
@@ -491,6 +502,13 @@ function createRoom(canvas) {
         const stride=still||!s[i+12]?0:sin(t*.41);
         at(x,z);
         ring(0,0,.23,big?11:7,12,ink,0,tau,16);
+        if(sentinel&&read(76)&&!frozen){
+            const sweep=read(76)/read(78);
+            for(const a of [0,Math.PI]){
+                ring(0,0,1.1,16,2.3,mint,a-1.2*sweep,2.4*sweep,12);
+                diamond(cos(a)*16,0,1.3,2.7,0xffffcd);
+            }
+        }
         if(wind&&!lane){
             ring(0,0,.52,r,1.8,frozen?0x7ec6ff:0xff4c42);
             ring(0,0,.56,r*progress,1.4,frozen?0xe0ffff:0xffb249);
@@ -525,7 +543,7 @@ function createRoom(canvas) {
             solid(0,6,19,7,2,2,0xff8b46);
             solid(0,0,24,7,5,2,0xba927d,.66);
             if(sentinel){
-                const fire=frozen?0x9decff:wind?0xffd883:0xf28b3b;
+                const fire=frozen?0x9decff:read(76)?mint:wind?0xffd883:0xf28b3b;
                 for(const q of [-1,1]){
                     solid(q*9,0,19,5,6,10,0x986441,.62);
                     solid(q*9,0,29,4,5,wind?8:4,fire,.08,5,1.35);
@@ -707,21 +725,29 @@ function createRoom(canvas) {
                     diamond(0,y,.55,2.2,cold?mint:y<front?0xffd680:0xec6347);
             }else solid(0,length/2,.46,read(70)*.44,length,.04,0xffbc86);
         }
-        if(read(45)&&!read(12)){
+        if(read(45)&&!read(12)&&(pointerAim||arrowAim||controller?.dx||controller?.dy)){
             const a=read(46)*tau/64,reach=read(30);
             const charged=read(34)===(read(27)?1:2);
             const half=charged?(read(27)?tau/4:tau/2):read(31)*tau/64;
             at(s[1],s[2]);
             ring(0,0,.73,reach,.85,mint,a-half,2*half,24);
-            diamond(reach*cos(a),reach*sin(a),.9,2.6,0xd7fff5);
+            // The arrow marks input, not a prediction of a landed hit.
+            at(s[1],s[2],Math.PI/2-a);
+            for(const side of [-1,1]){
+                vertex(0,reach+2,.93,0xffffff);
+                vertex(0,reach-2,.93,mint);
+                vertex(4*side,reach-5,.93,mint);
+            }
         }
         const lift=read(50),life=read(51),wind=read(52),after=read(53);
         if(!(lift||life||wind||after))return;
-        const x=read(54),z=read(55),r=read(60),step=read(62);
+        const x=read(72)/256,z=read(73)/256,r=read(60),step=read(62);
         const color=step?0xf7abff:mint;
         at();
         if(lift||life||wind){
-            ring(x,z,.66,r,wind?2:1,color);
+            ring(x,z,.66,r,wind?2:1,color,0,tau,56);
+            if(read(75)&&r>36)for(let i=0;i<8;i++)
+                ring(x,z,.72,r-2,1.5,gold,i*tau/8-.11,.22,4);
             const q=still?1:Math.min(1,(3-lift+alpha)/3);
             lantern(x+(read(56)-x)*(1-q),z+(read(57)-z)*(1-q),1+24*sin(Math.PI*q));
         }

@@ -375,6 +375,8 @@ void hero_update(World *w, Profile *p)
 #else
         if (!hero_dodge_update(w))
             practice_control(w, p);
+        else
+            w->link_ticks = 0; /* never resume a dash after a roll */
 #endif
         return;
     }

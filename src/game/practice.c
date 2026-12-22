@@ -124,6 +124,8 @@ static void next_wave(Game *g, int rune)
     w->h.x = cell_center(last ? 12 : 7);
 #else
     w->h.x = cell_center(7);
+    w->link_cd = w->link_ticks = w->reel_mask = 0;
+    w->link_order = LINK_NONE;
 #endif
     w->h.y = cell_center(6);
     w->h.face = w->h.x > cell_center(9) ? -1 : 1;
@@ -252,6 +254,18 @@ static void choose_rune(Game *g, Input *in, bool ok)
 enum { HEAL_X = 14, HEAL_Y = 220, HEAL_W = 200, HEAL_H = 16 };
 
 #ifndef PRACTICE_TOUCH
+enum { LINK_LEFT = 4, LINK_RIGHT = 256, LINK_W = 60, LINK_Y = 174, LINK_H = 17 };
+
+static void read_link(World *w, const Input *in)
+{
+    bool click = in->mouse && in_click(in) && in->my >= LINK_Y && in->my < LINK_Y + LINK_H;
+    bool reel = in_pressed(in, BTN_SKILL1 << 1) || (click && in->mx >= LINK_LEFT && in->mx < LINK_LEFT+LINK_W);
+    bool rush = in_pressed(in, BTN_SKILL1 << 2) || (click && in->mx >= LINK_RIGHT && in->mx < LINK_RIGHT+LINK_W);
+    if (w->link_cd > 0) --w->link_cd;
+    w->link_order = w->link_cd || reel == rush ? LINK_NONE : reel ? LINK_REEL : LINK_RUSH;
+    if (w->link_order) w->cmd.active = true;
+}
+
 static void take_mark(Game *g)
 {
     World *w = &g->s.w;
@@ -350,6 +364,9 @@ void practice_tick(Game *g, Input *in)
         in->pressed |= BTN_POTION;
 #endif
     game_hero_command(g, in);
+#ifndef PRACTICE_TOUCH
+    read_link(w, in);
+#endif
     if (g->arena == ARENA_READY && !w->cmd.active)
         return;
     g->arena = ARENA_FIGHT;
@@ -536,6 +553,23 @@ static const char *warning(const World *w)
     return NULL;
 }
 
+#ifndef PRACTICE_TOUCH
+static void link_button(const Game *g, bool reel)
+{
+    const World *w = &g->s.w;
+    const int x = reel ? LINK_LEFT : LINK_RIGHT;
+    const char *key = reel ? (g->pad_active ? "Y" : "2") : (g->pad_active ? "LB" : "3");
+    const char *name = reel ? practice_text("PULL", "聚敌", "聚敵") : practice_text("RUSH", "突进", "突進");
+    const uint16_t color = reel ? TEAL : GOLD;
+    char label[32];
+    snprintf(label, sizeof label, "%s %s", key, name);
+    gfx_fill_rect(x, LINK_Y, LINK_W, LINK_H, RGB565(39,32,43));
+    gfx_rect(x, LINK_Y, LINK_W, LINK_H, w->link_cd ? RGB565(98,92,103) : color);
+    font_draw(x+(LINK_W-font_text_width(label,1))/2, LINK_Y+4, label, w->link_cd ? LIGHT : color, 1);
+    gfx_hline(x+2, LINK_Y+LINK_H-3, (LINK_W-4)*(PRACTICE_LINK_CD-w->link_cd)/PRACTICE_LINK_CD, color);
+}
+#endif
+
 static void controls(const Game *g)
 {
     char buf[100];
@@ -564,6 +598,10 @@ static void controls(const Game *g)
     }
 #endif
     font_draw_centered(179, wave, GOLD, 0, 1);
+#ifndef PRACTICE_TOUCH
+    link_button(g, true);
+    link_button(g, false);
+#endif
 #ifndef PRACTICE_TOUCH
     if (w->nmon == 1 && w->mon[0].windup && !g->stepped_clear)
         alert = g->pad_active

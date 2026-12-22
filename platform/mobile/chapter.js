@@ -35,14 +35,15 @@ function backHome(){
     w.travel(0,0);
     show('start');
 }
-function towerRun(weapon){
+function towerRun(weapon,action=0){
+    if(!w.spar(weapon,action))return;
     unlock();
     trial=true;
     remember=saveFailed=false;
     heavy=weapon;
     equip(weapon);
-    w.start(weapon);
-    enter(8);
+    beat=checkpoint=8;
+    show('play');
 }
 function towerMenu(){
     $('modal').innerHTML='<h2>北塔试招</h2><p>拖动普攻瞄准 · 投灯后按第二招<br>点击下方切换灯索效果，再选武器</p>';
@@ -55,7 +56,13 @@ function towerMenu(){
 }
 function trialResult(win){
     panel(win?'北塔已解围':'重整旗鼓',weapons[heavy]+' · '+(stepMode?'跃灯':'收索')+' · '+
-        (read(14)/30).toFixed(1)+' 秒','再战',()=>towerRun(heavy));
+        (read(75)?'广灯 · ':'')+(read(14)/30).toFixed(1)+' 秒',
+        win?'普通再战':'原装备重试',()=>towerRun(heavy,win?0:2));
+    if(win&&read(74)){
+        $('go').insertAdjacentHTML('afterend',
+            '<button id=wide>广灯再战 · 灯圈扩大，能同时牵住两敌</button>');
+        activate('wide',()=>towerRun(heavy,1));
+    }
     $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=swap>换招换武器</button><button id=back>返回第一章</button></div>');
     activate('swap',()=>show('duel'));
     activate('back',backHome);
@@ -196,9 +203,10 @@ function chapterControls() {
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     if (beat===8) {
         if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
+        if (read(76)) return label($('hint'),'守卫露出破绽 · 趁青环反击');
         if (read(63)) return label($('hint'),read(49)?'裂地 · 侧移出红线':'裂地 · 侧移出红线，或用第二招打断');
         if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
-        if (read(39)) return label($('hint'),'重击落地 · 趁机反击');
+        if (read(39)) return label($('hint'),read(77)?'裂地命中 · 拉开距离':'重击落地 · 趁机反击');
         if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
         if (trial&&read(14)<40&&!read(48)) return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
         if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');

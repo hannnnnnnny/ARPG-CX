@@ -10,6 +10,7 @@
 #include <math.h>
 
 static Game g;
+static bool trial_room;
 static Input in;
 
 static int sounds;
@@ -30,6 +31,7 @@ API(boot)(void)
 
 API(start)(int heavy)
 {
+    trial_room = false;
     memset(&g, 0, sizeof g);
     input_init(&in);
     practice_start(&g);
@@ -97,6 +99,28 @@ API(resume_room)(int heavy, int encounter, int technique, int rune)
     g.sparring.rune_eff = rune;
     g.s.w.technique = technique;
     return travel(encounter, 0);
+}
+
+static bool tower_won(void)
+{
+    World *w = &g.s.w;
+    return trial_room && w->tower && w->kills == 2 && !w->h.dead_t;
+}
+
+/* Ordinary, earned wider field, or retry the defeated loadout. Sessions
+ * are disposable. Chapter travel/resume always clears the trial flag. */
+API(spar)(int heavy, int action)
+{
+    if ((action == 1 && !tower_won()) ||
+        (action == 2 && !(trial_room && g.arena == ARENA_LOST)) ||
+        action < 0 || action > 2)
+        return 0;
+    bool wide = action == 1 || (action == 2 && g.s.w.lamp.wide);
+    start(heavy);
+    travel(4, 0);
+    trial_room = true;
+    g.s.w.lamp.wide = wide;
+    return 1;
 }
 
 API(claim)(void)
@@ -354,7 +378,7 @@ API(readout)(int key)
     case 57: return FX_TO_INT(w->lamp.from_y);
     case 58: return w->lamp.hit_count;
     case 59: return w->lamp.travel;
-    case 60: return LAMP_RADIUS;
+    case 60: return lamp_radius(&w->lamp);
     case 61: return w->lamp.pending;
     case 62: return w->lamp.step;
     case 63: return w->tower && w->mon[1].alive && w->lane == 1 && w->mon[1].windup;
@@ -366,6 +390,14 @@ API(readout)(int key)
     case 69: return LANE_TICKS;
     case 70: return MAX(0, w->lane_end - w->tick);
     case 71: return w->lane;
+    case 72: return w->lamp.x; /* subpixel landing and pulse origin */
+    case 73: return w->lamp.y;
+    case 74: return tower_won();
+    case 75: return trial_room && w->lamp.wide;
+    case 76: return w->tower && w->mon[1].alive ? MAX(0, w->lane_open_until - w->tick) : 0;
+    case 77: return w->tower_impact && w->lane_end == w->tower_impact + 6 &&
+                    w->tick < w->tower_impact + 7;
+    case 78: return LANE_OPEN;
     default: return 0;
     }
 }

@@ -35,6 +35,10 @@ python3 tools/private_windows.py --verify "$ZIP" "$ZIP_SHA256"
    ring, then hold 1 to attack. Check the prompt changes to a counter cue.
 3. Try both second fights with Up/Down, then Esc to skip a rune or Enter
    to confirm one. Move up to collect the ward or left to gain haste.
+   Try Pull with 2, pad Y or the left footer button. Check both enemies
+   move in and both buttons recharge together. On retry, use Rush with 3,
+   pad LB or the right footer button. Check the hero moves and a roll
+   cancels travel. Verify the bars reset after a defeat and retry.
    Switch windows during a red ring, resize the game, then return. Verify
    the paused warning and that the activation click cannot resume it.
    Press Enter. Lose the second fight and press Enter to retry that fight

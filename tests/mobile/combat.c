@@ -227,6 +227,25 @@ static void command(int order, uint32_t buttons)
 
 static void lantern_test(void)
 {
+    setup(21,0);
+    w->chapter = true;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(141));
+    release_for(3);
+    assert(w->lamp.hit_count == 1);
+    puts("PASS  assisted point-blank cast stops at 21");
+
+    /* The octagonal walking estimate ranks (40,0) ahead of the closer (36,14). */
+    setup(40,0);
+    w->chapter = true;
+    w->nmon = 2;
+    w->mon[1] = w->mon[0];
+    w->mon[1].x = w->h.x + FX(36);
+    w->mon[1].y = w->h.y + FX(14);
+    command(LAMP_CAST,0);
+    printf("PASS  closest visible offset %d %d\n",FX_TO_INT(w->lamp.x-w->h.x),FX_TO_INT(w->lamp.y-w->h.y));
+    assert(w->lamp.x == FX(156) && w->lamp.y == FX(118));
+
     setup(30, 0);
     w->chapter = true;
     w->aimed = true;
@@ -276,6 +295,47 @@ static void lantern_test(void)
     command(LAMP_CAST,0);
     release_for(3);
     assert(!w->hs.hits && w->lamp.x < FX(144));
+    setup(132,0);
+    w->chapter = true;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(212));
+    release_for(3);
+    assert(!w->lamp.hit_count);
+    setup(20,0);
+    w->chapter = w->aimed = true;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(212));
+    release_for(3);
+    assert(!w->lamp.hit_count && !w->hs.hits);
+    puts("PASS  far target beyond footprint, deliberate full-range miss past close foe");
+
+    setup(-150,0); /* synthetic out-of-room position, behind the west wall */
+    w->chapter = true;
+    w->mon[0].stun = 60;
+    command(LAMP_CAST,0);
+    assert(w->lamp.x == FX(212));
+    release_for(3);
+    assert(!w->lamp.hit_count);
+    for (int extra=0; extra<=1; ++extra) {
+        setup(142,0);
+        w->mon[0].x += extra; /* exact radius, then 1/256 pixel beyond */
+        w->mon[0].stun = 60;
+        w->chapter = w->aimed = w->lamp.wide = true;
+        command(LAMP_CAST,0);
+        release_for(3);
+        assert(lamp_radius(&w->lamp) == 50 && w->lamp.hit_count == 1-extra);
+        fx place = w->lamp.x;
+        command(LAMP_PULSE,0);
+        release_for(2);
+        assert(w->lamp.x == place && w->lamp.hit_count == 1-extra);
+    }
+    setup(40,0);
+    w->mon[0].stun = 60;
+    w->chapter = w->lamp.wide = true;
+    command(LAMP_PULSE,0);
+    release_for(2);
+    assert(lamp_radius(&w->lamp) == 36 && !w->lamp.hit_count);
+    puts("PASS  out-of-room ignored, wide linked edge, subpixel miss, unchanged close pulse");
     setup(35,0);
     w->chapter = true;
     command(0,BTN_DODGE);
@@ -306,10 +366,40 @@ static void lane_test(void)
         }
         command(0,0);
         assert(w->lane == 2 && !m->windup && w->lane_end > w->tick);
-        if(sidestep) assert(w->h.hp == hp && !w->tower_impact);
+        assert((w->lane_open_until > w->tick) == sidestep);
+        if(sidestep) assert(w->h.hp == hp && !w->tower_impact && m->stun == LANE_OPEN);
         else assert(w->h.hp < hp && w->tower_impact == w->tick);
     }
-    puts("PASS  fixed lane, walk clear or frame-27 contact");
+    for (int interrupt=0; interrupt<=1; ++interrupt) {
+        setup(25,0);
+        w->chapter = w->tower = true;
+        Monster *m = &w->mon[0];
+        m->type = MT_GOLEM;
+        m->max_hp = 400;
+        m->hp = 200;
+        m->aggro = 1;
+        command(0,BTN_LEFT);
+        assert(w->lane == 1 && m->windup == LANE_TICKS);
+        m->freeze = 5;
+        release_for(5);
+        assert(!m->freeze && m->windup == LANE_TICKS && !w->lane_open_until);
+        if (interrupt) {
+            command(LAMP_PULSE,0);
+            release_for(2);
+            assert(!w->lane_end && m->stun && !m->windup);
+        } else {
+            release_for(LANE_TICKS-2);
+            command(0,BTN_DODGE|BTN_LEFT);
+            release_for(1);
+            assert(w->h.dodge_t && w->lane_end);
+        }
+        assert(!w->tower_impact && w->lane_open_until == w->tick + LANE_OPEN);
+        release_for(LANE_OPEN-1);
+        assert(m->stun && w->tick < w->lane_open_until);
+        release_for(1);
+        assert(w->tick == w->lane_open_until && w->lane == 2);
+    }
+    puts("PASS  lane contact, sidestep, roll, frozen clock, instant interrupt and one recovery");
 }
 
 int main(void)

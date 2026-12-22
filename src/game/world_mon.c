@@ -88,6 +88,8 @@ static void monster_act(World *w, Profile *p, Monster *m)
                 if (w->tower && m->type == MT_GOLEM) {
                     /* A rolled or out-of-radius slam cannot create a contact.
                      * Damage absorbed by a shield still makes contact. */
+                    if (w->lane_end == w->tick + 6 && (!inside || w->h.dodge_t))
+                        sentinel_open(w, m);
                     if (inside) {
                         double before = w->h.hp + w->h.barrier;
                         hurt_hero(w, p, m->dmg, d->element, (int)(m - w->mon));
@@ -186,6 +188,12 @@ void monsters_update(World *w, Profile *p)
         tick_statuses(w, p, i);
         if (!m->alive)
             continue;
+#ifdef PRACTICE_TOUCH
+        /* A lamp, shove or Break can remove the warning before the stunned
+         * sentinel gets to act again. Signal that interrupt immediately. */
+        if (w->tower && m->type == MT_GOLEM && w->lane == 1 && !m->windup && m->stun)
+            sentinel_open(w, m);
+#endif
         if (m->freeze > 0) {
 #ifdef GFX_HD
             /* A nearly complete warning should never fire on thaw. */

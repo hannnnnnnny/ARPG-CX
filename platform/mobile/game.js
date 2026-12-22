@@ -39,7 +39,14 @@ function paint(alpha = 256) {
     room.render(sceneView,alpha/256,quiet.matches);
 }
 
+let landscape=innerWidth>innerHeight;
 window.addEventListener('resize', () => {
+    const turned=landscape!==(innerWidth>innerHeight);
+    landscape=innerWidth>innerHeight;
+    // A captured contact still uses the old button origin after rotation.
+    // Ignore mere toolbar resizes and require fresh touches on a new layout.
+    if(turned&&chapter&&(stick!==null||held.size||skillTouches.size||lastAim))
+        clearControls();
     if (room && read) { room.resize(); paint(); }
 });
 
@@ -67,7 +74,7 @@ function hud() {
     $('hp').style.width = h / m * 100 + '%';
     label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
     if (!chapter) label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
-    label($('rune'), (chapter ? beat >= 3 : wave) ? buildName() + (style || read(6) ?
+    label($('rune'), trial&&read(75)?'广灯':(chapter ? beat >= 3 : wave) ? buildName() + (style || read(6) ?
         (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
     label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
@@ -116,9 +123,9 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 10 · 3D');
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 11 · 3D');
     if (s === 'start') {
-        if (!chapter) label(document.querySelector('footer'), '弧光版 10 · 3D　◆　灰烬试炼　◆　无存档');
+        if (!chapter) label(document.querySelector('footer'), '弧光版 11 · 3D　◆　灰烬试炼　◆　无存档');
         $('modal').innerHTML = (chapter ? '<h2>点亮北塔，接他回家</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +
@@ -313,16 +320,18 @@ function loop(now) {
         const openWard = tower && read(36);
         const events = w.tick(raw, stick===null?controller?.mx||0:x, stick===null?controller?.my||0:y);
         const slam = tower && read(39) === 7;
+        const opening = tower && read(76)===read(78);
         if(chapter&&bank&&!mute){
             if(read(50)===3)playCue('blade','cord',.32,1.37);
             if(read(52)===2)playCue('cleave','cord',.46,.83);
-            if(read(53)===7&&read(58))playCue('guard','knot',.43,.80);
+            if(!opening&&read(53)===7&&read(58))playCue('guard','knot',.43,.80);
             if(read(63)&&read(42)===read(69)&&!read(44))playCue('rustle','warning',.37,.72);
         }
         sound(slam ? events & ~HURT : events);
         if (tower && bank && !mute) {
-            if (slam) playCue('crush','hurt',.71,.76);
-            if (openWard && read(43)) playCue('guard','ward',.47,1.17);
+            if (slam) playCue(read(77)?'fault':'crush','hurt',.71,read(77)?1:.76);
+            if (opening)playCue('guard','opening',.43,1.5);
+            else if (openWard && read(43)) playCue('guard','ward',.47,1.17);
         }
         if (outbound && read(26) === 2 && bank && !mute) playCue('blade','magic',.35,1.32);
         const s = read(0);
@@ -339,7 +348,7 @@ function loop(now) {
         hud();
         // Even after a late browser frame, present contact before the next
         // simulation step can move the blade away. Carry forward spare time.
-        if (slam || (events & (HIT | KO))) {
+        if (slam || opening || (events & (HIT | KO))) {
             // Contact pose is already live at alpha zero. Keep feet on
             // their continuous trajectory even on an impact frame.
             paint(Math.min(256, Math.round(256 * acc / step)));
