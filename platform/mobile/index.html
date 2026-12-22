@@ -139,6 +139,11 @@ body[data-stage=start] #modal{padding-block:4px}
 #controls.fighting #pad{width:35%;left:4%;top:54%}
 .fighting .round{translate:50% -50%}
 .fighting #atk{right:17%;top:61%;width:25%;max-width:108px}
+.fighting #atk::before{content:'辅助';position:absolute;top:6%;color:#ffe9bb;font-size:11px;line-height:1;pointer-events:none}
+.fighting #atk[data-direction]::before{content:'定向';color:#beffef}
+.fighting #atk svg{width:32%;height:32%}
+.fighting #atk[data-direction]::after{content:'';position:absolute;inset:-7%;transform:rotate(var(--bearing));
+ background:#94ffdf;clip-path:polygon(91% 42%,100% 50%,91% 58%,94% 50%);pointer-events:none}
 .fighting #heal{right:13%;top:15%;width:14%;height:23%;font-size:12px}
 .fighting #roll{right:39%;top:19%;width:16%;max-width:70px}
 .fighting #roll svg{height:23px}

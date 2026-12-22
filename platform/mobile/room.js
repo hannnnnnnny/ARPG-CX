@@ -713,7 +713,13 @@ function createRoom(canvas) {
             const half=charged?(read(27)?tau/4:tau/2):read(31)*tau/64;
             at(s[1],s[2]);
             ring(0,0,.73,reach,.85,mint,a-half,2*half,24);
-            diamond(reach*cos(a),reach*sin(a),.9,2.6,0xd7fff5);
+            // The arrow marks input, not a prediction of a landed hit.
+            at(s[1],s[2],Math.PI/2-a);
+            for(const side of [-1,1]){
+                vertex(0,reach+2,.93,0xffffff);
+                vertex(0,reach-2,.93,mint);
+                vertex(4*side,reach-5,.93,mint);
+            }
         }
         const lift=read(50),life=read(51),wind=read(52),after=read(53);
         if(!(lift||life||wind||after))return;

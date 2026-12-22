@@ -24,9 +24,16 @@ function aimDrag(e){
     const factor=Math.hypot(dx,dy)>8?100/Math.hypot(dx,dy):0;
     a.dx=Math.round(dx*factor);
     a.dy=Math.round(dy*factor);
+    const b=$('atk');
+    if(!factor)b.removeAttribute('data-direction');
+    else {
+        b.dataset.direction='manual';
+        b.style.setProperty('--bearing',Math.atan2(e.clientY-a.top,dx)+'rad');
+    }
 }
 function aimRelease(e,cancel){
     if(pointerAim?.id!==e.pointerId)return;
+    $('atk').removeAttribute('data-direction');
     if(!cancel && (taps&A))lastAim=pointerAim;
     pointerAim=null;
 }
