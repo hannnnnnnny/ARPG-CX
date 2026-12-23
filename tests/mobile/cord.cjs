@@ -55,6 +55,12 @@ async function run(browser,url,width,height,leap) {
     if(leap)await tap('cord');
     await shot('loadout');
     await tap(leap?'cleaver':'go');
+    if(process.env.MOTION){
+        await require('./motion.cjs')({page,width,heavy:leap,center,touch,tick,tap,shot});
+        assert.deepEqual(errors,[]);
+        await page.close();
+        return;
+    }
     const start=await tick(6);
     assert.equal(start.t,0);
     assert.equal(start.stepMode,leap);
