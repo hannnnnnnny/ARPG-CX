@@ -3,7 +3,7 @@
 function createRoom(canvas) {
     // Use the phone's capped high-DPI drawing buffer directly. Avoid
     // resolving a second multisampled buffer on every combat frame.
-    const gl = canvas.getContext('webgl', {alpha:false, depth:true, antialias:false, powerPreference:'low-power'});
+    const gl = canvas.getContext('webgl', {alpha:chapter, depth:true, antialias:false, powerPreference:'low-power'});
     if (!gl) return null;
     const program = gl.createProgram();
     function shader(type, source) {
@@ -13,29 +13,35 @@ function createRoom(canvas) {
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
         gl.attachShader(program, s);
     }
+    const eye=chapter?116:128;
     shader(gl.VERTEX_SHADER, `
         attribute vec3 p, rgb;
-        varying lowp vec3 tint;
+        varying lowp vec4 tint;
         void main(){
             vec2 view = mat2(-.8,.6,.6,.8) * vec2(p.y-104.,p.z);
-            gl_Position = vec4((p.x-160.)/128., (view.x-6.)/80., -view.y/128., 1.);
+            gl_Position = vec4((p.x-160.)/${eye}., (view.x-6.)/(${eye}.*.625), -view.y/128., 1.);
             // Two pools of cool window light meet the warm braziers.
             vec2 floorPos = (p.xy-vec2(160.,104.))/vec2(130.,83.);
             float falloff = clamp(1.06-.29*dot(floorPos,floorPos),.53,1.);
             float fire = max(0.,1.-abs(p.y-50.)/36.) *
                          max(0.,1.-abs(mod(abs(p.x-160.)-5.,56.)-28.)/26.);
-            tint = rgb * mix(falloff,1.,clamp(p.z*.12,0.,1.)) + vec3(.19,.073,.024)*fire;
+            vec3 lit = rgb * mix(falloff,1.,clamp(p.z*.12,0.,1.)) + vec3(.19,.073,.024)*fire;
+            tint = rgb.r<0. ? vec4(0.,0.,0.,rgb.g) : vec4(lit,1.);
         }`);
     shader(gl.FRAGMENT_SHADER, `
         precision mediump float;
-        varying lowp vec3 tint;
-        void main(){gl_FragColor=vec4(tint,1.);}`);
+        varying lowp vec4 tint;
+        void main(){gl_FragColor=tint;}`);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.clearColor(.035,.04,.078,1);
+    if(chapter){
+        gl.clearColor(0,0,0,0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    }else gl.clearColor(.035,.04,.078,1);
     const pos=gl.getAttribLocation(program,'p'), color=gl.getAttribLocation(program,'rgb');
     gl.enableVertexAttribArray(pos);
     gl.enableVertexAttribArray(color);
@@ -169,7 +175,7 @@ function createRoom(canvas) {
     function traveller(x,z,child) {
         at(x,z,child?-.5:-.85);
         const coat=child?0x7fab57:0xad4143, h=child?9:13;
-        ring(0,0,.2,8,8,ink,0,tau,14);
+        shadow(13);
         solid(0,0,1,14,12,h,coat,.55,8);
         solid(0,0,h-2,11,10,3,0xffb545,.92,8);
         solid(0,0,h+1,11,11,8,child?0x885535:0x86313e,.94,8);
@@ -180,92 +186,27 @@ function createRoom(canvas) {
         if(!child) lantern(-8,3,3);
         at();
     }
-    function pine(x,z,h) {
-        solid(x,z,-12,4,4,15,0x483948);
-        for(let i=0;i<3;i++){
-            const d=(3-i)*7;
-            solid(x,z,i*h*.22,d,d,h*.49,0x234353,.1,6);
-            solid(x,z,i*h*.22+h*.17,d*.7,d*.7,h*.34,0x7795ac,.02,6);
+    // Black premultiplied contact penumbra. The red sentinel selects
+    // per-vertex opacity in the same depth-tested stream as the meshes.
+    function shadow(radius){
+        const point=(x,z,opacity)=>{
+            vertex(x,z,.18,-65536);
+            data[n-2]=opacity;
+        };
+        for(let k=0;k<16;k++){
+            point(0,0,.92);
+            for(const j of [k,k+1]){
+                const a=j*tau/16;
+                point(radius*(cos(a)+.12),radius*(sin(a)*.78+.18),0);
+            }
         }
     }
-    function landscape(place) {
-        const inn=place==='驿站', pier=place==='渡口', bridge=place==='风桥', tower=place==='北塔';
-        const wood=inn||pier||bridge;
-        solid(160,107,-24,262,232,2,inn?0x251822:0x102137);
-        for(let i=0;i<94;i++){
-            const x=32+(i*131%256),z=11+(i*79%200);
-            solid(x,z,-21,inn?2:3+i%14,.7,.4,inn?0x693c35:0x366080);
-        }
-        if(!inn && !tower){
-            for(let i=0;i<15;i++) {
-                if(bridge && i>2 && i<12) continue;
-                pine(35+i*18,27+i%3*5,24+(i*23)%22);
-            }
-            for(const x of [36,284]) for(const z of [66,147,184]) pine(x,z,36);
-        }
-        solid(160,104,-13,224,112,12,0x211e2e);
-        const tone=inn?0x875439:pier?0x655364:bridge?0x525674:tower?0x58506d:0x506374;
-        for(let i=0;i<14;i++)for(let k=0;k<7;k++){
-            const x=56+i*16,z=56+k*16;
-            solid(x,z,-1.3,16,16,1.3,tone,.976,4,.83+((i*7+k*3)%5)*.044);
-            if(wood) solid(x,z,-.1,15.9,.48,.22,0x352836);
-            if(!wood && (k===0||k===6)) diamond(x,z,.16,2,0xa39584);
-        }
-        for(const x of [52,268]){
-            for(const z of [51,155]){
-                solid(x,z,-6,11,11,15,wood?0x664337:iron,.78);
-                lantern(x,z,9,!tower||beat>=10);
-            }
-        }
-        if(inn){
-            // Hearth, benches and the family's long red runner.
-            solid(160,41,-2,224,14,34,0x583546);
-            solid(160,41,32,232,17,4,0x9e6640);
-            for(const x of [62,92,122,198,228,258]){
-                solid(x,47,0,7,10,33,0x956041,.8);
-                lantern(x,53,13);
-            }
-            for(const x of [77,107,213,243]){
-                solid(x,48,8,19,2,19,0x251d31);
-                for(const q of [-1,1]) solid(x+q*4,50,10,6,2,15,0xef9a52,1,4,1.25);
-            }
-            solid(160,50,0,38,12,31,0x654651,.81);
-            solid(160,56,0,25,2,21,ink);
-            solid(160,50,30,38,17,4,0xba7143);
-            for(let i=-2;i<=2;i++)solid(160+i*4,58,1,6,6,19-Math.abs(i)*4,0xff8423,.05,6,1.5);
-            for(const x of [87,226])solid(x,161,0,45,10,4,0x834b32);
-            solid(160,104,.16,201,45,.03,0x792d39);
-            for(const z of [84,124])solid(160,z,.19,201,1,.03,0xe09557);
-            for(let i=0;i<8;i++)diamond(73+i*25,104,.21,8,0xb65c41);
+    function landscape(place){
+        $('stage').dataset.place=place==='驿站'?'inn':place==='北塔'?'tower':'road';
+        $('field').classList.toggle('interior',place==='驿站');
+        if(place==='驿站'){
             traveller(112,104,false);
             if(beat===11)traveller(145,95,true);
-        } else if(tower) {
-            for(let i=0;i<9;i++){
-                const x=56+i*26;
-                solid(x,41,-8,24,13,21,iron);
-                solid(x,41,13,16,13,9,0x6d7286,.91);
-                if(beat>=10)lantern(x,41,22);
-            }
-            for(const r of [28,33,47])ring(160,104,.1,r,1,0xc09e74,0,tau,8);
-        } else if(wood) {
-            for(const z of [46,162]){
-                solid(160,z,-7,220,5,11,0x51373c);
-                for(let i=0;i<6;i++) {
-                    const x=65+i*38;
-                    solid(x,z,0,6,6,z===46?17:6,0x856753,.86);
-                    if(z===46 && (bridge||i%2))lantern(x,z,17);
-                }
-            }
-            if(pier)for(let i=0;i<3;i++){
-                solid(189+i*18,40,-1,17,16,14,0xa16a41);
-                solid(189+i*18,40,13,3,16,1,0xe4b17a);
-            }
-        } else {
-            for(let i=0;i<11;i++) {
-                const x=60+i*20;
-                solid(x,104+sin(i)*8,.06,19,32,.05,0x887764,.88,6);
-                solid(x,157,0,20,7,3,0x94b4cb,.8,6);
-            }
         }
     }
     function towerLight(t,still) {
@@ -369,8 +310,11 @@ function createRoom(canvas) {
         const contact=hit&&swinging&&!still?Math.max(0,1-(read(33)-attack+alpha)/3):0;
         const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.85-dip-load*.36-contact*1.4;
         at(x,z);
-        ring(0,0,.26,9,9,ink,0,tau,16);
-        ring(0,0,.32,10,1.25,mint);
+        if(chapter) shadow(15);
+        else{
+            ring(0,0,.26,9,9,ink,0,tau,16);
+            ring(0,0,.32,10,1.25,mint);
+        }
         if (read(24)) {
             ring(0,0,3,13,1.6,gold);
             for(const q of [-1,1]){
@@ -501,7 +445,8 @@ function createRoom(canvas) {
         const side=Math.atan2(s[1]-x,s[2]-z);
         const stride=still||!s[i+12]?0:sin(t*.41);
         at(x,z);
-        ring(0,0,.23,big?11:7,12,ink,0,tau,16);
+        if(chapter) shadow(big?22:13);
+        else ring(0,0,.23,big?11:7,12,ink,0,tau,16);
         if(sentinel&&read(76)&&!frozen){
             const sweep=read(76)/read(78);
             for(const a of [0,Math.PI]){
@@ -767,9 +712,17 @@ function createRoom(canvas) {
             }
         }
     }
+    let follow;
     function render(scene,alpha,still) {
         const t=read(14)+alpha;
         backdrop();
+        // A closer view for the quiet conversation. Move both layers
+        // together. Combat always shows the entire arena and both threats.
+        if(chapter && current().place==='驿站'){
+            const pan=Math.max(-20,Math.min(20,(160-scene[1])*140/(eye*2)));
+            if(follow!==pan) $('field').style.setProperty('--follow',pan+'%');
+            follow=pan;
+        }
         n=0;
         if(chapter&&!exploring())groundSigns(scene,alpha,still);
         knight(scene,t,alpha,still);

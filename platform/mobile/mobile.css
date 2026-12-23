@@ -17,8 +17,13 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
 #graphics{position:fixed;inset:0;z-index:10;display:grid;place-items:center;text-align:center;padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
 
 /* Only the active ground needs a high-DPI WebGL buffer. */
+#field{position:absolute;inset:0;pointer-events:none}
+@media(orientation:portrait){
+ #field.interior{transform:translateX(var(--follow,0%)) scale(1.4);transform-origin:50% 42%}
+ .interior #stage{width:100%;height:min(138vw,71dvh)}
+}
 #stage,.arena{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none}
-#stage{width:100%;height:min(158vw,95dvh);
+#stage{width:max(100%,min(130vw,87dvh));height:min(172vw,94dvh);
  mask-image:linear-gradient(transparent,#000 13%,#000 83%,transparent)}
 #stage img,#cover img{width:100%;height:100%;display:block}
 #stage img{position:absolute;inset:0;opacity:0}
@@ -32,6 +37,7 @@ main:after{content:"";position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(ellipse at 50% 43%,transparent 36%,#080a0f66 90%)}
 header,.hud,#hint,#deck{position:absolute;z-index:2}
 header{top:var(--top);right:var(--right);display:flex}
+header .buttons{display:flex}
 header button{width:44px;height:44px;letter-spacing:.05em;font-size:13px;color:#eddcc2}
 #pause{font-size:19px}
 .hud{top:calc(var(--top) + 7px);left:var(--left);font-size:12px;font-variant-numeric:tabular-nums;
@@ -102,12 +108,12 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
 #atk{--wash:#923914;--edge:#f5c485}
 #use{--wash:#2a625b}
 #use:disabled{opacity:.72}
-#roll{right:39%;top:19%;width:16%;max-width:70px;--edge:#b4cfda;--wash:#344856}
+#roll{right:39%;top:17%;width:15%;max-width:70px;--edge:#b4cfda;--wash:#344856}
 #heal{right:13%;top:15%;width:16%;height:44px;--edge:#b27a68;--wash:#703029;font-size:12px;border-radius:44%}
 .weave{width:15%;max-width:64px}
 .weave svg{width:21px;height:21px}
 #throw{right:49%;top:50%;--wash:#195a60;--edge:#90cebf;color:#d0fff0}
-#pulse{right:43%;top:83%;--wash:#533455;--edge:#b394be;color:#f3dfff}
+#pulse{right:43%;top:84%;--wash:#533455;--edge:#b394be;color:#f3dfff}
 .weave.cool{opacity:.65}
 #pulse.armed,#atk.charged{color:#fff6b8;--edge:#ffe179;box-shadow:0 0 10px #f69226aa,inset 0 0 10px #f6922680}
 .fighting #atk:before{content:'辅助';position:absolute;top:7%;font:11px sans-serif;color:#ffe9bb;pointer-events:none}
@@ -117,16 +123,16 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
  background:#94ffdf;clip-path:polygon(91% 42%,100% 50%,91% 58%,94% 50%);pointer-events:none}
 @media(orientation:landscape){
  #stage,.arena{top:50%}
- #stage{height:min(132dvh,112vw);mask-image:none}
+ #stage{width:100%;height:min(121dvh,106vw);mask-image:none}
  .arena{width:min(67vw,150dvh)}
  #hint{top:auto;bottom:var(--bottom);max-width:52%;font-size:13px}
  #controls{width:auto;position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);height:auto;margin:0}
  #pad{width:min(17vw,35dvh);left:0;top:68%}
  #atk,#use{width:min(11vw,23dvh);top:54%;right:8%}
- #roll{width:min(9vw,17dvh);top:27%;right:14%}
+ #roll{width:min(9vw,17dvh);top:29%;right:15%}
  #heal{top:30%;right:4%;width:54px}
  .weave{width:min(8vw,16dvh);top:84%}
- #throw{right:14%}
+ #throw{right:14%;top:84%}
  #pulse{right:4.5%}
  #deck{align-items:center}
  #modal{background:radial-gradient(ellipse,#060b11 20%,#050b12ed 70%,#04080cd9);padding:14px}
