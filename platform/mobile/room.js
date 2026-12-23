@@ -172,18 +172,47 @@ function createRoom(canvas) {
         solid(x,z,h+9,8,8,3,0xb56738,.24);
         if(lit) diamond(x,z+3,h+6,2.4,0xfffbd0);
     }
-    function traveller(x,z,child) {
-        at(x,z,child?-.5:-.85);
-        const coat=child?0x7fab57:0xad4143, h=child?9:13;
-        shadow(13);
-        solid(0,0,1,14,12,h,coat,.55,8);
-        solid(0,0,h-2,11,10,3,0xffb545,.92,8);
-        solid(0,0,h+1,11,11,8,child?0x885535:0x86313e,.94,8);
-        solid(0,4,h+1,8,5,6,0xffca99,.92);
-        for(const q of [-1,1])solid(1.8*q,6.5,h+3,1,1,2,ink);
-        solid(0,0,h+7,12,12,5,coat,.23,8);
-        solid(0,1,h+7,12,11,1.3,0xffc478,1,8);
-        if(!child) lantern(-8,3,3);
+    // A folded, trailing hem with a moving lower edge. The mantle
+    // follows the shoulders and swings away from the advancing boot.
+    function mantle(width,neck,hem,sway,dark,light,trim){
+        for(let i=-3;i<3;i++){
+            const panel=i%2?dark:light;
+            const edge=(k,level,c)=>{
+                const x=k*width/3;
+                const fold=k%2?1.4:0;
+                const low=hem+Math.abs(k)*.86+fold;
+                vertex(x*(1-level*.34)+sway*(1-level),
+                    -9+Math.abs(x)*.68+fold+level*(5-Math.abs(x)*.32),
+                    low+(neck-low)*level,c,.83+.11*cos(k));
+            };
+            edge(i,1,panel);edge(i,0,panel);edge(i+1,0,panel);
+            edge(i,1,panel);edge(i+1,0,panel);edge(i+1,1,panel);
+            edge(i,.04,trim);edge(i,.12,trim);edge(i+1,.07,trim);
+        }
+    }
+    function traveller(x,z,child,t,still){
+        at(x,z,child?-.65:-1.15);
+        const coat=child?0x516635:0x823239;
+        const h=(child?13:20)+(still?0:.52*sin(t*.12));
+        shadow(14);
+        solid(0,0,.4,17,14,h*.63,coat,.48,10);
+        solid(0,0,1.4,17,14,1.1,0xc48245,.94,10);
+        solid(0,0,h*.51,8,7,h*.49,coat,1.48,8);
+        solid(0,0,h*.55,10,9,2,0x503323,.93,8);
+        solid(0,0,h-4,16,11,5,0xba774a,.55,10);
+        for(const q of [-1,1]){
+            solid(q*6,2,h-8,4,5,7,coat,.81,6);
+            solid(q*6,4,h-8,3,4,2.4,0xefa56d,1,6);
+        }
+        // Linen kerchief, hood, cheek and two dark braids.
+        solid(0,0,h,9,9,5,0x50201f,1.05,9);
+        solid(0,3,h,7,6,6,0xffc68b,.87,8);
+        solid(0,-.6,h+4,10,10,4,child?coat:0xe1b488,.52,9);
+        for(const q of [-1,1]){
+            solid(q*1.7,5.7,h+2,1,1,1.1,0x472021);
+            solid(q*4,3,h-4,2.2,2,9,0x4b2521,1,6);
+        }
+        if(!child) lantern(-8,5,h-14);
         at();
     }
     // Black premultiplied contact penumbra. The red sentinel selects
@@ -204,10 +233,6 @@ function createRoom(canvas) {
     function landscape(place){
         $('stage').dataset.place=place==='驿站'?'inn':place==='北塔'?'tower':'road';
         $('field').classList.toggle('interior',place==='驿站');
-        if(place==='驿站'){
-            traveller(112,104,false);
-            if(beat===11)traveller(145,95,true);
-        }
     }
     function towerLight(t,still) {
         const radius=read(36);
@@ -243,6 +268,10 @@ function createRoom(canvas) {
         const j=current();
         if(!j) return;
         at();
+        if(j.place==='驿站'){
+            traveller(112,104,false,t,still);
+            if(beat===11)traveller(145,95,true,t,still);
+        }
         if(beat===3||beat===4) {
             solid(227,76,0,13,9,9,0xbf6b3e,.83);
             solid(227,76,9,9,6,1,0xffe5b4);
@@ -264,20 +293,22 @@ function createRoom(canvas) {
             solid(160,68,6,10,10,10,0xb28b5a,1.44,8);
             if(beat>=10){
                 for(const q of [-1,0,1])solid(160+q*4,68,16,8,8,27-Math.abs(q)*11,0xff9a22,.04,7,1.55);
-                traveller(229,111,true);
+                traveller(229,111,true,t,still);
             }
         }
         if(!j.point) return;
         const [x,z]=j.point;
         const lift=still?0:sin(t*.16)*1.8;
-        ring(x,z,.44,15,1.5,gold);
-        ring(x,z,.45,13,.7,0xffdb82);
-        const h=(j.speaker||beat===11?37:26)+lift;
-        solid(x,z,h,1,1,7,0xffbe43,8,4,1.7);
-        solid(x,z,h+7,8,8,6,0xffedaf,.04,4,1.65);
+        const h=(j.speaker||beat===11?42:31)+lift;
+        for(const q of [-1,1]){
+            filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
+        }
+        diamond(x,z,h+6,1.9,0xffe4a3);
+        if(!j.speaker&&beat!==11)for(const a of [0,Math.PI])
+            ring(x,z,.44,12,1,gold,a-.84,1.68,14,.48);
         if(!nearPoint()){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
-            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.75,0xffce7e);
+            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
         }
     }
 
@@ -310,7 +341,7 @@ function createRoom(canvas) {
         const contact=hit&&swinging&&!still?Math.max(0,1-(read(33)-attack+alpha)/3):0;
         const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.85-dip-load*.36-contact*1.4;
         at(x,z);
-        if(chapter) shadow(15);
+        if(chapter) shadow(17);
         else{
             ring(0,0,.26,9,9,ink,0,tau,16);
             ring(0,0,.32,10,1.25,mint);
@@ -327,31 +358,44 @@ function createRoom(canvas) {
             for(const q of [-1,1])solid(q*6,-9,2,1.3,11,.7,mint);
         }
         at(x,z,face);
-        for(const i of [-1,1]){
-            solid(2.6*i,step*i*2,0,4,5,6,0x252e47);
-            solid(2.6*i,step*i*2,3,4.4,5.4,1,0xb28b5a);
+        const rise=lift+(still||roll||swinging?0:.45*sin(t*.14));
+        for(const q of [-1,1]){
+            const walk=step*q;
+            const foot=walk*3;
+            const heel=roll?2:Math.max(0,walk)*2;
+            solid(3*q,foot+1,heel,4.5,7,3,0x302328,.82,7);
+            solid(3*q,foot,heel+2,4,4,7,0x282b39,1.17,7);
+            solid(3*q,foot+1,heel+6,4.8,4.7,3,0x899197,.72,6);
+            solid(2.6*q,foot*.5,7+rise*.5,4.5,5,6,0x3f3b42,.93,7);
         }
-        // A split sea-green mantle, silver pauldrons and a crested visor.
-        solid(0,-5,3+lift,14,5,11,0x138696,.58);
-        solid(0,-7,3+lift,13,1,1.5,0x5eeadc);
-        solid(0,0,5+lift,8,7,9,s[7]&&!still?0xff9172:0x3e7f9a,1.28,6);
-        solid(0,0,7+lift,10,8,2,0xc6863b,1,6);
-        for(const i of [-1,1]){
-            solid(6*i,1,8+lift,4,5,5,0x274355);
-            solid(6*i,0,12+lift,6,7,3,gold,.83);
-            solid(6*i,0,15+lift,5,6,1.8,0xdae9ff,.7);
+        mantle(9,21+rise,1+rise,step*2+ready*3,0x103344,0x1d5760,0xb99865);
+        solid(0,0,8+rise,13,10,6,0x204653,.7,8);
+        solid(0,0,12+rise,9,7,10,s[7]&&!still?0xd36e5a:0x647285,1.46,8);
+        solid(0,0,12+rise,11,9,2.4,0x513226,1,8);
+        solid(0,4.4,12+rise,3,1.6,2.6,0xe1ac5b);
+        for(const q of [-1,1]){
+            const elbow=1-q*step*2+load*.62;
+            solid(7*q,elbow+2,11+rise,4,5,5,0x583827,.88,6);
+            solid(7*q,elbow,15+rise,4.4,5,5,0x354258,1.28,7);
+            solid(7*q,0,18+rise,7,8,2,0xd3a664,.96,8);
+            solid(7*q,0,20+rise,7,8,3,0x9aafc1,.56,8);
+            solid(7*q,0,23+rise,4,5,.85,0xe6d6ae,.55,7);
         }
-        solid(0,0,13+lift,11,10,7,0xc1d8ed,.93,8);
-        solid(0,4.2,15+lift,9,2.6,3,ink,.8);
-        solid(0,5.6,16+lift,6.6,1,1.2,mint);
-        solid(0,0,20+lift,10,9,2,0xf0f4ff,.6,8);
-        solid(0,-1,21+lift,2.5,10,4,gold,.84);
-        solid(0,-6,21+lift,2.2,6,3,0x23e2d1,.8);
+        // Cowl and silver mask sit inside a layered turquoise scarf.
+        solid(0,0,20+rise,14,11,4,0x177476,.72,9);
+        solid(0,0,23+rise,10,10,4,0x133a49,1.06,9);
+        solid(0,3.6,23+rise,7,4,5,0x16202e,.88,8);
+        solid(0,5.4,25+rise,5,1,1.1,0x91f8ff);
+        solid(0,-.7,27+rise,11,11,4,0x296474,.61,9);
+        solid(0,-1.8,31+rise,6.7,6,1.5,0x427b83,.32,8);
+        solid(0,4.5,27+rise,8,2,1.2,0xb69d74,.65,6);
         if(s[8]) return;
         if(exploring() && !swinging){
             // Keep the blade down while speaking with a traveller.
-            solid(7,-2,2,heavy?4:2,4,11,iron,.8);
-            solid(7,-2,12,heavy?5:3,4,2,gold);
+            for(const q of heavy?[1]:[-1,1]){
+                solid(q*8,2,2,heavy?4:2,3,12,0x91acb9,.86,6);
+                solid(q*8,2,13,heavy?6:4,4,1.6,gold);
+            }
             return;
         }
         if(chapter&&!exploring()){
@@ -732,7 +776,7 @@ function createRoom(canvas) {
         }
         objective(t,still);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        draw(stone,fixed);
+        if(fixed) draw(stone,fixed);
         gl.bindBuffer(gl.ARRAY_BUFFER,actors);
         gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,n));
         draw(actors,n/6);
