@@ -527,7 +527,8 @@ function createRoom(canvas) {
         const special=hit&&swinging?read(35):0;
         const half=special?(heavy?Math.PI/2:Math.PI):read(31)*tau/64;
         const follow=Math.min(1,phase/(heavy?3:1.7));
-        const swing=hand*half*(1-(1-follow)**2);
+        const recovery=swinging ? Math.min(1,phase/(hit?read(33)-1:4)) : 1;
+        const swing=hand*half*(1-(1-follow)**2)*(1-recovery**3);
         const reach=read(30);
         if(swinging){
             at(x,z);
@@ -559,18 +560,24 @@ function createRoom(canvas) {
             } else if(phase<(heavy?4:2.5)) {
                 const c=hit?(heavy?0xffb34e:0x84fff6):0x8393aa;
                 if(!still) ring(0,0,.48,reach,heavy?1.35:1,c,aim-half,2*half,32);
-                if(!still||phase<1) ring(0,0,8,reach,heavy?2.6:1.6,c,
-                    aim+swing-hand*half,hand*half,18,.68);
+                // The edge is measured on the same sweep as the grip.
+                // Ease the entire ribbon into the follow-through. A miss
+                // leaves a narrow steel trace with no hot core.
+                if(!still||phase<1){
+                    const end=aim+swing,start=end-hand*half;
+                    const thickness=(hit?(heavy?3.4:2.1):.8)*(1-.62*follow);
+                    ring(0,0,11,reach,thickness,c,start,hand*half,18,.85);
+                    if(hit)ring(0,0,11.3,reach,.73,0xfff2cf,end-hand*half*.47,hand*half*.47,9,.5);
+                }
             }
         }
-        const recovery=swinging ? Math.min(1,phase/(hit?read(33)-1:4)) : 1;
         const extent=(1-recovery)**2;
-        const arc=-swing*(1-recovery**3)+ready*(heavy?.94:-hand*.52);
+        const arc=-swing+ready*(heavy?.94:-hand*.52);
         at(x,z,motion.yaw);
         wield(x,z,motion,rise,heavy,hand,arc,extent,ready,hit&&swinging&&phase<1,false);
         if(hit&&swinging&&phase<1){
-            at(x,z,face);
-            const inner=heavy?35:24,shade=heavy?0xffbd6d:mint;
+            at(x,z,face-swing);
+            const inner=(heavy?28:17)+extent*7,shade=heavy?0xffbd6d:mint;
             filament([[0,inner,17+lift],[0,reach,11]],heavy?1.5:.9,shade,0xfff2ca);
         }
     }
