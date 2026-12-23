@@ -348,18 +348,20 @@ function createRoom(canvas) {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER,actors);
     gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+    const pose=courierMotion();
     function knight(s,t,alpha,still) {
         const x=s[1],z=s[2], heavy=read(27), roll=read(12), attack=read(11);
         const swinging=attack&&!roll&&!s[8], hit=!!s[6];
         const aim=s[5]*tau/64, face=swinging ? Math.PI/2-aim :
             roll ? Math.atan2(s[11],s[12]) : read(45) ? Math.PI/2-read(46)*tau/64 : s[9]||s[10] ? Math.atan2(s[9],s[10]) : s[3]*1.12;
-        const step=still||!s[4]?0:sin(t*.55);
+        const motion=pose(s,t,still,swinging,roll,face);
+        const step=motion.sway;
         // Wind up only inside the existing cooldown while held. The first
         // press and a dodge cancel remain immediate simulation events.
         const ready=!still&&!roll&&s[14]&&s[13]>0&&s[13]<=3?(4-s[13]+alpha)*.22:0;
         const load=heavy?ready*4:ready*2;
         const contact=hit&&swinging&&!still?Math.max(0,1-(read(33)-attack+alpha)/3):0;
-        const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.85-dip-load*.36-contact*1.4;
+        const lift=motion.rise-(s[8]?8:0)-load*.36-contact*1.4;
         at(x,z);
         if(chapter) shadow(17);
         else{
@@ -377,17 +379,16 @@ function createRoom(canvas) {
             at(x,z,face);
             for(const q of [-1,1])solid(q*6,-9,2,1.3,11,.7,mint);
         }
-        at(x,z,face);
-        const rise=lift+(still||roll||swinging?0:.45*sin(t*.14));
+        at(x,z,motion.legs);
+        const rise=lift;
         for(const q of [-1,1]){
-            const walk=step*q;
-            const foot=walk*3;
-            const heel=roll?2:Math.max(0,walk)*2;
-            solid(3*q,foot+1,heel,4.5,7,3,0x302328,.82,7);
-            solid(3*q,foot,heel+2,4,4,7,0x282b39,1.17,7);
-            solid(3*q,foot+1,heel+6,4.8,4.7,3,0x899197,.72,6);
-            solid(2.6*q,foot*.5,7+rise*.5,4.5,5,6,0x3f3b42,.93,7);
+            const {toe,heel}=bootPose(s[15],q,motion.weight,motion.dodge);
+            solid(q*3,toe+1,heel,4.4,7,3,0x392621,.77,7);
+            solid(q*3,toe,heel+2,4,4,6,0x322328,.94,7);
+            solid(q*3,toe*.6,6+heel,4.5,4.8,3,0x818d98,.8,6);
+            solid(q*3,toe*.35,7+rise*.5,4.8,5,6,0x423b40,.93,7);
         }
+        at(x,z,motion.yaw);
         mantle(9,21+rise,1+rise,step*2+ready*3,0x103344,0x1d5760,0xb99865);
         solid(0,0,8+rise,13,10,6,0x204653,.7,8);
         solid(0,0,12+rise,9,7,10,s[7]&&!still?0xd36e5a:0x647285,1.46,8);
