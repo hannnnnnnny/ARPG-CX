@@ -59,7 +59,7 @@ const server=http.createServer((req,res)=>{
                 gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
                 let lit=0;
                 for(let i=0;i<pixel.length;i+=4)if(pixel[i]+pixel[i+1]+pixel[i+2]>100)lit++;
-                const layer=$(document.getElementById('stage').dataset.place);
+                const layer=document.getElementById(document.getElementById('stage').dataset.place);
                 if(!layer.naturalWidth||getComputedStyle(layer).opacity!=='1')throw Error('missing ground');
                 return [mode,savedWasm===w,gl.getError(),lit,
                     held.size,stick,keyboard,taps,earlyRoll,document.getElementById('modal').textContent];
