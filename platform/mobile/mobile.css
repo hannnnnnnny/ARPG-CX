@@ -66,6 +66,7 @@ body[data-stage=start] h1{pointer-events:none;display:block;position:fixed;left:
  pointer-events:auto}
 h2,p{margin:0}
 h2{font:600 22px var(--poem);letter-spacing:.12em;color:#ffe3ad}
+#modal strong{color:#ffdb9f;font-weight:500}
 p{font-size:14px;line-height:1.65;color:#e6ded2;text-wrap:balance}
 body[data-stage=start] #modal{background:none;gap:7px;padding-top:8px;padding-bottom:var(--bottom)}
 body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow:0 1px 6px black}

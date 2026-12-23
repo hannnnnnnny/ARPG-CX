@@ -1,4 +1,4 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 12 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 13 · 3D
 
 The journey uses five original illustrated backgrounds and a separate title painting.
 A closer camera tracks the courier during the inn conversation. Combat keeps

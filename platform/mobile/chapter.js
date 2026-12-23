@@ -36,10 +36,20 @@ function backHome(){
     w.travel(0,0);
     show('start');
 }
+// Trial-only, latched at the simulation event. Opening time expires
+// before the result panel, and a player can wait indefinitely to settle.
+let trialFinish=0,trialLane='';
+function observeTrial(){
+    if(read(76)===read(78)) trialLane=read(70)?'evade':'interrupt';
+    else if(read(39)===7&&read(77)) trialLane='hit';
+    if(read(74)&&!trialFinish)trialFinish=read(14);
+}
 function towerRun(weapon,action=0){
     if(!w.spar(weapon,action))return;
     unlock();
     trial=true;
+    trialFinish=0;
+    trialLane='';
     remember=saveFailed=false;
     heavy=weapon;
     equip(weapon);
@@ -56,8 +66,14 @@ function towerMenu(){
     activate('back',backHome);
 }
 function trialResult(win){
+    const note={
+        interrupt:'打断裂地 · 下次趁青环亮起贴身追击',
+        evade:'避开裂地 · 下次试用第二招打断',
+        hit:'裂地命中你 · 下次横移出红线',
+    }[trialLane] || (read(43)?'拾取灯盾 · 试试投灯后接第二招':
+        '击退 '+read(3)+' 名敌人 · 向右踏入青环可得盾');
     panel(win?'北塔已解围':'重整旗鼓',weapons[heavy]+' · '+(stepMode?'跃灯':'收索')+' · '+
-        (read(75)?'广灯 · ':'')+(read(14)/30).toFixed(1)+' 秒',
+        (read(75)?'广灯 · ':'')+((trialFinish||read(14))/30).toFixed(1)+' 秒<br><strong>'+note+'</strong>',
         win?'普通再战':'原装备重试',()=>towerRun(heavy,win?0:2));
     if(win&&read(74)){
         $('go').insertAdjacentHTML('afterend',
