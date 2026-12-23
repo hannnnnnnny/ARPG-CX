@@ -105,7 +105,7 @@ function createRoom(canvas) {
         vertex(x-r,z,h,c);vertex(x,z-r,h,c);vertex(x+r,z,h,c);
         vertex(x-r,z,h,c);vertex(x,z+r,h,c);vertex(x+r,z,h,c);
     }
-    const gold=0xf7b760, mint=0x69ffeb, ink=0x111527, iron=0x46526b;
+    const gold=0xeeb76e, mint=0x77e5d1, ink=0x111527, iron=0x46526b;
     function crypt(){
         solid(160,104,-10,230,118,9,0x151528);
         for(let i=0;i<14;i++) for(let j=0;j<7;j++){
@@ -636,7 +636,7 @@ function createRoom(canvas) {
         let from=0;
         for(let j=16;j<i;j+=16)if(s[j]===6&&s[j+4]===s[i+4])from=j;
         const strength=still?.86:Math.min(1,(1-age)*2.5);
-        const arc=(points,w)=>filament(points,strength*w,0x4983ff,0xf3ffff);
+        const arc=(points,w)=>filament(points,strength*w*.78,0x6586d9,0xe2f2ff);
         at();
         if(from) {
             const dx=x-s[from+1], dz=z-s[from+2];
@@ -664,16 +664,20 @@ function createRoom(canvas) {
             const fall=Math.min(1,age*1.8);
             const d=4+8*fall, h=1+11*(1-fall*fall);
             for(const q of [-1,1]){
-                solid(q*d,2,h,7*life,7*life,6*life,0xbb7761,.64);
+                solid(q*d,2,h,7*life,6*life,5*life,0x715359,.64,6);
                 solid(q*d,2,h+5*life,6*life,6*life,1.4*life,0xffbe62,.83);
             }
             solid(0,-3,2+h*1.25,9*life,8*life,7*life,0x88707a,.71,6);
-            ring(0,0,.58,5+10*fall,2*life,0xf79855,0,tau,8);
+            for(const side of [0,Math.PI]){
+                ring(0,0,.58,5+10*fall,1.5*life,0xdf975b,side+age,2.14,9,.75);
+            }
         }
         const rise=still?22:12+age*29;
         const size=still?4:Math.min(5,13*life);
-        solid(0,3,rise,size*.14,size*.14,size*1.45,0xffab39,7,5,1.7);
-        solid(0,3,rise+size*1.45,size,size,size*1.5,0xffedaf,.02,5,1.7);
+        const drift=still?0:sin(age*Math.PI)*3;
+        filament([[0,3,rise-4],[drift,3,rise+size],[drift,3,rise+size*2]],
+            size*.34,0xe28432,0xffefb4);
+        diamond(drift,3,rise+size*2,size*.58,0xffda85);
         if(!still) for(const q of [-1,1])
             diamond(q*(3+age*6),4,rise-4,life*2.5,0xffe897);
     }
@@ -695,9 +699,9 @@ function createRoom(canvas) {
             if(still || age>.8) return;
             const c=read(27)?0xffa245:mint;
             for(let k=0;k<4;k++){
-                const a=k*Math.PI/2+.51;
+                const a=k*Math.PI/2+.51+age*.23;
                 const d=4+age*9, e=d+(1-age)*8;
-                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.6-1.3*age,c,0xfff6cc);
+                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.34-1.21*age,c,0xffedd1);
             }
         } else if(kind===6) lightning(s,i,age,still);
         else if(kind===7){
@@ -706,7 +710,7 @@ function createRoom(canvas) {
             for(let k=0;k<12;k++){
                 const a=k*tau/12;
                 const h=still?5:4+sin(age*Math.PI)*(k%2?6:13);
-                solid(cos(a)*radius,sin(a)*radius,1,5,5,h,0x72dfff,.03,5,1.42);
+                solid(cos(a)*radius,sin(a)*radius,1,4,4,h,0x92c7e7,.03,5,1.14);
             }
         } else if(kind===8) {
             if(!still)ring(0,0,.7,r*age,3-age*2,0xff8b4b,0,tau,12);
