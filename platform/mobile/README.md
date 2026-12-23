@@ -56,6 +56,12 @@ shows the direction of the next swing. Movement stays independent. A
 swing retains the sector it started with. Returning to center, releasing
 or cancelling clears the drag. After rotating the phone, touch again.
 
+A trial win stops the timer on the last kill. Keep moving or take time
+to read the prompt. The report distinguishes a cancelled lane, a missed
+lane and a lane hit. It suggests one way to play the next round. If no
+lane resolved, it uses the actual shield pickup or kill count instead.
+These notes and the clock reset on each attempt.
+
 After a win, tap 结算. 普通再战 starts a normal rematch. 广灯再战 equips
 the broader lamp and starts immediately. The new ring extends to 50 units
 instead of 36. Throw from the starting point to catch both enemies,
@@ -166,6 +172,8 @@ python3 platform/mobile/build.py
 SHOTS=build/mobile/views node tests/mobile/presentation.cjs
 node tests/mobile/cord.cjs
 COMPACT=1 node tests/mobile/cord.cjs
+node tests/mobile/stride.cjs
+MOTION=1 SHOTS=build/mobile/poses node tests/mobile/cord.cjs
 node tests/mobile/chapter.cjs
 node tests/mobile/pace.cjs
 node tests/mobile/graphics.cjs
@@ -232,6 +240,32 @@ observes Web Audio buffer starts and captures PNGs under build/mobile. The
 landscape run stands still while attacking so the first hit must land outside
 the skeleton's 16-pixel reach. It also exercises defeat, retry and mute.
 These checks do not verify physical phone speakers or Safari.
+
+### Reading the motion
+
+The courier's procedural rig uses the interpolated hero centre and the
+distance actually walked after collision. Boots alternate over a 24-unit
+cycle. Dodge and lamp travel do not advance it. The torso follows the
+captured attack axis while the feet can keep steering. The initial press
+still cuts immediately. Holding prepares the next swing during the last
+three cooldown ticks. Both the bright trail and sound use confirmed
+contact. A miss leaves a thin steel trace. The sentinel braces on its
+wind-up clock and only lunges after a real release. Reduced motion keeps
+the floor warning and opening cues.
+
+The motion check runs directed and assisted attacks, steers through a hit,
+sidesteps the locked lane, checks the result and pushes against a wall.
+For a ten-second comparison, build each revision separately and run
+
+```sh
+node tests/mobile/reel.cjs old.html build/reel-old
+node tests/mobile/reel.cjs build/mobile/index.html build/reel-new build/reel-old
+```
+
+For each orientation this saves 150 JPEGs (15 fps) and 300 samples.
+The comparison checks ticks, position, attack, roll, hits, strikes,
+wind-up, impact, kills and aim. Set TRACE=1 to omit the images. This
+clock is controlled for pose matching. Measure browser pacing separately.
 
 ### Input and contact checks
 
