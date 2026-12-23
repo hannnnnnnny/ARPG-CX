@@ -635,7 +635,13 @@ void kill_rewards(World *w, Profile *p, Monster *m)
     w->kills++;
 #ifdef GFX_HD
     if (w->practice) {
-        effect(w, FX_GIB, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, 9, 14, gore_color(m));
+        int radius = 9;
+#ifdef PRACTICE_TOUCH
+        /* Preserve shell size on the KO record after the monster slot
+         * vanishes. Never infer the victim from spawn order or position. */
+        if (m->type == MT_GOLEM) radius = 14;
+#endif
+        effect(w, FX_GIB, FX_TO_INT(m->x), FX_TO_INT(m->y), 0, 0, radius, 14, gore_color(m));
         world_sound(w, SND_KILL);
         return;
     }

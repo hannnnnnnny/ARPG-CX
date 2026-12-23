@@ -55,6 +55,12 @@ async function run(browser,url,width,height,leap) {
     if(leap)await tap('cord');
     await shot('loadout');
     await tap(leap?'cleaver':'go');
+    if(process.env.MOTION){
+        await require('./motion.cjs')({page,width,heavy:leap,center,touch,tick,tap,shot});
+        assert.deepEqual(errors,[]);
+        await page.close();
+        return;
+    }
     const start=await tick(6);
     assert.equal(start.t,0);
     assert.equal(start.stepMode,leap);
@@ -114,9 +120,14 @@ async function run(browser,url,width,height,leap) {
     assert.equal(won.beat,9);
     assert.equal(won.next,won.end+1);
     assert.equal(won.held,1);
+    await shot('collapse');
+    await tick(45); // A player may keep moving or read the exit prompt.
     await touch('End');
     await tap('use');
     assert.equal((await tick()).mode,'win');
+    const report=()=>page.locator('#modal p').innerText();
+    assert.match(await report(),/裂地命中你/);
+    assert((await report()).includes((won.end/30).toFixed(1)+' 秒'));
     await shot('result');
     assert.equal(await page.locator('#wide').count(),1);
     assert.equal(landed.count,1);
@@ -142,7 +153,11 @@ async function run(browser,url,width,height,leap) {
     await page.evaluate(()=>{for(let i=0;i<500&&beat===8;i++)window.step(90);});
     await touch('End');
     await tap('use');
+    assert.match(await report(),/打断裂地/);
+    await shot('interrupted');
     await tap('wide');
+    const clean=async()=>assert.deepEqual(await page.evaluate(()=>[trialLane,trialFinish]),['',0]);
+    await clean();
     assert.equal(await page.evaluate(()=>read(75)),1);
     await tap('throw');
     const wide=await tick(4);
@@ -160,6 +175,7 @@ async function run(browser,url,width,height,leap) {
     assert.equal(await page.evaluate(()=>read(74)),0);
     await tap('go');
     assert.equal(await page.evaluate(()=>read(75)),1);
+    await clean();
     assert.deepEqual(await tick(),start);
     await touch('Start',atk);
     assert.equal(await page.evaluate(()=>{

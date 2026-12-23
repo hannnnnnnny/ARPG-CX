@@ -34,6 +34,7 @@ for name in ("cover", "inn", "road", "wharf", "bridge", "tower"):
     data = b64encode((here / "art" / (name + ".webp")).read_bytes()).decode("ascii")
     html = html.replace(name.upper() + "_HERE", "data:image/webp;base64," + data)
 html = html.replace("SOUND_HERE", (here / "sound.js").read_text(encoding="utf-8"))
+html = html.replace("STRIDE_HERE", (here / "stride.js").read_text(encoding="utf-8"))
 html = html.replace("ROOM_HERE", (here / "room.js").read_text(encoding="utf-8"))
 html = html.replace("CHAPTER_HERE", (here / "chapter.js").read_text(encoding="utf-8"))
 html = html.replace("CONTROLS_HERE", (here / "controls.js").read_text(encoding="utf-8"))

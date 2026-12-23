@@ -123,9 +123,9 @@ function show(s) {
     hud();
     paint();
     if (s !== 'play') label($('hint'), s === 'choice'
-        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 12 · 3D');
+        ? '普攻命中触发 · 满血出发' : chapter ? '第一章　◆　熄灯的驿站' : '灰烬试炼 · 弧光版 13 · 3D');
     if (s === 'start') {
-        if (!chapter) label(document.querySelector('footer'), '弧光版 12 · 3D　◆　灰烬试炼　◆　无存档');
+        if (!chapter) label(document.querySelector('footer'), '弧光版 13 · 3D　◆　灰烬试炼　◆　无存档');
         $('modal').innerHTML = (chapter ? '<h2>选取武器，踏上归途</h2><p>选武器出发 · 左手移动 · 右手互动或攻击</p>' :
             '<h2>选武器开战</h2><p>左手移动 · 右手按住攻击 · 青环是你</p>') +
             '<div class=arms><button id=go>' + insignia(0) +
@@ -319,6 +319,7 @@ function loop(now) {
         const tower = chapter && beat === 8;
         const openWard = tower && read(36);
         const events = w.tick(raw, stick===null?controller?.mx||0:x, stick===null?controller?.my||0:y);
+        if (trial && tower) observeTrial();
         const slam = tower && read(39) === 7;
         const opening = tower && read(76)===read(78);
         if(chapter&&bank&&!mute){
