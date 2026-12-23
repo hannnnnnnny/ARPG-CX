@@ -587,10 +587,11 @@ function createRoom(canvas) {
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
         const sentinel=big&&chapter&&beat===8;
         const lane=sentinel&&read(63);
-        const progress=wind?1-wind/(lane?read(69):s[i+6]):0;
+        const progress=wind?Math.max(0,1-wind/(lane?read(69):s[i+6])):0;
         const release=still?0:s[i+14]/5;
         const stagger=still?0:s[i+15]/3;
-        const side=Math.atan2(s[1]-x,s[2]-z);
+        const locked=sentinel&&(lane||read(70));
+        const side=locked?Math.atan2(read(66)-read(64),read(67)-read(65)):Math.atan2(s[1]-x,s[2]-z);
         const stride=still||!s[i+12]?0:sin(t*.41);
         at(x,z);
         if(chapter) shadow(big?22:13);
@@ -629,28 +630,39 @@ function createRoom(canvas) {
             if(big)solid(q*5,foot,6,8,8,2,rim,.9,8);
         }
         if(big){
-            // The warder lifts both gauntlets to expose the furnace.
-            const brace=still?0:progress*12-release*5-stagger*2;
+            // Pull the forearms to the furnace during the warning.
+            // Unfold on release, buckle at the knees for a true opening.
+            const open=sentinel&&read(76)&&!frozen?read(76)/read(78):0;
+            const brace=still?0:progress*progress;
+            const sink=still?0:open*6+release*4+stagger*2;
+            const lean=still?0:release*5+open*4-brace*4-stagger*3;
+            const chest=26-sink;
             solid(0,0,8,18,14,5,0x392e37,.74,8);
-            solid(0,0,12,14,12,12,slate,1.66,9);
-            solid(0,0,13,17,14,2,rim,.96,8);
-            solid(0,8,16,6,4,8,coal,.5,6);
+            link(0,0,11,0,lean,chest,7,12,slate,.76);
+            solid(0,0,12,17,14,2,rim,.96,8);
+            solid(0,lean+7,chest-7,6,4,8,coal,.5,6);
             for(const q of [-1,1]){
-                solid(q*11,0,18,12,14,5,slate,.95,8);
-                solid(q*11,0,22,13,15,1.6,rim,.96,8);
-                solid(q*11,0,23,13,14,5,slate,.56,8);
-                solid(q*13,5,6+brace,8,9,10,0x463844,1.2,7);
-                solid(q*13,5,10+brace,10,11,2,coal,.88,8);
-                solid(q*13,5,15+brace,10,11,3,rim,.68,7);
+                const raised=brace*(lane?12:20);
+                const handX=q*(12-brace*5+open*3);
+                const handZ=lean+7+release*10+brace*3-open*5;
+                const handH=10+raised-release*5-stagger*3-open*3;
+                link(q*10,lean,chest-2,handX,handZ,handH,3.7,4,0x534356);
+                solid(q*11,lean,chest-4,12,14,5,slate,.95,8);
+                solid(q*11,lean,chest,13,15,1.6,rim,.96,8);
+                solid(q*11,lean,chest+1,13,14,5,slate,.56,8);
+                solid(handX,handZ,handH-4,9,10,8,0x463844,1.14,7);
+                solid(handX,handZ,handH,10,11,2,coal,.88,8);
+                solid(handX,handZ,handH+4,11,11,3,rim,.68,7);
                 if(sentinel){
-                    solid(q*12,0,27,6,7,11,rim,.12,6);
-                    solid(q*7,-3,25,5,6,13,0x78634e,.12,6);
+                    link(q*11,lean,chest+4,q*17,lean-5,chest+13,3.2,.35,rim);
+                    link(q*7,lean-3,chest+4,q*9,lean-7,chest+15,2.6,.3,0x967456);
+                    solid(q*11,lean,chest+5,6,7,1.6,coal,.86,7);
                 }
             }
-            solid(0,1,22,12,11,8,0x302936,.82,7);
-            solid(0,6,26,8,2,1.8,coal);
-            solid(0,1,28,12,12,4,slate,.65,8);
-            solid(0,1,32,7,6,sentinel?7:3,rim,.1,6);
+            solid(0,lean+1,chest,12,11,8,0x302936,.82,7);
+            solid(0,lean+6,chest+4,8,2,1.8,coal);
+            solid(0,lean+1,chest+6,12,12,4,slate,.65,8);
+            solid(0,lean+1,chest+10,7,6,sentinel?7:3,rim,.1,6);
         } else {
             // Ragged half cape, exposed ribs, buckler and a curved sabre.
             mantle(7,18,3,stride*1.6,0x531b27,0x94382d,0xbb6948);
@@ -669,8 +681,11 @@ function createRoom(canvas) {
                 solid(q*2,6,22,1.6,1,1.3,0xff6246);
             }
             const h=12+progress*8-stagger*3;
-            filament([[6,4,h],[6,14+release*5,h],[4,20+release*6,h+2]],1.3,rim,wind?0xff773a:0xedc99d);
-            solid(6,6,h,6,2,2,rim);
+            const pivot=still?0:progress*9;
+            link(5,1,18,6+pivot*.45,4,h,1.6,1.3,bone);
+            filament([[6+pivot*.45,4,h],[6+pivot,14+release*5-pivot,h],
+                [4+pivot,20+release*6-2*pivot,h+2+pivot]],1.3,rim,wind?0xff773a:0xedc99d);
+            solid(6+pivot*.45,6,h,6,2,2,rim);
             solid(-7,5,7,9,3,10,0x833437,.82,7);
             solid(-7,6,11,5,3,3,rim,.7,6);
         }
@@ -678,7 +693,7 @@ function createRoom(canvas) {
         if(!still&&s[i+13]&&!frozen){
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
-        const bar=sentinel?49:big?41:36, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const bar=sentinel?57:big?46:36, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
         if(frozen){

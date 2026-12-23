@@ -14,6 +14,7 @@ static bool trial_room;
 static Input in;
 
 static int sounds;
+static int release_tick[MAX_MON];
 static bool reduced;
 
 /* Presentation odometer. Only integrate collision-resolved ground steps.
@@ -39,6 +40,7 @@ API(boot)(void)
 API(start)(int heavy)
 {
     trial_room = false;
+    memset(release_tick, 0, sizeof release_tick);
     memset(&gait, 0, sizeof gait);
     memset(&g, 0, sizeof g);
     input_init(&in);
@@ -196,7 +198,15 @@ API(tick)(int buttons, int x, int y)
     w->stick_x = CLAMP(x, -100, 100);
     w->stick_y = CLAMP(y, -100, 100);
     input_feed(&in, buttons);
+    bool finishing[MAX_MON] = {false};
+    for (int i = 0; i < w->nmon; ++i)
+        finishing[i] = w->mon[i].alive && w->mon[i].windup == 1;
     practice_tick(&g, &in);
+    for (int i = 0; i < w->nmon; ++i) {
+        const Monster *m = &w->mon[i];
+        if (finishing[i] && m->alive && !m->windup && m->atk_cd == mon_defs[m->type].atk_ticks)
+            release_tick[i] = w->tick;
+    }
     /* At alpha=0 the desktop interpolator normally presents the previous
      * position. On input edges lead with 4/5 of the actual collision-tested
      * step. Keep smooth interpolation during sustained travel. */
@@ -297,7 +307,9 @@ API(frame)(int alpha)
         v[11] = m->recoil_y * m->recoil_t / 3.f;
         v[12] = m->x != m->px || m->y != m->py;
         v[13] = m->flash;
-        v[14] = MAX(0, 5 + m->atk_cd - mon_defs[m->type].atk_ticks);
+        /* Initial monster cooldown is not an attack. A pose may launch
+         * only after the previous step of this warning actually released. */
+        v[14] = release_tick[i] > 0 ? CLAMP(5 + release_tick[i] - w->tick, 0, 5) : 0;
         v[15] = m->recoil_t;
         v += 16;
     }
