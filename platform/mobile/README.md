@@ -1,4 +1,4 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 11 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 12 · 3D
 
 A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
 WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
