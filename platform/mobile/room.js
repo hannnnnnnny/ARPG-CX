@@ -392,8 +392,8 @@ function createRoom(canvas) {
             const u=i/4;
             const edge=Math.abs(u);
             const rag=i===1||i===-3?4:0;
-            const h=(29+rise)*(1-v)+(hem+rag+edge*3+u*3)*v;
-            vertex(u*(7+5*v)+v*(drift-3),m.lean*(1-v)-3-v*(9+5*m.weight+3*m.dodge)
+            const h=(29+rise)*(1-v)+(hem+rag+edge*3-u*3)*v;
+            vertex(u*(7+5*v)+v*(drift+3),m.lean*(1-v)-3-v*(9+5*m.weight+3*m.dodge)
                 +edge*edge*4+cos(i*2.7)*(1+v*1.2),h,color,.82+.22*cos(i*2.7)+v*.12);
         };
         for(let i=-4;i<4;i++){
@@ -423,10 +423,11 @@ function createRoom(canvas) {
         link(0,lean,neck+5,0,lean-1.6,neck+8.4,4.5,1.6,0x408e94);
         // Belt lantern moves passively with the hips. Its glow does
         // not indicate a cast, target or area of effect.
-        const lamp=6.8-m.sway,drop=belt-6+m.sway;
-        solid(lamp,-1,drop,4,4,1.3,0xd08939,.79,6);
-        solid(lamp,-1,drop+1,3.1,3.1,4,0xffce70,.9,6,1.4);
-        solid(lamp,-1,drop+5,4.1,4.1,2,0xc47d36,.25,6);
+        const lamp=-8.4-m.sway,drop=belt-7+m.sway;
+        link(-5,0,belt+1,lamp,-3,drop+6,.95,.75,0xd2a05b);
+        solid(lamp,-3,drop,5,5,1.3,0xbd6528,.79,6);
+        solid(lamp,-3,drop+1,4,4,4.8,0xffb342,.96,6,1.62);
+        solid(lamp,-3,drop+5.8,5,5,2,0xedac50,.25,6);
     }
     // Blade sections meet along a steel spine. The tip never grows to
     // fake range. The short glint beyond it depicts the shock edge.
@@ -508,7 +509,8 @@ function createRoom(canvas) {
         const rise=lift;
         boots(s,motion,rise);
         at(x,z,motion.yaw);
-        harness(motion,rise,ready,!!s[7]&&!still);
+        const drag=swinging&&!still?sin(Math.PI*attack/(hit?read(33):5))*(heavy||read(28)?1:-1):0;
+        harness(motion,rise,ready-drag,!!s[7]&&!still);
         if(s[8]||exploring()&&!swinging){
             wield(x,z,motion,rise,heavy,1,0,0,0,false,true);
             return;
