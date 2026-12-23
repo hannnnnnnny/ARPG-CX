@@ -348,6 +348,86 @@ function createRoom(canvas) {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER,actors);
     gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+    // A tapered joint between two arbitrary bones. Keep the section
+    // perpendicular to the bone, with smooth key light and a cool rim.
+    function link(x,z,h,X,Z,H,r,R,c,depth=1){
+        const dx=X-x,dz=Z-z,dh=H-h;
+        const len=Math.hypot(dx,dz,dh)||1, flat=Math.hypot(dx,dz);
+        const ux=flat?dz/flat:1,uz=flat?-dx/flat:0;
+        const vx=-uz*dh/len,vz=ux*dh/len,vh=-(ux*dz-uz*dx)/len;
+        const shape=profiles[8]||profile(8);
+        let a,b,d,l;
+        for(let i=0;i<=8;i++){
+            const u=shape[i].nx,v=shape[i].nz;
+            const A=ux*u+vx*v*depth,B=uz*u+vz*v*depth,D=vh*v*depth;
+            const k=(A*cs+B*sn)*-.53+(B*cs-A*sn)*-.39+D*.67;
+            const L=.52+.56*Math.max(0,k)+.32*Math.max(0,-k)**3;
+            if(i){
+                vertex(x+a*r,z+b*r,h+d*r,c,l);vertex(x+A*r,z+B*r,h+D*r,c,L);vertex(X+A*R,Z+B*R,H+D*R,c,L);
+                vertex(x+a*r,z+b*r,h+d*r,c,l);vertex(X+A*R,Z+B*R,H+D*R,c,L);vertex(X+a*R,Z+b*R,H+d*R,c,l);
+                vertex(X,Z,H,c,1.14);vertex(X+a*R,Z+b*R,H+d*R,c,l);vertex(X+A*R,Z+B*R,H+D*R,c,L);
+            }
+            a=A;b=B;d=D;l=L;
+        }
+    }
+    function boots(s,m,rise){
+        const hip=17+rise*.56;
+        for(const q of [-1,1]){
+            const {toe,heel}=bootPose(s[15],q,m.weight,m.dodge);
+            const knee=toe*.52+2+heel*.51+m.dodge*3;
+            const height=9+heel+rise*.25;
+            solid(q*3.7,toe+1.15,heel,4.1,7.5,2.5,0x342526,.8,7);
+            link(q*3.7,toe,heel+1,q*3.6,knee,height,1.6,2.2,0x634238);
+            link(q*3.6,knee,height,q*3,0,hip+1,2.1,3,0x3d4150);
+            link(q*3.7,toe*.3+knee*.7,height-2,q*3.6,knee,height+1,2.25,2.5,0xa4b0ad);
+            solid(q*3.6,knee,height,4.5,5,1,0xbc8849,1,7);
+        }
+    }
+    // The long outside fold is caught on the opposite shoulder from
+    // the lantern. A split hem flares behind the grounded foot.
+    function travellingCoat(m,rise,twist){
+        const hem=4+m.dodge*7+m.weight*3;
+        const drift=m.sway*3+twist*3;
+        const cloth=(i,v,color)=>{
+            const u=i/4;
+            const edge=Math.abs(u);
+            const rag=i===1||i===-3?4:0;
+            const h=(29+rise)*(1-v)+(hem+rag+edge*3+u*3)*v;
+            vertex(u*(7+5*v)+v*(drift-3),m.lean*(1-v)-3-v*(10+7*m.weight+4*m.dodge)
+                +edge*edge*4+cos(i*2.7)*(1+v*1.2),h,color,.82+.22*cos(i*2.7)+v*.12);
+        };
+        for(let i=-4;i<4;i++){
+            for(let j=0;j<3;j++){
+                const a=j===0?0:j===1?.53:.93,b=j===0?.53:j===1?.93:1;
+                const c=j===2?0xb08b53:i<0?0x226578:0x164054;
+                cloth(i,a,c);cloth(i+1,a,c);cloth(i,b,c);
+                cloth(i,b,c);cloth(i+1,a,c);cloth(i+1,b,c);
+            }
+        }
+    }
+    function harness(m,rise,twist,flashed){
+        const belt=17+rise*.56,neck=30+rise,lean=m.lean;
+        travellingCoat(m,rise,twist);
+        link(0,0,belt-6,0,0,belt+2,7,4.7,0x233445,.75);
+        link(0,0,belt,0,lean,neck,4.6,7.1,flashed?0xe6916f:0x758597,.74);
+        solid(0,0,belt,11.8,9,2,0x513121,.96,9);
+        solid(0,4,belt,3,1.5,2.7,0xd6a455);
+        link(-4,4,belt+1,5,lean+3,neck,1.25,1.35,0x8e603d);
+        // Short steel gorget, peaked hood with a recessed face and
+        // a brass hem. The hood is one sixth of standing height.
+        solid(0,lean,neck-2,13,12,3.5,0x249197,.68,9);
+        solid(0,lean+.6,neck,8,8,6,0x16202c,.94,8);
+        solid(0,lean+4,neck+2,5,1,1,0x9ae9e6);
+        solid(0,lean-1,neck,10,9,5,0x145263,.88,9);
+        solid(0,lean+.4,neck+4,10,12,1,0xcda877,.83,9);
+        link(0,lean,neck+5,0,lean-1.6,neck+8.4,4.5,1.6,0x408e94);
+        // Belt lantern moves passively with the hips. Its glow does
+        // not indicate a cast, target or area of effect.
+        const lamp=-6-m.sway,drop=belt-6+m.sway;
+        solid(lamp,-1,drop,4,4,1.3,0xd08939,.79,6);
+        solid(lamp,-1,drop+1,3.1,3.1,4,0xffce70,.9,6,1.4);
+        solid(lamp,-1,drop+5,4.1,4.1,2,0xc47d36,.25,6);
+    }
     const pose=courierMotion();
     function knight(s,t,alpha,still) {
         const x=s[1],z=s[2], heavy=read(27), roll=read(12), attack=read(11);
@@ -355,7 +435,6 @@ function createRoom(canvas) {
         const aim=s[5]*tau/64, face=swinging ? Math.PI/2-aim :
             roll ? Math.atan2(s[11],s[12]) : read(45) ? Math.PI/2-read(46)*tau/64 : s[9]||s[10] ? Math.atan2(s[9],s[10]) : s[3]*1.12;
         const motion=pose(s,t,still,swinging,roll,face);
-        const step=motion.sway;
         // Wind up only inside the existing cooldown while held. The first
         // press and a dodge cancel remain immediate simulation events.
         const ready=!still&&!roll&&s[14]&&s[13]>0&&s[13]<=3?(4-s[13]+alpha)*.22:0;
@@ -381,35 +460,15 @@ function createRoom(canvas) {
         }
         at(x,z,motion.legs);
         const rise=lift;
-        for(const q of [-1,1]){
-            const {toe,heel}=bootPose(s[15],q,motion.weight,motion.dodge);
-            solid(q*3,toe+1,heel,4.4,7,3,0x392621,.77,7);
-            solid(q*3,toe,heel+2,4,4,6,0x322328,.94,7);
-            solid(q*3,toe*.6,6+heel,4.5,4.8,3,0x818d98,.8,6);
-            solid(q*3,toe*.35,7+rise*.5,4.8,5,6,0x423b40,.93,7);
-        }
+        boots(s,motion,rise);
         at(x,z,motion.yaw);
-        mantle(9,21+rise,1+rise,step*2+ready*3,0x103344,0x1d5760,0xb99865);
-        solid(0,0,8+rise,13,10,6,0x204653,.7,8);
-        solid(0,0,12+rise,9,7,10,s[7]&&!still?0xd36e5a:0x647285,1.46,8);
-        solid(0,0,12+rise,11,9,2.4,0x513226,1,8);
-        solid(0,4.4,12+rise,3,1.6,2.6,0xe1ac5b);
+        harness(motion,rise,ready,!!s[7]&&!still);
         for(const q of [-1,1]){
-            const elbow=1-q*step*2+load*.62;
-            solid(7*q,elbow+2,11+rise,4,5,5,0x583827,.88,6);
-            solid(7*q,elbow,15+rise,4.4,5,5,0x354258,1.28,7);
-            solid(7*q,0,18+rise,7,8,2,0xd3a664,.96,8);
-            solid(7*q,0,20+rise,7,8,3,0x9aafc1,.56,8);
-            solid(7*q,0,23+rise,4,5,.85,0xe6d6ae,.55,7);
+            const z=motion.lean;
+            link(q*7,z,27+rise,q*8,3,15+rise,2.6,1.8,0x644537);
+            solid(q*7,z,26+rise,q>0?8:6,8,1.5,0xd7a662,.92,8);
+            solid(q*7,z,27+rise,q>0?8:6,8,4,0x9baec3,.45,8);
         }
-        // Cowl and silver mask sit inside a layered turquoise scarf.
-        solid(0,0,20+rise,14,11,4,0x177476,.72,9);
-        solid(0,0,23+rise,10,10,4,0x133a49,1.06,9);
-        solid(0,3.6,23+rise,7,4,5,0x16202e,.88,8);
-        solid(0,5.4,25+rise,5,1,1.1,0x91f8ff);
-        solid(0,-.7,27+rise,11,11,4,0x296474,.61,9);
-        solid(0,-1.8,31+rise,6.7,6,1.5,0x427b83,.32,8);
-        solid(0,4.5,27+rise,8,2,1.2,0xb69d74,.65,6);
         if(s[8]) return;
         if(exploring() && !swinging){
             // Keep the blade down while speaking with a traveller.
