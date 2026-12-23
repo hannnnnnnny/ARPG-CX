@@ -16,6 +16,13 @@ static Input in;
 static int sounds;
 static bool reduced;
 
+/* Presentation odometer. Only integrate collision-resolved ground steps.
+ * It never enters a profile, world snapshot, checkpoint or input decision. */
+static struct {
+    float distance, step;
+    int dx, dy, weight;
+} gait;
+
 void plat_sound(int id, int volume) { if (id >= 0 && id < 30) sounds |= 1u << id; }
 void plat_music(int track, int volume) {}
 const char *plat_clock_desc(void) { return ""; }
@@ -32,6 +39,7 @@ API(boot)(void)
 API(start)(int heavy)
 {
     trial_room = false;
+    memset(&gait, 0, sizeof gait);
     memset(&g, 0, sizeof g);
     input_init(&in);
     practice_start(&g);
@@ -184,6 +192,7 @@ API(tick)(int buttons, int x, int y)
     World *w = &g.s.w;
     int old_x = w->cmd.mx, old_y = w->cmd.my;
     int roll = w->h.dodge_t, tick = w->tick;
+    fx ox = w->h.x, oy = w->h.y;
     w->stick_x = CLAMP(x, -100, 100);
     w->stick_y = CLAMP(y, -100, 100);
     input_feed(&in, buttons);
@@ -192,6 +201,17 @@ API(tick)(int buttons, int x, int y)
      * position. On input edges lead with 4/5 of the actual collision-tested
      * step. Keep smooth interpolation during sustained travel. */
     if (tick != w->tick) {
+        int sx = w->h.x - ox, sy = w->h.y - oy;
+        float length = sqrtf((float)sx*sx + (float)sy*sy) / FX_ONE;
+        gait.step = !roll && !w->h.dodge_t && length <= 2.1f ? length : 0;
+        if (gait.step > 0) {
+            gait.distance = fmodf(gait.distance + gait.step, 24.f);
+            gait.dx = sx;
+            gait.dy = sy;
+            gait.weight = MIN(3, gait.weight + 1);
+        } else {
+            gait.weight = MAX(0, gait.weight - 1);
+        }
         if (wick_radius(w) && !w->h.dead_t) {
             int64_t a = w->h.x - FX_FROM_INT(WICK_X), b = w->h.y - FX_FROM_INT(WICK_Y);
             if (a*a + b*b <= (int64_t)FX_FROM_INT(WICK_RADIUS)*FX_FROM_INT(WICK_RADIUS)) {
@@ -255,6 +275,10 @@ API(frame)(int alpha)
     v[12] = h->dodge_vy;
     v[13] = h->atk_cd;
     v[14] = w->cmd.cast == 0;
+    /* Subtract only the part still to be presented, including the
+     * shortened interpolation on a direction change. */
+    float dx = h->x / (float)FX_ONE - v[1], dy = h->y / (float)FX_ONE - v[2];
+    v[15] = gait.distance - MIN(gait.step, sqrtf(dx*dx + dy*dy));
     v += 16;
     for (int i = 0; i < w->nmon; i++) {
         const Monster *m = &w->mon[i];
@@ -398,6 +422,9 @@ API(readout)(int key)
     case 77: return w->tower_impact && w->lane_end == w->tower_impact + 6 &&
                     w->tick < w->tower_impact + 7;
     case 78: return LANE_OPEN;
+    case 79: return gait.dx;
+    case 80: return gait.dy;
+    case 81: return gait.weight;
     default: return 0;
     }
 }
