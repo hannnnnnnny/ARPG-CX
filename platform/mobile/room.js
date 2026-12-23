@@ -393,7 +393,7 @@ function createRoom(canvas) {
             const edge=Math.abs(u);
             const rag=i===1||i===-3?4:0;
             const h=(29+rise)*(1-v)+(hem+rag+edge*3+u*3)*v;
-            vertex(u*(7+5*v)+v*(drift-3),m.lean*(1-v)-3-v*(10+7*m.weight+4*m.dodge)
+            vertex(u*(7+5*v)+v*(drift-3),m.lean*(1-v)-3-v*(9+5*m.weight+3*m.dodge)
                 +edge*edge*4+cos(i*2.7)*(1+v*1.2),h,color,.82+.22*cos(i*2.7)+v*.12);
         };
         for(let i=-4;i<4;i++){
@@ -423,10 +423,56 @@ function createRoom(canvas) {
         link(0,lean,neck+5,0,lean-1.6,neck+8.4,4.5,1.6,0x408e94);
         // Belt lantern moves passively with the hips. Its glow does
         // not indicate a cast, target or area of effect.
-        const lamp=-6-m.sway,drop=belt-6+m.sway;
+        const lamp=6.8-m.sway,drop=belt-6+m.sway;
         solid(lamp,-1,drop,4,4,1.3,0xd08939,.79,6);
         solid(lamp,-1,drop+1,3.1,3.1,4,0xffce70,.9,6,1.4);
         solid(lamp,-1,drop+5,4.1,4.1,2,0xc47d36,.25,6);
+    }
+    // Blade sections meet along a steel spine. The tip never grows to
+    // fake range. The short glint beyond it depicts the shock edge.
+    function blade(x,z,h,length,slope,wide,hot){
+        const r=wide?4.6:1.75;
+        const edge=hot?(wide?0xffd693:0xc9fff9):0xe4edf2;
+        link(x,z-5,h,x,z+3,h,1,1,0x683828);
+        solid(x,z+2,h-.7,wide?12:7,1.9,1.7,0xe8b96a,.84,6);
+        solid(x,z-5,h-1,3,3,2,gold,.86,6);
+        for(const q of [-1,1]){
+            const c=q===1?edge:0x75889c;
+            const point=(w,v,y,tint)=>vertex(x+w,z+2+v*(length-2),h+y+slope*v,tint);
+            const tip=wide?-r*.85:0;
+            const w=wide&&q<0?1.29:.84;
+            point(0,0,1.2,c);point(q*r*.64,0,0,c);point(q*r*w,.79,0,c);
+            point(0,0,1.2,c);point(q*r*w,.79,0,c);point(0,.79,1.4,c);
+            point(0,.79,1.4,c);point(q*r*w,.79,0,c);point(tip,1,0,edge);
+            point(0,0,-1,c);point(q*r*.64,0,0,c);point(q*r*w,.79,0,c);
+            point(0,0,-1,c);point(q*r*w,.79,0,c);point(tip,1,0,edge);
+        }
+    }
+    function arm(q,m,rise,X,Z,H){
+        const x=q*7,z=m.lean,h=27+rise;
+        const ex=x*.66+X*.34+q*2,ez=z*.5+Z*.5-2,eh=(h+H)*.5-3;
+        link(x,z,h,ex,ez,eh,2.6,2,0x395268);
+        link(ex,ez,eh,X,Z,H,2.4,1.6,0x9aa8b8);
+        solid(X,Z,H-1.5,4,4,3.6,0x6d482d,.86,7);
+        solid(x,z,h-1,q>0?8:6,8,1.5,0xd7a662,.92,8);
+        solid(x,z,h,q>0?8:6,8,4,0x9baec3,.45,8);
+    }
+    function wield(x,z,m,rise,heavy,hand,arc,extent,ready,hot,rest){
+        for(const q of [-1,1]){
+            const active=heavy||q===hand;
+            const out=active?extent:0;
+            const idle=rest?-.38*q:heavy?.23:q*.37;
+            const angle=idle*(1-out)+(active?arc:0);
+            const grip=heavy?2*(1-out):q*(8-7*out);
+            const d=(heavy?9:5)+out*7-(heavy&&q<0?4:0);
+            const h=17+rise+(heavy?ready*7:ready*2)+out*.5-m.dodge*2;
+            arm(q,m,rise,grip*cos(angle)+d*sin(angle),d*cos(angle)-grip*sin(angle),h);
+            if(heavy&&q<0)continue;
+            at(x,z,m.yaw+angle);
+            const length=heavy?20:13;
+            blade(grip,d,h,length,rest?-13:(1-out)*(heavy?6:3)+ready*5-m.dodge*4,heavy,hot&&active);
+            at(x,z,m.yaw);
+        }
     }
     const pose=courierMotion();
     function knight(s,t,alpha,still) {
@@ -463,19 +509,8 @@ function createRoom(canvas) {
         boots(s,motion,rise);
         at(x,z,motion.yaw);
         harness(motion,rise,ready,!!s[7]&&!still);
-        for(const q of [-1,1]){
-            const z=motion.lean;
-            link(q*7,z,27+rise,q*8,3,15+rise,2.6,1.8,0x644537);
-            solid(q*7,z,26+rise,q>0?8:6,8,1.5,0xd7a662,.92,8);
-            solid(q*7,z,27+rise,q>0?8:6,8,4,0x9baec3,.45,8);
-        }
-        if(s[8]) return;
-        if(exploring() && !swinging){
-            // Keep the blade down while speaking with a traveller.
-            for(const q of heavy?[1]:[-1,1]){
-                solid(q*8,2,2,heavy?4:2,3,12,0x91acb9,.86,6);
-                solid(q*8,2,13,heavy?6:4,4,1.6,gold);
-            }
+        if(s[8]||exploring()&&!swinging){
+            wield(x,z,motion,rise,heavy,1,0,0,0,false,true);
             return;
         }
         if(chapter&&!exploring()){
@@ -528,33 +563,15 @@ function createRoom(canvas) {
                     aim+swing-hand*half,hand*half,18,.68);
             }
         }
-        // Join the mesh tip to the true outer hit edge along the aim
-        // axis at contact. No glow, stagger or hit sound on an air swing.
-        if(hit && swinging && phase<1){
-            at(x,z,face);
-            const inner=heavy?31:22;
-            solid(0,(reach+inner)/2,9,heavy?2.4:1.4,reach-inner,.8,heavy?0xffc466:mint);
-        }
         const recovery=swinging ? Math.min(1,phase/(hit?read(33)-1:4)) : 1;
-        const direction=(swinging?face-swing*(1-recovery**3):face)+ready*(heavy?.86:-hand*.55);
-        at(x,z,direction);
-        if(heavy){
-            const len=roll?9:15+(1-recovery)*15;
-            solid(3,6,9+lift+load,2,14,2,0x8c5138);
-            solid(3,10,9+lift+load,8,2,3,gold);
-            solid(3,len/2+6,9+lift+load,6,len-8,3,0x7988a4,.87);
-            solid(3,len,9+lift+load,9,7,4,0xdad6c9,.8);
-            solid(-.5,len/2+6,10+lift+load,1.4,len-7,2,0xff992f);
-            solid(3,len,13+lift+load,3,3,.7,gold);
-        } else {
-            for(const i of [-1,1]){
-                const active=swinging && i===hand;
-                const len=active?17-8*recovery:8+load;
-                const side=i*(active?3:6);
-                solid(side,5,10+lift,4,2,2,gold);
-                solid(side,5+len/2,10+lift,2.3,len,1.7,active?mint:0xb5e5ee,.8);
-                solid(side,5+len,10+lift,1,3,1.6,mint);
-            }
+        const extent=(1-recovery)**2;
+        const arc=-swing*(1-recovery**3)+ready*(heavy?.94:-hand*.52);
+        at(x,z,motion.yaw);
+        wield(x,z,motion,rise,heavy,hand,arc,extent,ready,hit&&swinging&&phase<1,false);
+        if(hit&&swinging&&phase<1){
+            at(x,z,face);
+            const inner=heavy?35:24,shade=heavy?0xffbd6d:mint;
+            filament([[0,inner,17+lift],[0,reach,11]],heavy?1.5:.9,shade,0xfff2ca);
         }
     }
 
