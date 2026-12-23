@@ -289,10 +289,24 @@ function createRoom(canvas) {
                     diamond(160+cos(a)*11,68+sin(a)*11,6+h,2,0xffefad);
                 }
             }
-            solid(160,68,0,19,19,6,iron,.68,8);
-            solid(160,68,6,10,10,10,0xb28b5a,1.44,8);
+            // Recessed brazier. The central coal stays dark until lit.
+            at(160,68);
+            shadow(16);
+            solid(0,0,.3,20,20,4,0x414452,.71,10);
+            solid(0,0,4,14,14,1.4,0xa37546,.94,10);
+            solid(0,0,5,12,12,6,0x393746,.65,8);
+            solid(0,0,11,8,8,5,0x79563f,2,10);
+            solid(0,0,16,16,16,.6,0x191e2b,.98,10);
+            ring(0,0,16.7,8,1.2,0xd5a267,0,tau,10);
+            for(let k=0;k<6;k++)solid(7*cos(k*tau/6),7*sin(k*tau/6),14,2,2,6,0xc09760,.23,6);
+            at();
             if(beat>=10){
-                for(const q of [-1,0,1])solid(160+q*4,68,16,8,8,27-Math.abs(q)*11,0xff9a22,.04,7,1.55);
+                for(let i=0;i<7;i++){
+                    const a=i*tau/7;
+                    const h=11+(still?0:3*sin(t*.21+i));
+                    solid(160+cos(a)*4,68+sin(a)*4,16,6,6,h,0xd85525,.04,6);
+                }
+                solid(160,68,17,9,9,17,0xffce61,.15,7,1.15);
                 traveller(229,111,true,t,still);
             }
         }
@@ -515,50 +529,66 @@ function createRoom(canvas) {
         }
         const lunge=still?0:release*3-progress*progress*1.8;
         at(x+s[i+10]+lunge*sin(side),z+s[i+11]+lunge*cos(side),side+stagger*.24);
-        const bone=frozen?0x8bdcff:0xe1cdb2, slate=frozen?0x6897c6:0x776574;
-        for(const q of [-1,1]) {
-            solid(q*(big?4.8:2.6),stride*q*2,0,big?7:3,big?9:4,6,big?0x534450:bone,.79);
+        const bone=frozen?0x9bdcff:0xdcc5a6, slate=frozen?0x6897c6:0x494756;
+        const rim=frozen?0xc4f0ff:0xbb8657;
+        const coal=frozen?0x9decff:sentinel&&read(76)?mint:wind?0xffd883:0xf58436;
+        for(const q of [-1,1]){
+            const foot=stride*q*3;
+            solid(q*(big?5:3),foot,0,big?8:4,big?10:6,4,big?slate:0x422c30,.88,7);
+            solid(q*(big?5:3),foot,3,big?7:2.6,big?7:3,8,big?slate:bone,.8,7);
+            if(big)solid(q*5,foot,6,8,8,2,rim,.9,8);
         }
         if(big){
-            solid(0,0,5,14,10,12,slate,1.38,7);
-            solid(0,6,9,5,2,6,0xff6c32,.57);
+            // The warder lifts both gauntlets to expose the furnace.
+            const brace=still?0:progress*12-release*5-stagger*2;
+            solid(0,0,8,18,14,5,0x392e37,.74,8);
+            solid(0,0,12,14,12,12,slate,1.66,9);
+            solid(0,0,13,17,14,2,rim,.96,8);
+            solid(0,8,16,6,4,8,coal,.5,6);
             for(const q of [-1,1]){
-                solid(q*10,0,12,10,12,8,slate,.76);
-                const h=5+(still?0:progress*14-release*4-stagger*2);
-                solid(q*11,5,h,7,8,8,0x594856,.9);
-                solid(q*11,5,h+4,8,9,1.6,0xff833f);
-            }
-            solid(0,1,16,12,11,8,slate,.76,6);
-            solid(0,6,19,7,2,2,0xff8b46);
-            solid(0,0,24,7,5,2,0xba927d,.66);
-            if(sentinel){
-                const fire=frozen?0x9decff:read(76)?mint:wind?0xffd883:0xf28b3b;
-                for(const q of [-1,1]){
-                    solid(q*9,0,19,5,6,10,0x986441,.62);
-                    solid(q*9,0,29,4,5,wind?8:4,fire,.08,5,1.35);
+                solid(q*11,0,18,12,14,5,slate,.95,8);
+                solid(q*11,0,22,13,15,1.6,rim,.96,8);
+                solid(q*11,0,23,13,14,5,slate,.56,8);
+                solid(q*13,5,6+brace,8,9,10,0x463844,1.2,7);
+                solid(q*13,5,10+brace,10,11,2,coal,.88,8);
+                solid(q*13,5,15+brace,10,11,3,rim,.68,7);
+                if(sentinel){
+                    solid(q*12,0,27,6,7,11,rim,.12,6);
+                    solid(q*7,-3,25,5,6,13,0x78634e,.12,6);
                 }
-                solid(0,6,11,4,3,wind?8:4,fire,.37);
             }
+            solid(0,1,22,12,11,8,0x302936,.82,7);
+            solid(0,6,26,8,2,1.8,coal);
+            solid(0,1,28,12,12,4,slate,.65,8);
+            solid(0,1,32,7,6,sentinel?7:3,rim,.1,6);
         } else {
-            solid(0,0,5,7,6,9,0x622c38,1.36);
+            // Ragged half cape, exposed ribs, buckler and a curved sabre.
+            mantle(7,18,3,stride*1.6,0x531b27,0x94382d,0xbb6948);
+            solid(0,0,8,10,7,6,0x512331,.74,7);
+            solid(0,0,12,7,6,7,0x3d353c,1.42,7);
+            for(let k=0;k<3;k++)solid(0,2,13+k*2,7+k,4,1,bone,1,7);
             for(const q of [-1,1]){
-                solid(q*5,0,10,4,6,4,0x943843,.7);
-                solid(q*5,2,7,2,3,5,bone);
+                solid(q*5,0,16,5,7,4,0x953733,.73,6);
+                solid(q*6,2,10,2.5,3,7,bone,.92,6);
             }
-            solid(0,1,13,10,9,7,bone,.94,7);
-            solid(0,4,13,6,4,3,bone);
-            solid(0,5,16,8,1.8,2,0x451b28);
-            for(const q of [-1,1])solid(q*2,6,16,1.7,1,1.5,0xff5340);
-            solid(0,0,20,8,7,1.7,0xf5e1c5,.72,7);
-            solid(6,7+release*4,8+progress*8-stagger*3,2,12+release*5,2,wind?0xff773a:0xed9f89);
-            solid(6,13+release*6,8+progress*8-stagger*3,3,3,2,0xffc88a,.25);
-            solid(-6,5,6,7,2,9,0x9c3940,.78);
+            solid(0,1,19,7,7,6,bone,1.3,8);
+            solid(0,1,25,9,9,2.5,bone,.55,8);
+            solid(0,4,18,5,4,4,bone,.86,6);
+            for(const q of [-1,1]){
+                solid(q*2,5,22,3,2,2.6,0x291a24,.7,6);
+                solid(q*2,6,22,1.6,1,1.3,0xff6246);
+            }
+            const h=12+progress*8-stagger*3;
+            filament([[6,4,h],[6,14+release*5,h],[4,20+release*6,h+2]],1.3,rim,wind?0xff773a:0xedc99d);
+            solid(6,6,h,6,2,2,rim);
+            solid(-7,5,7,9,3,10,0x833437,.82,7);
+            solid(-7,6,11,5,3,3,rim,.7,6);
         }
         at(x,z);
         if(!still&&s[i+13]&&!frozen){
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
-        const bar=sentinel?40:big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const bar=sentinel?49:big?41:36, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
         if(frozen){
