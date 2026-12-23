@@ -762,12 +762,20 @@ function createRoom(canvas) {
     }
     // A defeated armour shell falls apart, releasing one ember. The
     // simulation owns the location and lifetime, including double kills.
-    function releaseEmber(x,z,age,still) {
+    function releaseEmber(x,z,age,still,armoured) {
         const life=1-age;
         at(x,z);
         if(!still){
             const fall=Math.min(1,age*1.8);
-            const d=4+8*fall, h=1+11*(1-fall*fall);
+            const d=(armoured?9:4)+8*fall, h=1+(armoured?20:11)*(1-fall*fall);
+            if(armoured){
+                shadow(17*life);
+                for(const q of [-1,1]){
+                    link(q*d,1,h,q*(d+6*life),-2,h+10*life,3*life,.3*life,0xc8986c);
+                    solid(q*d,1,h,11*life,11*life,5*life,0x464455,.7,8);
+                }
+                solid(0,0,1,13*life,10*life,h,0x393441,1.26,7);
+            }
             for(const q of [-1,1]){
                 solid(q*d,2,h,7*life,6*life,5*life,0x715359,.64,6);
                 solid(q*d,2,h+5*life,6*life,6*life,1.4*life,0xffbe62,.83);
@@ -820,7 +828,7 @@ function createRoom(canvas) {
         } else if(kind===8) {
             if(!still)ring(0,0,.7,r*age,3-age*2,0xff8b4b,0,tau,12);
         } else if(kind===10) {
-            releaseEmber(x,z,Math.max(0,(s[i+4]-1+t-read(14))/s[i+5]),still);
+            releaseEmber(x,z,Math.max(0,(s[i+4]-1+t-read(14))/s[i+5]),still,r===14);
         } else if(kind===9) {
             at(x,z+16);
             solid(0,0,25,2,9,1,mint);
