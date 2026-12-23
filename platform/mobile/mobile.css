@@ -27,8 +27,9 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke
  mask-image:linear-gradient(transparent,#000 13%,#000 83%,transparent)}
 #stage img,#cover img{width:100%;height:100%;display:block}
 #stage img{position:absolute;inset:0;opacity:0}
+#stage[data-place=bridge] #bridge,#stage[data-place=wharf] #wharf,
 #stage[data-place=inn] #inn,#stage[data-place=road] #road,#stage[data-place=tower] #tower{opacity:1}
-#cover img{object-fit:cover;object-position:center 43%;position:absolute;z-index:-1}
+#cover img{object-fit:cover;object-position:36% 43%;position:absolute;z-index:-1}
 #cover:after{content:"";position:absolute;inset:0;background:linear-gradient(#05091099,transparent 28%,transparent 51%,#05090de0 75%,#06090d 100%)}
 .arena{width:min(100vw,135dvh)}
 canvas{display:block;width:100%;aspect-ratio:8/5;height:auto}
@@ -47,7 +48,7 @@ header button{width:44px;height:44px;letter-spacing:.05em;font-size:13px;color:#
 #track{margin:5px 0 7px;padding:1px 3px;background:#674938;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}
 #hp{height:5px;background:linear-gradient(#ff9a75,#cb392f 45%,#941d23);transition:width 120ms}
 #kills{font:14px var(--poem);color:#efc987;letter-spacing:.08em}
-#hint{left:50%;transform:translateX(-50%);top:63%;width:96%;text-align:center;font-size:14px;
+#hint{pointer-events:none;left:50%;transform:translateX(-50%);top:63%;width:96%;text-align:center;font-size:14px;
  color:#fff0cc;letter-spacing:.05em;text-wrap:balance;text-shadow:0 1px 2px #000,0 0 6px #000,0 1px 14px #000}
 body:not([data-stage=play]) #hint,body:not([data-stage=play]) #pause,
 body:is([data-stage=start],[data-stage=duel]) .hud,h1,#cover{display:none}
@@ -55,7 +56,7 @@ body:is([data-stage=start],[data-stage=duel]) .hud,h1,#cover{display:none}
 /* Frontispiece, with an uninterrupted view down the pass. */
 body:is([data-stage=start],[data-stage=duel]) #cover{display:block;position:absolute;inset:0;z-index:1;
  background:#05090d}
-body[data-stage=start] h1{display:block;position:fixed;left:0;top:calc(var(--top) + 6dvh);width:100%;text-align:center;
+body[data-stage=start] h1{pointer-events:none;display:block;position:fixed;left:0;top:calc(var(--top) + max(48px,6dvh));width:100%;text-align:center;
  margin:0;font:normal min(9.5vw,60px) Georgia,"Times New Roman",serif;letter-spacing:.09em;text-transform:uppercase;
  color:#f9e6be;text-shadow:0 2px 4px #0c1219,0 0 18px #02060a}
 .chapter[data-stage=start] h1:after{content:"第一章  ·  熄灯的驿站";display:block;font:15px var(--poem);margin-top:9px;letter-spacing:.27em;color:#f6d3a1}
@@ -136,7 +137,7 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
  #pulse{right:4.5%}
  #deck{align-items:center}
  #modal{background:radial-gradient(ellipse,#060b11 20%,#050b12ed 70%,#04080cd9);padding:14px}
- #cover img{right:0;width:69%}
+ #cover img{right:0;width:69%;object-position:50% 40%}
  #cover:after{background:linear-gradient(90deg,#04080d 2%,#05090def 31%,#080d1288 50%,transparent 72%)}
  body:is([data-stage=start],[data-stage=duel]) #deck{width:50%;left:var(--left)}
  body[data-stage=start] h1{left:var(--left);top:7%;width:50%;font-size:min(5.2vw,8dvh)}

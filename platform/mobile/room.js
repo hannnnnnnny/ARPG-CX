@@ -1,5 +1,5 @@
 // World coordinates are (east, south, elevation) in combat units.
-// One cached room and one streamed mesh per frame, both depth tested.
+// One moving depth-tested mesh over the illustrated chapter or cached practice geometry.
 function createRoom(canvas) {
     // Use the phone's capped high-DPI drawing buffer directly. Avoid
     // resolving a second multisampled buffer on every combat frame.
@@ -231,7 +231,8 @@ function createRoom(canvas) {
         }
     }
     function landscape(place){
-        $('stage').dataset.place=place==='驿站'?'inn':place==='北塔'?'tower':'road';
+        const locations={'驿站':'inn','北坡':'road','渡口':'wharf','风桥':'bridge','北塔':'tower'};
+        $('stage').dataset.place=locations[place];
         $('field').classList.toggle('interior',place==='驿站');
     }
     function towerLight(t,still) {
@@ -273,9 +274,14 @@ function createRoom(canvas) {
             if(beat===11)traveller(145,95,true,t,still);
         }
         if(beat===3||beat===4) {
-            solid(227,76,0,13,9,9,0xbf6b3e,.83);
-            solid(227,76,9,9,6,1,0xffe5b4);
-            diamond(227,76,10.1,2,0xbf353a);
+            at(227,76,-.27);
+            shadow(13);
+            solid(0,0,.2,15,10,7,0x9b5839,.84,7);
+            solid(0,0,7,14,9,1.6,0xb97b46,.86,7);
+            for(const q of [-1,1])solid(4*q,0,1,1.6,10,8,0x4c3327,.88);
+            solid(0,0,8.6,8,6,.7,0xf1d8a3);
+            diamond(0,0,9.4,1.8,0x9d2a21);
+            at();
         }
         if(j.place==='北塔'){
             if(beat===8) towerLight(t,still);
@@ -329,13 +335,13 @@ function createRoom(canvas) {
     let fixed=0, locationKey;
     function backdrop(){
         // The wharf, bridge and unlit tower do not change on a kill.
-        const key=chapter ? (beat>=10 ? beat : current().place) : -1;
+        const key=chapter ? current().place : -1;
         if(key===locationKey)return;
         locationKey=key;
         n=0;
         at();
-        if(chapter)landscape(current().place);
-        else crypt();
+        if(chapter) return landscape(key);
+        crypt();
         fixed=n/6;
         gl.bindBuffer(gl.ARRAY_BUFFER,stone);
         gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.STATIC_DRAW);

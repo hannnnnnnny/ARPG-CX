@@ -30,7 +30,7 @@ licenses = [root / "LICENSE", *sorted(root.glob("assets/fonts*/**/*.txt"))]
 notices = "\n".join(p.read_text(encoding="utf-8").replace("--", "- -") for p in licenses)
 html = (here / "index.html").read_text(encoding="utf-8")
 html = html.replace("STYLE_HERE", (here / "mobile.css").read_text(encoding="utf-8"))
-for name in ("cover", "inn", "road", "tower"):
+for name in ("cover", "inn", "road", "wharf", "bridge", "tower"):
     data = b64encode((here / "art" / (name + ".webp")).read_bytes()).decode("ascii")
     html = html.replace(name.upper() + "_HERE", "data:image/webp;base64," + data)
 html = html.replace("SOUND_HERE", (here / "sound.js").read_text(encoding="utf-8"))
