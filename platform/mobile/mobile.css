@@ -1,0 +1,155 @@
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root{
+ --poem:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;
+ --top:max(10px,env(safe-area-inset-top));--bottom:max(10px,env(safe-area-inset-bottom));
+ --left:max(12px,env(safe-area-inset-left));--right:max(12px,env(safe-area-inset-right));
+}
+[hidden],footer{display:none!important}
+body,main{margin:0;height:100dvh;overflow:hidden;background:#0b1015;color:#f6e9cf;
+ font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{position:relative;isolation:isolate}
+button{display:grid;place-items:center;align-content:center;cursor:pointer;color:inherit;background:none;
+ font:inherit;outline-offset:2px;border:0;padding:0;min-height:42px;text-shadow:0 2px 4px #000}
+button:focus-visible{outline:2px solid #ffe39d}
+button:active,.on{filter:brightness(1.55)}
+button:disabled{opacity:.52}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#graphics{position:fixed;inset:0;z-index:10;display:grid;place-items:center;text-align:center;padding:24px;background:#100d13f5;color:#ffdc9b;line-height:1.7}
+
+/* Only the active ground needs a high-DPI WebGL buffer. */
+#field{position:absolute;inset:0;pointer-events:none}
+@media(orientation:portrait){
+ #field.interior{transform:translateX(var(--follow,0%)) scale(1.4);transform-origin:50% 42%}
+ .interior #stage{width:100%;height:min(138vw,71dvh)}
+}
+#stage,.arena{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none}
+#stage{width:max(100%,min(130vw,87dvh));height:min(172vw,94dvh);
+ mask-image:linear-gradient(transparent,#000 13%,#000 83%,transparent)}
+#stage img,#cover img{width:100%;height:100%;display:block}
+#stage img{position:absolute;inset:0;opacity:0}
+#stage[data-place=bridge] #bridge,#stage[data-place=wharf] #wharf,
+#stage[data-place=inn] #inn,#stage[data-place=road] #road,#stage[data-place=tower] #tower{opacity:1}
+#cover img{object-fit:cover;object-position:36% 43%;position:absolute;z-index:-1}
+#cover:after{content:"";position:absolute;inset:0;background:linear-gradient(#05091099,transparent 28%,transparent 51%,#05090de0 75%,#06090d 100%)}
+.arena{width:min(100vw,135dvh)}
+canvas{display:block;width:100%;aspect-ratio:8/5;height:auto}
+main:after{content:"";position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(#05090edb,transparent 19%,transparent 57%,#05080d57 72%,#04060bdb),
+ radial-gradient(ellipse at 50% 43%,transparent 36%,#080a0f66 90%)}
+header,.hud,#hint,#deck{position:absolute;z-index:2}
+header{top:var(--top);right:var(--right);display:flex}
+header .buttons{display:flex}
+header button{width:44px;height:44px;letter-spacing:.05em;font-size:13px;color:#eddcc2}
+#pause{font-size:19px}
+.hud{top:calc(var(--top) + 7px);left:var(--left);font-size:12px;font-variant-numeric:tabular-nums;
+ width:min(calc(100% - 120px),240px);text-shadow:0 1px 5px black}
+.bar{display:flex;align-items:center;justify-content:space-between}
+#rune{color:#c3dfed}
+#track{margin:5px 0 7px;padding:1px 3px;background:#674938;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}
+#hp{height:5px;background:linear-gradient(#ff9a75,#cb392f 45%,#941d23);transition:width 120ms}
+#kills{font:14px var(--poem);color:#efc987;letter-spacing:.08em}
+#hint{pointer-events:none;left:50%;transform:translateX(-50%);top:63%;width:96%;text-align:center;font-size:14px;
+ color:#fff0cc;letter-spacing:.05em;text-wrap:balance;text-shadow:0 1px 2px #000,0 0 6px #000,0 1px 14px #000}
+body:not([data-stage=play]) #hint,body:not([data-stage=play]) #pause,
+body:is([data-stage=start],[data-stage=duel]) .hud,h1,#cover{display:none}
+
+/* Frontispiece, with an uninterrupted view down the pass. */
+body:is([data-stage=start],[data-stage=duel]) #cover{display:block;position:absolute;inset:0;z-index:1;
+ background:#05090d}
+body[data-stage=start] h1{pointer-events:none;display:block;position:fixed;left:0;top:calc(var(--top) + max(48px,6dvh));width:100%;text-align:center;
+ margin:0;font:normal min(9.5vw,60px) Georgia,"Times New Roman",serif;letter-spacing:.09em;text-transform:uppercase;
+ color:#f9e6be;text-shadow:0 2px 4px #0c1219,0 0 18px #02060a}
+.chapter[data-stage=start] h1:after{content:"第一章  ·  熄灯的驿站";display:block;font:15px var(--poem);margin-top:9px;letter-spacing:.27em;color:#f6d3a1}
+#deck{inset:0;pointer-events:none;display:grid;align-items:end;justify-items:center}
+#modal{width:min(100%,440px);display:grid;justify-items:center;align-content:center;gap:9px;text-align:center;
+ padding:26px 16px calc(14px + var(--bottom));background:linear-gradient(transparent,#081018ee 14%,#060a11);
+ pointer-events:auto}
+h2,p{margin:0}
+h2{font:600 22px var(--poem);letter-spacing:.12em;color:#ffe3ad}
+p{font-size:14px;line-height:1.65;color:#e6ded2;text-wrap:balance}
+body[data-stage=start] #modal{background:none;gap:7px;padding-top:8px;padding-bottom:var(--bottom)}
+body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow:0 1px 6px black}
+#trial{order:2;letter-spacing:.2em;color:#e5c492;padding:0 24px;font:16px var(--poem)}
+.arms,.picks{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;order:1}
+.arms button,.option,.action,#wide,#cord{
+ --tone:#f4ca86;--wash:#412819;
+ background:linear-gradient(120deg,var(--wash),#0c1119eb 78%);color:var(--tone);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 50%,transparent),inset 0 0 0 4px #070c1280;
+ font:600 17px var(--poem);min-height:54px;gap:3px;padding:6px}
+.arms #go,#frost,#wide,#cord{--tone:#b1e4de;--wash:#183d41}
+#blade{--tone:#ead6ff;--wash:#362740}
+#breaker{--tone:#ffbd9e;--wash:#50231c}
+.arms:not(.run) button{grid-template-columns:32px auto;justify-content:center;min-height:78px;font-size:19px;letter-spacing:.1em}
+.arms small,.option small{grid-column:1/-1;color:#e4dcd0;font:12px sans-serif;letter-spacing:0}
+.saves{display:flex;gap:8px;justify-content:center;order:3}
+.saves button{padding:0 5px;color:#decdb6;font-size:13px}
+#remember[aria-pressed=true],#resume{color:#a4f5eb}
+#plain,#swap,#back{padding:0 16px;color:#f1d09d}
+.action,#wide,#cord{width:100%;min-height:46px;font-size:15px}
+.run{order:0}
+@media(max-height:640px){
+ #modal{gap:5px;padding:12px 10px var(--bottom)}
+ .saves button{font-size:12px;padding:0 3px}
+ .arms:not(.run) button{min-height:65px}
+ body[data-stage=start] #modal{gap:3px}
+}
+
+/* Touch targets keep their full discs, including the transparent rim. */
+#controls{position:relative;margin-bottom:var(--bottom);width:min(100%,490px);height:clamp(158px,26dvh,224px)}
+#pad,.round{position:absolute;display:grid;place-items:center;pointer-events:auto;border-radius:50%}
+#pad{width:34%;aspect-ratio:1;left:4%;top:54%;translate:0 -50%;color:#f9deb783;
+ border:1px solid currentColor;box-shadow:inset 0 0 30px #04080bb8,inset 0 0 0 6px #bca58a0d}
+#pad span{position:absolute;font-size:10px}
+#pad i{width:43%;height:43%;border-radius:50%;border:1px solid #eed4a5a8;
+ background:radial-gradient(circle at 40% 20%,#8c795883,#191617bb);box-shadow:0 3px 8px #0008,inset 0 0 0 4px #0b0d115e}
+.round{translate:50% -50%;aspect-ratio:1;min-width:46px;color:#f9e6c4;font-size:13px;
+ --wash:#52412b;--edge:#d8b87c;background:radial-gradient(ellipse at 50% 80%,var(--wash),#090f19ba 82%);
+ border:1px solid var(--edge);box-shadow:0 2px 7px #0009,inset 0 0 0 3px #090f1ab3,inset 0 0 0 4px #ffffff28}
+#atk,#use{right:17%;top:60%;width:23%;max-width:102px;font:600 16px var(--poem)}
+#atk{--wash:#923914;--edge:#f5c485}
+#use{--wash:#2a625b}
+#use:disabled{opacity:.72}
+#roll{right:39%;top:17%;width:15%;max-width:70px;--edge:#b4cfda;--wash:#344856}
+#heal{right:13%;top:15%;width:16%;height:44px;--edge:#b27a68;--wash:#703029;font-size:12px;border-radius:44%}
+.weave{width:15%;max-width:64px}
+.weave svg{width:21px;height:21px}
+#throw{right:49%;top:50%;--wash:#195a60;--edge:#90cebf;color:#d0fff0}
+#pulse{right:43%;top:84%;--wash:#533455;--edge:#b394be;color:#f3dfff}
+.weave.cool{opacity:.65}
+#pulse.armed,#atk.charged{color:#fff6b8;--edge:#ffe179;box-shadow:0 0 10px #f69226aa,inset 0 0 10px #f6922680}
+.fighting #atk:before{content:'辅助';position:absolute;top:7%;font:11px sans-serif;color:#ffe9bb;pointer-events:none}
+.fighting #atk[data-direction]:before{content:'定向';color:#beffef}
+.fighting #atk svg{margin-top:9px}
+.fighting #atk[data-direction]:after{content:'';position:absolute;inset:-7%;transform:rotate(var(--bearing));
+ background:#94ffdf;clip-path:polygon(91% 42%,100% 50%,91% 58%,94% 50%);pointer-events:none}
+@media(orientation:landscape){
+ #stage,.arena{top:50%}
+ #stage{width:100%;height:min(121dvh,106vw);mask-image:none}
+ .arena{width:min(67vw,150dvh)}
+ #hint{top:auto;bottom:var(--bottom);max-width:52%;font-size:13px}
+ #controls{width:auto;position:absolute;inset:var(--top) var(--right) var(--bottom) var(--left);height:auto;margin:0}
+ #pad{width:min(17vw,35dvh);left:0;top:68%}
+ #atk,#use{width:min(11vw,23dvh);top:54%;right:8%}
+ #roll{width:min(9vw,17dvh);top:29%;right:15%}
+ #heal{top:30%;right:4%;width:54px}
+ .weave{width:min(8vw,16dvh);top:84%}
+ #throw{right:14%;top:84%}
+ #pulse{right:4.5%}
+ #deck{align-items:center}
+ #modal{background:radial-gradient(ellipse,#060b11 20%,#050b12ed 70%,#04080cd9);padding:14px}
+ #cover img{right:0;width:69%;object-position:50% 40%}
+ #cover:after{background:linear-gradient(90deg,#04080d 2%,#05090def 31%,#080d1288 50%,transparent 72%)}
+ body:is([data-stage=start],[data-stage=duel]) #deck{width:50%;left:var(--left)}
+ body[data-stage=start] h1{left:var(--left);top:7%;width:50%;font-size:min(5.2vw,8dvh)}
+ .chapter[data-stage=start] h1:after{font-size:13px;margin-top:5px}
+ body[data-stage=start] #modal{align-self:center;margin-top:17dvh}
+ body:is([data-stage=start],[data-stage=duel]) #modal{background:none;width:min(100%,405px)}
+}
+@media(max-width:360px),(orientation:landscape) and (max-height:350px){
+ #atk svg,#roll svg,.weave svg{height:19px}
+ #atk{font-size:14px}
+ .fighting #atk:before{font-size:10px}
+ #hint,p{font-size:12px}
+ .arms small,.option small{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#hp{transition:none}}

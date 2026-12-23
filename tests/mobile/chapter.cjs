@@ -70,6 +70,14 @@ async function run(browser,url,width,height,weapon,pick,reduce) {
     }
     async function fight(stage) {
         assert.deepEqual((await state()).slice(0,2),['play',stage]);
+        const place=await page.evaluate(()=>{
+            const stage=document.getElementById('stage');
+            const visible=[...stage.children].filter(el=>getComputedStyle(el).opacity==='1');
+            return visible.filter(img=>img.naturalWidth>0).map(img=>img.id);
+        });
+        assert.deepEqual(place,[({2:'road',3:'wharf',6:'bridge',8:'tower'})[stage]]);
+        if(process.env.SHOTS&&pick==='plain')
+            await page.screenshot({path:path.join(process.env.SHOTS,width+'-'+place[0]+'-arrival.png')});
         if(stage===3&&pick==='breaker'){
             // Swing into empty space, then interrupt a committed warning.
             await tap('atk');

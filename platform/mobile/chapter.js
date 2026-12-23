@@ -18,6 +18,7 @@ const journey = [
     {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
 ];
 const chapter = !new URLSearchParams(location.search).has('practice');
+document.body.classList.toggle('chapter',chapter);
 let beat = 0, checkpoint = 0, stepMode = false, trial = false;
 function changeCord(){
     stepMode=!stepMode;
@@ -100,7 +101,7 @@ function saveStop() {
 function offerResume() {
     const stop = readStop();
     const modal = $('modal');
-    modal.querySelector('p').outerHTML='<button id=trial>北塔试招　◆　直接开战</button>';
+    modal.querySelector('p').outerHTML='<button id=trial>北塔试招　›</button>';
     activate('trial',()=>show('duel'));
     modal.insertAdjacentHTML('beforeend', '<div class=saves>' +
         (stop ? '<button id=resume></button>' : '') +

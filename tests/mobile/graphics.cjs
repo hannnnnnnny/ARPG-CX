@@ -53,9 +53,15 @@ const server=http.createServer((req,res)=>{
             const result=await page.evaluate(()=>{
                 const gl=canvas.getContext('webgl');
                 paint();
-                const pixel=new Uint8Array(4);
-                gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-                return [mode,savedWasm===w,gl.getError(),pixel[0]+pixel[1]+pixel[2],
+                // Empty floor is now transparent. Check both the drawn
+                // geometry and the independently decoded environment.
+                const pixel=new Uint8Array(canvas.width*canvas.height*4);
+                gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+                let lit=0;
+                for(let i=0;i<pixel.length;i+=4)if(pixel[i]+pixel[i+1]+pixel[i+2]>100)lit++;
+                const layer=document.getElementById(document.getElementById('stage').dataset.place);
+                if(!layer.naturalWidth||getComputedStyle(layer).opacity!=='1')throw Error('missing ground');
+                return [mode,savedWasm===w,gl.getError(),lit,
                     held.size,stick,keyboard,taps,earlyRoll,document.getElementById('modal').textContent];
             });
             console.log('restored',result);

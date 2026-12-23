@@ -1,9 +1,12 @@
-# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 11 · 3D
+# Draemvorn · 第一章 · 熄灯的驿站 · 弧光版 12 · 3D
 
-A fixed tilted camera follows a short journey from the inn to the northern beacon. The mobile
-WebGL renderer uses depth-tested 3D geometry in two draws per frame, one
-for the room and one for the moving meshes. Resolution is capped at 1.75x
-and 896 pixels wide, without an additional multisample resolve. The WASM reactor runs the same planar 30 Hz practice
+The journey uses five original illustrated backgrounds and a separate title painting.
+A closer camera tracks the courier during the inn conversation. Combat keeps
+the entire field in view. The backgrounds are static WebP images. The figures,
+equipment, interactive objects, shadows and attack cues are depth-tested 3D
+meshes streamed over them in one WebGL draw. The older practice drill also
+draws a cached crypt mesh. The drawing buffer is capped at 1.75× density
+and 896 pixels wide. The WASM reactor runs the same planar 30 Hz practice
 simulation. It exports interpolated positions, weapon angles, reach and
 live warning radii. The page needs WebGL and shows a message if unavailable. A lost WebGL
 context pauses gameplay. On restoration the page rebuilds GPU resources,
@@ -160,6 +163,7 @@ bundled browser. Tested with Playwright 1.62.1 and Chromium 156 on Linux.
 ```sh
 sh tests/mobile/check.sh
 python3 platform/mobile/build.py
+SHOTS=build/mobile/views node tests/mobile/presentation.cjs
 node tests/mobile/cord.cjs
 COMPACT=1 node tests/mobile/cord.cjs
 node tests/mobile/chapter.cjs
@@ -176,6 +180,15 @@ sh tools/check_practice.sh
 sh tools/build_host.sh
 build/tests
 ```
+
+The presentation check captures the title, inn, dialogue, loadout and
+tower using the same touch entry at four viewport sizes. Set DPR=2 for
+high-density screenshots. It probes the centre and eight inner-edge
+contacts of every enabled button and the stick. To capture a prior
+version without applying the new layout assertions, run
+`CAPTURE_ONLY=1 SHOTS=build/before node tests/mobile/presentation.cjs old.html`.
+Use page screenshots for environment comparisons. A raw WebGL framebuffer
+capture now contains only the foreground when playing the chapter.
 
 The cord check covers 390×844 and 844×390. COMPACT=1 adds the smaller
 320×568 and 568×320 pair in a separate run. It checks ordinary and broad
@@ -203,7 +216,7 @@ The report separates the interval leading into each sampled frame (rAF)
 from the following interval (next). CPU times cover renderer submission
 only. GPU presentation and perceived audio latency require device testing.
 The double_audio group includes double KO frames with Web Audio starts.
-To compare rendered pixels at matched ticks, run
+For visually equivalent renderer optimizations only, compare pixels at matched ticks with
 `node tests/mobile/geometry.cjs old.html build/mobile/index.html`.
 The other browser checks use the practice query so the historical measurements remain comparable.
 Thunder draws from active skybolt records in the same cast. A single

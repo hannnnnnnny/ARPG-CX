@@ -1,9 +1,9 @@
 // World coordinates are (east, south, elevation) in combat units.
-// One cached room and one streamed mesh per frame, both depth tested.
+// One moving depth-tested mesh over the illustrated chapter or cached practice geometry.
 function createRoom(canvas) {
     // Use the phone's capped high-DPI drawing buffer directly. Avoid
     // resolving a second multisampled buffer on every combat frame.
-    const gl = canvas.getContext('webgl', {alpha:false, depth:true, antialias:false, powerPreference:'low-power'});
+    const gl = canvas.getContext('webgl', {alpha:chapter, depth:true, antialias:false, powerPreference:'low-power'});
     if (!gl) return null;
     const program = gl.createProgram();
     function shader(type, source) {
@@ -13,29 +13,35 @@ function createRoom(canvas) {
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
         gl.attachShader(program, s);
     }
+    const eye=chapter?116:128;
     shader(gl.VERTEX_SHADER, `
         attribute vec3 p, rgb;
-        varying lowp vec3 tint;
+        varying lowp vec4 tint;
         void main(){
             vec2 view = mat2(-.8,.6,.6,.8) * vec2(p.y-104.,p.z);
-            gl_Position = vec4((p.x-160.)/128., (view.x-6.)/80., -view.y/128., 1.);
+            gl_Position = vec4((p.x-160.)/${eye}., (view.x-6.)/(${eye}.*.625), -view.y/128., 1.);
             // Two pools of cool window light meet the warm braziers.
             vec2 floorPos = (p.xy-vec2(160.,104.))/vec2(130.,83.);
             float falloff = clamp(1.06-.29*dot(floorPos,floorPos),.53,1.);
             float fire = max(0.,1.-abs(p.y-50.)/36.) *
                          max(0.,1.-abs(mod(abs(p.x-160.)-5.,56.)-28.)/26.);
-            tint = rgb * mix(falloff,1.,clamp(p.z*.12,0.,1.)) + vec3(.19,.073,.024)*fire;
+            vec3 lit = rgb * mix(falloff,1.,clamp(p.z*.12,0.,1.)) + vec3(.19,.073,.024)*fire;
+            tint = rgb.r<0. ? vec4(0.,0.,0.,rgb.g) : vec4(lit,1.);
         }`);
     shader(gl.FRAGMENT_SHADER, `
         precision mediump float;
-        varying lowp vec3 tint;
-        void main(){gl_FragColor=vec4(tint,1.);}`);
+        varying lowp vec4 tint;
+        void main(){gl_FragColor=tint;}`);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.clearColor(.035,.04,.078,1);
+    if(chapter){
+        gl.clearColor(0,0,0,0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    }else gl.clearColor(.035,.04,.078,1);
     const pos=gl.getAttribLocation(program,'p'), color=gl.getAttribLocation(program,'rgb');
     gl.enableVertexAttribArray(pos);
     gl.enableVertexAttribArray(color);
@@ -99,7 +105,7 @@ function createRoom(canvas) {
         vertex(x-r,z,h,c);vertex(x,z-r,h,c);vertex(x+r,z,h,c);
         vertex(x-r,z,h,c);vertex(x,z+r,h,c);vertex(x+r,z,h,c);
     }
-    const gold=0xf7b760, mint=0x69ffeb, ink=0x111527, iron=0x46526b;
+    const gold=0xeeb76e, mint=0x77e5d1, ink=0x111527, iron=0x46526b;
     function crypt(){
         solid(160,104,-10,230,118,9,0x151528);
         for(let i=0;i<14;i++) for(let j=0;j<7;j++){
@@ -166,107 +172,68 @@ function createRoom(canvas) {
         solid(x,z,h+9,8,8,3,0xb56738,.24);
         if(lit) diamond(x,z+3,h+6,2.4,0xfffbd0);
     }
-    function traveller(x,z,child) {
-        at(x,z,child?-.5:-.85);
-        const coat=child?0x7fab57:0xad4143, h=child?9:13;
-        ring(0,0,.2,8,8,ink,0,tau,14);
-        solid(0,0,1,14,12,h,coat,.55,8);
-        solid(0,0,h-2,11,10,3,0xffb545,.92,8);
-        solid(0,0,h+1,11,11,8,child?0x885535:0x86313e,.94,8);
-        solid(0,4,h+1,8,5,6,0xffca99,.92);
-        for(const q of [-1,1])solid(1.8*q,6.5,h+3,1,1,2,ink);
-        solid(0,0,h+7,12,12,5,coat,.23,8);
-        solid(0,1,h+7,12,11,1.3,0xffc478,1,8);
-        if(!child) lantern(-8,3,3);
+    // A folded, trailing hem with a moving lower edge. The mantle
+    // follows the shoulders and swings away from the advancing boot.
+    function mantle(width,neck,hem,sway,dark,light,trim){
+        for(let i=-3;i<3;i++){
+            const panel=i%2?dark:light;
+            const edge=(k,level,c)=>{
+                const x=k*width/3;
+                const fold=k%2?1.4:0;
+                const low=hem+Math.abs(k)*.86+fold;
+                vertex(x*(1-level*.34)+sway*(1-level),
+                    -9+Math.abs(x)*.68+fold+level*(5-Math.abs(x)*.32),
+                    low+(neck-low)*level,c,.83+.11*cos(k));
+            };
+            edge(i,1,panel);edge(i,0,panel);edge(i+1,0,panel);
+            edge(i,1,panel);edge(i+1,0,panel);edge(i+1,1,panel);
+            edge(i,.04,trim);edge(i,.12,trim);edge(i+1,.07,trim);
+        }
+    }
+    function traveller(x,z,child,t,still){
+        at(x,z,child?-.65:-1.15);
+        const coat=child?0x516635:0x823239;
+        const h=(child?13:20)+(still?0:.52*sin(t*.12));
+        shadow(14);
+        solid(0,0,.4,17,14,h*.63,coat,.48,10);
+        solid(0,0,1.4,17,14,1.1,0xc48245,.94,10);
+        solid(0,0,h*.51,8,7,h*.49,coat,1.48,8);
+        solid(0,0,h*.55,10,9,2,0x503323,.93,8);
+        solid(0,0,h-4,16,11,5,0xba774a,.55,10);
+        for(const q of [-1,1]){
+            solid(q*6,2,h-8,4,5,7,coat,.81,6);
+            solid(q*6,4,h-8,3,4,2.4,0xefa56d,1,6);
+        }
+        // Linen kerchief, hood, cheek and two dark braids.
+        solid(0,0,h,9,9,5,0x50201f,1.05,9);
+        solid(0,3,h,7,6,6,0xffc68b,.87,8);
+        solid(0,-.6,h+4,10,10,4,child?coat:0xe1b488,.52,9);
+        for(const q of [-1,1]){
+            solid(q*1.7,5.7,h+2,1,1,1.1,0x472021);
+            solid(q*4,3,h-4,2.2,2,9,0x4b2521,1,6);
+        }
+        if(!child) lantern(-8,5,h-14);
         at();
     }
-    function pine(x,z,h) {
-        solid(x,z,-12,4,4,15,0x483948);
-        for(let i=0;i<3;i++){
-            const d=(3-i)*7;
-            solid(x,z,i*h*.22,d,d,h*.49,0x234353,.1,6);
-            solid(x,z,i*h*.22+h*.17,d*.7,d*.7,h*.34,0x7795ac,.02,6);
+    // Black premultiplied contact penumbra. The red sentinel selects
+    // per-vertex opacity in the same depth-tested stream as the meshes.
+    function shadow(radius){
+        const point=(x,z,opacity)=>{
+            vertex(x,z,.18,-65536);
+            data[n-2]=opacity;
+        };
+        for(let k=0;k<16;k++){
+            point(0,0,.92);
+            for(const j of [k,k+1]){
+                const a=j*tau/16;
+                point(radius*(cos(a)+.12),radius*(sin(a)*.78+.18),0);
+            }
         }
     }
-    function landscape(place) {
-        const inn=place==='驿站', pier=place==='渡口', bridge=place==='风桥', tower=place==='北塔';
-        const wood=inn||pier||bridge;
-        solid(160,107,-24,262,232,2,inn?0x251822:0x102137);
-        for(let i=0;i<94;i++){
-            const x=32+(i*131%256),z=11+(i*79%200);
-            solid(x,z,-21,inn?2:3+i%14,.7,.4,inn?0x693c35:0x366080);
-        }
-        if(!inn && !tower){
-            for(let i=0;i<15;i++) {
-                if(bridge && i>2 && i<12) continue;
-                pine(35+i*18,27+i%3*5,24+(i*23)%22);
-            }
-            for(const x of [36,284]) for(const z of [66,147,184]) pine(x,z,36);
-        }
-        solid(160,104,-13,224,112,12,0x211e2e);
-        const tone=inn?0x875439:pier?0x655364:bridge?0x525674:tower?0x58506d:0x506374;
-        for(let i=0;i<14;i++)for(let k=0;k<7;k++){
-            const x=56+i*16,z=56+k*16;
-            solid(x,z,-1.3,16,16,1.3,tone,.976,4,.83+((i*7+k*3)%5)*.044);
-            if(wood) solid(x,z,-.1,15.9,.48,.22,0x352836);
-            if(!wood && (k===0||k===6)) diamond(x,z,.16,2,0xa39584);
-        }
-        for(const x of [52,268]){
-            for(const z of [51,155]){
-                solid(x,z,-6,11,11,15,wood?0x664337:iron,.78);
-                lantern(x,z,9,!tower||beat>=10);
-            }
-        }
-        if(inn){
-            // Hearth, benches and the family's long red runner.
-            solid(160,41,-2,224,14,34,0x583546);
-            solid(160,41,32,232,17,4,0x9e6640);
-            for(const x of [62,92,122,198,228,258]){
-                solid(x,47,0,7,10,33,0x956041,.8);
-                lantern(x,53,13);
-            }
-            for(const x of [77,107,213,243]){
-                solid(x,48,8,19,2,19,0x251d31);
-                for(const q of [-1,1]) solid(x+q*4,50,10,6,2,15,0xef9a52,1,4,1.25);
-            }
-            solid(160,50,0,38,12,31,0x654651,.81);
-            solid(160,56,0,25,2,21,ink);
-            solid(160,50,30,38,17,4,0xba7143);
-            for(let i=-2;i<=2;i++)solid(160+i*4,58,1,6,6,19-Math.abs(i)*4,0xff8423,.05,6,1.5);
-            for(const x of [87,226])solid(x,161,0,45,10,4,0x834b32);
-            solid(160,104,.16,201,45,.03,0x792d39);
-            for(const z of [84,124])solid(160,z,.19,201,1,.03,0xe09557);
-            for(let i=0;i<8;i++)diamond(73+i*25,104,.21,8,0xb65c41);
-            traveller(112,104,false);
-            if(beat===11)traveller(145,95,true);
-        } else if(tower) {
-            for(let i=0;i<9;i++){
-                const x=56+i*26;
-                solid(x,41,-8,24,13,21,iron);
-                solid(x,41,13,16,13,9,0x6d7286,.91);
-                if(beat>=10)lantern(x,41,22);
-            }
-            for(const r of [28,33,47])ring(160,104,.1,r,1,0xc09e74,0,tau,8);
-        } else if(wood) {
-            for(const z of [46,162]){
-                solid(160,z,-7,220,5,11,0x51373c);
-                for(let i=0;i<6;i++) {
-                    const x=65+i*38;
-                    solid(x,z,0,6,6,z===46?17:6,0x856753,.86);
-                    if(z===46 && (bridge||i%2))lantern(x,z,17);
-                }
-            }
-            if(pier)for(let i=0;i<3;i++){
-                solid(189+i*18,40,-1,17,16,14,0xa16a41);
-                solid(189+i*18,40,13,3,16,1,0xe4b17a);
-            }
-        } else {
-            for(let i=0;i<11;i++) {
-                const x=60+i*20;
-                solid(x,104+sin(i)*8,.06,19,32,.05,0x887764,.88,6);
-                solid(x,157,0,20,7,3,0x94b4cb,.8,6);
-            }
-        }
+    function landscape(place){
+        const locations={'驿站':'inn','北坡':'road','渡口':'wharf','风桥':'bridge','北塔':'tower'};
+        $('stage').dataset.place=locations[place];
+        $('field').classList.toggle('interior',place==='驿站');
     }
     function towerLight(t,still) {
         const radius=read(36);
@@ -302,10 +269,19 @@ function createRoom(canvas) {
         const j=current();
         if(!j) return;
         at();
+        if(j.place==='驿站'){
+            traveller(112,104,false,t,still);
+            if(beat===11)traveller(145,95,true,t,still);
+        }
         if(beat===3||beat===4) {
-            solid(227,76,0,13,9,9,0xbf6b3e,.83);
-            solid(227,76,9,9,6,1,0xffe5b4);
-            diamond(227,76,10.1,2,0xbf353a);
+            at(227,76,-.27);
+            shadow(13);
+            solid(0,0,.2,15,10,7,0x9b5839,.84,7);
+            solid(0,0,7,14,9,1.6,0xb97b46,.86,7);
+            for(const q of [-1,1])solid(4*q,0,1,1.6,10,8,0x4c3327,.88);
+            solid(0,0,8.6,8,6,.7,0xf1d8a3);
+            diamond(0,0,9.4,1.8,0x9d2a21);
+            at();
         }
         if(j.place==='北塔'){
             if(beat===8) towerLight(t,still);
@@ -319,37 +295,53 @@ function createRoom(canvas) {
                     diamond(160+cos(a)*11,68+sin(a)*11,6+h,2,0xffefad);
                 }
             }
-            solid(160,68,0,19,19,6,iron,.68,8);
-            solid(160,68,6,10,10,10,0xb28b5a,1.44,8);
+            // Recessed brazier. The central coal stays dark until lit.
+            at(160,68);
+            shadow(16);
+            solid(0,0,.3,20,20,4,0x414452,.71,10);
+            solid(0,0,4,14,14,1.4,0xa37546,.94,10);
+            solid(0,0,5,12,12,6,0x393746,.65,8);
+            solid(0,0,11,8,8,5,0x79563f,2,10);
+            solid(0,0,16,16,16,.6,0x191e2b,.98,10);
+            ring(0,0,16.7,8,1.2,0xd5a267,0,tau,10);
+            for(let k=0;k<6;k++)solid(7*cos(k*tau/6),7*sin(k*tau/6),14,2,2,6,0xc09760,.23,6);
+            at();
             if(beat>=10){
-                for(const q of [-1,0,1])solid(160+q*4,68,16,8,8,27-Math.abs(q)*11,0xff9a22,.04,7,1.55);
-                traveller(229,111,true);
+                for(let i=0;i<7;i++){
+                    const a=i*tau/7;
+                    const h=11+(still?0:3*sin(t*.21+i));
+                    solid(160+cos(a)*4,68+sin(a)*4,16,6,6,h,0xd85525,.04,6);
+                }
+                solid(160,68,17,9,9,17,0xffce61,.15,7,1.15);
+                traveller(229,111,true,t,still);
             }
         }
         if(!j.point) return;
         const [x,z]=j.point;
         const lift=still?0:sin(t*.16)*1.8;
-        ring(x,z,.44,15,1.5,gold);
-        ring(x,z,.45,13,.7,0xffdb82);
-        const h=(j.speaker||beat===11?37:26)+lift;
-        solid(x,z,h,1,1,7,0xffbe43,8,4,1.7);
-        solid(x,z,h+7,8,8,6,0xffedaf,.04,4,1.65);
+        const h=(j.speaker||beat===11?42:31)+lift;
+        for(const q of [-1,1]){
+            filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
+        }
+        diamond(x,z,h+6,1.9,0xffe4a3);
+        if(!j.speaker&&beat!==11)for(const a of [0,Math.PI])
+            ring(x,z,.44,12,1,gold,a-.84,1.68,14,.48);
         if(!nearPoint()){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
-            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.75,0xffce7e);
+            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
         }
     }
 
     let fixed=0, locationKey;
     function backdrop(){
         // The wharf, bridge and unlit tower do not change on a kill.
-        const key=chapter ? (beat>=10 ? beat : current().place) : -1;
+        const key=chapter ? current().place : -1;
         if(key===locationKey)return;
         locationKey=key;
         n=0;
         at();
-        if(chapter)landscape(current().place);
-        else crypt();
+        if(chapter) return landscape(key);
+        crypt();
         fixed=n/6;
         gl.bindBuffer(gl.ARRAY_BUFFER,stone);
         gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.STATIC_DRAW);
@@ -369,8 +361,11 @@ function createRoom(canvas) {
         const contact=hit&&swinging&&!still?Math.max(0,1-(read(33)-attack+alpha)/3):0;
         const dip=s[8]?8:roll?4:0, lift=Math.abs(step)*.85-dip-load*.36-contact*1.4;
         at(x,z);
-        ring(0,0,.26,9,9,ink,0,tau,16);
-        ring(0,0,.32,10,1.25,mint);
+        if(chapter) shadow(17);
+        else{
+            ring(0,0,.26,9,9,ink,0,tau,16);
+            ring(0,0,.32,10,1.25,mint);
+        }
         if (read(24)) {
             ring(0,0,3,13,1.6,gold);
             for(const q of [-1,1]){
@@ -383,31 +378,44 @@ function createRoom(canvas) {
             for(const q of [-1,1])solid(q*6,-9,2,1.3,11,.7,mint);
         }
         at(x,z,face);
-        for(const i of [-1,1]){
-            solid(2.6*i,step*i*2,0,4,5,6,0x252e47);
-            solid(2.6*i,step*i*2,3,4.4,5.4,1,0xb28b5a);
+        const rise=lift+(still||roll||swinging?0:.45*sin(t*.14));
+        for(const q of [-1,1]){
+            const walk=step*q;
+            const foot=walk*3;
+            const heel=roll?2:Math.max(0,walk)*2;
+            solid(3*q,foot+1,heel,4.5,7,3,0x302328,.82,7);
+            solid(3*q,foot,heel+2,4,4,7,0x282b39,1.17,7);
+            solid(3*q,foot+1,heel+6,4.8,4.7,3,0x899197,.72,6);
+            solid(2.6*q,foot*.5,7+rise*.5,4.5,5,6,0x3f3b42,.93,7);
         }
-        // A split sea-green mantle, silver pauldrons and a crested visor.
-        solid(0,-5,3+lift,14,5,11,0x138696,.58);
-        solid(0,-7,3+lift,13,1,1.5,0x5eeadc);
-        solid(0,0,5+lift,8,7,9,s[7]&&!still?0xff9172:0x3e7f9a,1.28,6);
-        solid(0,0,7+lift,10,8,2,0xc6863b,1,6);
-        for(const i of [-1,1]){
-            solid(6*i,1,8+lift,4,5,5,0x274355);
-            solid(6*i,0,12+lift,6,7,3,gold,.83);
-            solid(6*i,0,15+lift,5,6,1.8,0xdae9ff,.7);
+        mantle(9,21+rise,1+rise,step*2+ready*3,0x103344,0x1d5760,0xb99865);
+        solid(0,0,8+rise,13,10,6,0x204653,.7,8);
+        solid(0,0,12+rise,9,7,10,s[7]&&!still?0xd36e5a:0x647285,1.46,8);
+        solid(0,0,12+rise,11,9,2.4,0x513226,1,8);
+        solid(0,4.4,12+rise,3,1.6,2.6,0xe1ac5b);
+        for(const q of [-1,1]){
+            const elbow=1-q*step*2+load*.62;
+            solid(7*q,elbow+2,11+rise,4,5,5,0x583827,.88,6);
+            solid(7*q,elbow,15+rise,4.4,5,5,0x354258,1.28,7);
+            solid(7*q,0,18+rise,7,8,2,0xd3a664,.96,8);
+            solid(7*q,0,20+rise,7,8,3,0x9aafc1,.56,8);
+            solid(7*q,0,23+rise,4,5,.85,0xe6d6ae,.55,7);
         }
-        solid(0,0,13+lift,11,10,7,0xc1d8ed,.93,8);
-        solid(0,4.2,15+lift,9,2.6,3,ink,.8);
-        solid(0,5.6,16+lift,6.6,1,1.2,mint);
-        solid(0,0,20+lift,10,9,2,0xf0f4ff,.6,8);
-        solid(0,-1,21+lift,2.5,10,4,gold,.84);
-        solid(0,-6,21+lift,2.2,6,3,0x23e2d1,.8);
+        // Cowl and silver mask sit inside a layered turquoise scarf.
+        solid(0,0,20+rise,14,11,4,0x177476,.72,9);
+        solid(0,0,23+rise,10,10,4,0x133a49,1.06,9);
+        solid(0,3.6,23+rise,7,4,5,0x16202e,.88,8);
+        solid(0,5.4,25+rise,5,1,1.1,0x91f8ff);
+        solid(0,-.7,27+rise,11,11,4,0x296474,.61,9);
+        solid(0,-1.8,31+rise,6.7,6,1.5,0x427b83,.32,8);
+        solid(0,4.5,27+rise,8,2,1.2,0xb69d74,.65,6);
         if(s[8]) return;
         if(exploring() && !swinging){
             // Keep the blade down while speaking with a traveller.
-            solid(7,-2,2,heavy?4:2,4,11,iron,.8);
-            solid(7,-2,12,heavy?5:3,4,2,gold);
+            for(const q of heavy?[1]:[-1,1]){
+                solid(q*8,2,2,heavy?4:2,3,12,0x91acb9,.86,6);
+                solid(q*8,2,13,heavy?6:4,4,1.6,gold);
+            }
             return;
         }
         if(chapter&&!exploring()){
@@ -501,7 +509,8 @@ function createRoom(canvas) {
         const side=Math.atan2(s[1]-x,s[2]-z);
         const stride=still||!s[i+12]?0:sin(t*.41);
         at(x,z);
-        ring(0,0,.23,big?11:7,12,ink,0,tau,16);
+        if(chapter) shadow(big?22:13);
+        else ring(0,0,.23,big?11:7,12,ink,0,tau,16);
         if(sentinel&&read(76)&&!frozen){
             const sweep=read(76)/read(78);
             for(const a of [0,Math.PI]){
@@ -526,50 +535,66 @@ function createRoom(canvas) {
         }
         const lunge=still?0:release*3-progress*progress*1.8;
         at(x+s[i+10]+lunge*sin(side),z+s[i+11]+lunge*cos(side),side+stagger*.24);
-        const bone=frozen?0x8bdcff:0xe1cdb2, slate=frozen?0x6897c6:0x776574;
-        for(const q of [-1,1]) {
-            solid(q*(big?4.8:2.6),stride*q*2,0,big?7:3,big?9:4,6,big?0x534450:bone,.79);
+        const bone=frozen?0x9bdcff:0xdcc5a6, slate=frozen?0x6897c6:0x494756;
+        const rim=frozen?0xc4f0ff:0xbb8657;
+        const coal=frozen?0x9decff:sentinel&&read(76)?mint:wind?0xffd883:0xf58436;
+        for(const q of [-1,1]){
+            const foot=stride*q*3;
+            solid(q*(big?5:3),foot,0,big?8:4,big?10:6,4,big?slate:0x422c30,.88,7);
+            solid(q*(big?5:3),foot,3,big?7:2.6,big?7:3,8,big?slate:bone,.8,7);
+            if(big)solid(q*5,foot,6,8,8,2,rim,.9,8);
         }
         if(big){
-            solid(0,0,5,14,10,12,slate,1.38,7);
-            solid(0,6,9,5,2,6,0xff6c32,.57);
+            // The warder lifts both gauntlets to expose the furnace.
+            const brace=still?0:progress*12-release*5-stagger*2;
+            solid(0,0,8,18,14,5,0x392e37,.74,8);
+            solid(0,0,12,14,12,12,slate,1.66,9);
+            solid(0,0,13,17,14,2,rim,.96,8);
+            solid(0,8,16,6,4,8,coal,.5,6);
             for(const q of [-1,1]){
-                solid(q*10,0,12,10,12,8,slate,.76);
-                const h=5+(still?0:progress*14-release*4-stagger*2);
-                solid(q*11,5,h,7,8,8,0x594856,.9);
-                solid(q*11,5,h+4,8,9,1.6,0xff833f);
-            }
-            solid(0,1,16,12,11,8,slate,.76,6);
-            solid(0,6,19,7,2,2,0xff8b46);
-            solid(0,0,24,7,5,2,0xba927d,.66);
-            if(sentinel){
-                const fire=frozen?0x9decff:read(76)?mint:wind?0xffd883:0xf28b3b;
-                for(const q of [-1,1]){
-                    solid(q*9,0,19,5,6,10,0x986441,.62);
-                    solid(q*9,0,29,4,5,wind?8:4,fire,.08,5,1.35);
+                solid(q*11,0,18,12,14,5,slate,.95,8);
+                solid(q*11,0,22,13,15,1.6,rim,.96,8);
+                solid(q*11,0,23,13,14,5,slate,.56,8);
+                solid(q*13,5,6+brace,8,9,10,0x463844,1.2,7);
+                solid(q*13,5,10+brace,10,11,2,coal,.88,8);
+                solid(q*13,5,15+brace,10,11,3,rim,.68,7);
+                if(sentinel){
+                    solid(q*12,0,27,6,7,11,rim,.12,6);
+                    solid(q*7,-3,25,5,6,13,0x78634e,.12,6);
                 }
-                solid(0,6,11,4,3,wind?8:4,fire,.37);
             }
+            solid(0,1,22,12,11,8,0x302936,.82,7);
+            solid(0,6,26,8,2,1.8,coal);
+            solid(0,1,28,12,12,4,slate,.65,8);
+            solid(0,1,32,7,6,sentinel?7:3,rim,.1,6);
         } else {
-            solid(0,0,5,7,6,9,0x622c38,1.36);
+            // Ragged half cape, exposed ribs, buckler and a curved sabre.
+            mantle(7,18,3,stride*1.6,0x531b27,0x94382d,0xbb6948);
+            solid(0,0,8,10,7,6,0x512331,.74,7);
+            solid(0,0,12,7,6,7,0x3d353c,1.42,7);
+            for(let k=0;k<3;k++)solid(0,2,13+k*2,7+k,4,1,bone,1,7);
             for(const q of [-1,1]){
-                solid(q*5,0,10,4,6,4,0x943843,.7);
-                solid(q*5,2,7,2,3,5,bone);
+                solid(q*5,0,16,5,7,4,0x953733,.73,6);
+                solid(q*6,2,10,2.5,3,7,bone,.92,6);
             }
-            solid(0,1,13,10,9,7,bone,.94,7);
-            solid(0,4,13,6,4,3,bone);
-            solid(0,5,16,8,1.8,2,0x451b28);
-            for(const q of [-1,1])solid(q*2,6,16,1.7,1,1.5,0xff5340);
-            solid(0,0,20,8,7,1.7,0xf5e1c5,.72,7);
-            solid(6,7+release*4,8+progress*8-stagger*3,2,12+release*5,2,wind?0xff773a:0xed9f89);
-            solid(6,13+release*6,8+progress*8-stagger*3,3,3,2,0xffc88a,.25);
-            solid(-6,5,6,7,2,9,0x9c3940,.78);
+            solid(0,1,19,7,7,6,bone,1.3,8);
+            solid(0,1,25,9,9,2.5,bone,.55,8);
+            solid(0,4,18,5,4,4,bone,.86,6);
+            for(const q of [-1,1]){
+                solid(q*2,5,22,3,2,2.6,0x291a24,.7,6);
+                solid(q*2,6,22,1.6,1,1.3,0xff6246);
+            }
+            const h=12+progress*8-stagger*3;
+            filament([[6,4,h],[6,14+release*5,h],[4,20+release*6,h+2]],1.3,rim,wind?0xff773a:0xedc99d);
+            solid(6,6,h,6,2,2,rim);
+            solid(-7,5,7,9,3,10,0x833437,.82,7);
+            solid(-7,6,11,5,3,3,rim,.7,6);
         }
         at(x,z);
         if(!still&&s[i+13]&&!frozen){
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
-        const bar=sentinel?40:big?30:26, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const bar=sentinel?49:big?41:36, color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
         if(frozen){
@@ -617,7 +642,7 @@ function createRoom(canvas) {
         let from=0;
         for(let j=16;j<i;j+=16)if(s[j]===6&&s[j+4]===s[i+4])from=j;
         const strength=still?.86:Math.min(1,(1-age)*2.5);
-        const arc=(points,w)=>filament(points,strength*w,0x4983ff,0xf3ffff);
+        const arc=(points,w)=>filament(points,strength*w*.78,0x6586d9,0xe2f2ff);
         at();
         if(from) {
             const dx=x-s[from+1], dz=z-s[from+2];
@@ -645,16 +670,20 @@ function createRoom(canvas) {
             const fall=Math.min(1,age*1.8);
             const d=4+8*fall, h=1+11*(1-fall*fall);
             for(const q of [-1,1]){
-                solid(q*d,2,h,7*life,7*life,6*life,0xbb7761,.64);
+                solid(q*d,2,h,7*life,6*life,5*life,0x715359,.64,6);
                 solid(q*d,2,h+5*life,6*life,6*life,1.4*life,0xffbe62,.83);
             }
             solid(0,-3,2+h*1.25,9*life,8*life,7*life,0x88707a,.71,6);
-            ring(0,0,.58,5+10*fall,2*life,0xf79855,0,tau,8);
+            for(const side of [0,Math.PI]){
+                ring(0,0,.58,5+10*fall,1.5*life,0xdf975b,side+age,2.14,9,.75);
+            }
         }
         const rise=still?22:12+age*29;
         const size=still?4:Math.min(5,13*life);
-        solid(0,3,rise,size*.14,size*.14,size*1.45,0xffab39,7,5,1.7);
-        solid(0,3,rise+size*1.45,size,size,size*1.5,0xffedaf,.02,5,1.7);
+        const drift=still?0:sin(age*Math.PI)*3;
+        filament([[0,3,rise-4],[drift,3,rise+size],[drift,3,rise+size*2]],
+            size*.34,0xe28432,0xffefb4);
+        diamond(drift,3,rise+size*2,size*.58,0xffda85);
         if(!still) for(const q of [-1,1])
             diamond(q*(3+age*6),4,rise-4,life*2.5,0xffe897);
     }
@@ -676,9 +705,9 @@ function createRoom(canvas) {
             if(still || age>.8) return;
             const c=read(27)?0xffa245:mint;
             for(let k=0;k<4;k++){
-                const a=k*Math.PI/2+.51;
+                const a=k*Math.PI/2+.51+age*.23;
                 const d=4+age*9, e=d+(1-age)*8;
-                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.6-1.3*age,c,0xfff6cc);
+                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.34-1.21*age,c,0xffedd1);
             }
         } else if(kind===6) lightning(s,i,age,still);
         else if(kind===7){
@@ -687,7 +716,7 @@ function createRoom(canvas) {
             for(let k=0;k<12;k++){
                 const a=k*tau/12;
                 const h=still?5:4+sin(age*Math.PI)*(k%2?6:13);
-                solid(cos(a)*radius,sin(a)*radius,1,5,5,h,0x72dfff,.03,5,1.42);
+                solid(cos(a)*radius,sin(a)*radius,1,4,4,h,0x92c7e7,.03,5,1.14);
             }
         } else if(kind===8) {
             if(!still)ring(0,0,.7,r*age,3-age*2,0xff8b4b,0,tau,12);
@@ -767,9 +796,17 @@ function createRoom(canvas) {
             }
         }
     }
+    let follow;
     function render(scene,alpha,still) {
         const t=read(14)+alpha;
         backdrop();
+        // A closer view for the quiet conversation. Move both layers
+        // together. Combat always shows the entire arena and both threats.
+        if(chapter && current().place==='驿站'){
+            const pan=Math.max(-20,Math.min(20,(160-scene[1])*140/(eye*2)));
+            if(follow!==pan) $('field').style.setProperty('--follow',pan+'%');
+            follow=pan;
+        }
         n=0;
         if(chapter&&!exploring())groundSigns(scene,alpha,still);
         knight(scene,t,alpha,still);
@@ -779,7 +816,7 @@ function createRoom(canvas) {
         }
         objective(t,still);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        draw(stone,fixed);
+        if(fixed) draw(stone,fixed);
         gl.bindBuffer(gl.ARRAY_BUFFER,actors);
         gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,n));
         draw(actors,n/6);
