@@ -50,6 +50,18 @@ const path=require('node:path');
         await page.keyboard.down('j');
         assert.equal(Math.abs((await tick()).angle),32);
         await page.keyboard.up('j');
+        await page.keyboard.down('Space');
+        assert.equal((await tick()).aim,0);
+        await page.keyboard.up('Space');
+        await page.evaluate(()=>{
+            const gp={mapping:'standard',axes:[0,0,0,0],buttons:[{pressed:false}]};
+            Object.defineProperty(navigator,'getGamepads',{value:()=>[gp]});
+            window.tick();
+            gp.axes[0]=1;
+            window.tick();
+            gp.axes[0]=0;
+        });
+        assert.equal(await page.evaluate(()=>cursor),null);
         await page.mouse.move(x+100,y);
         await page.mouse.down();
         await page.evaluate(()=>window.dispatchEvent(new Event('blur')));

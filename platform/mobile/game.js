@@ -45,7 +45,7 @@ window.addEventListener('resize', () => {
     landscape=innerWidth>innerHeight;
     // A captured contact still uses the old button origin after rotation.
     // Ignore mere toolbar resizes and require fresh touches on a new layout.
-    if(turned&&chapter&&(stick!==null||held.size||skillTouches.size||lastAim))
+    if(turned&&chapter&&(stick!==null||held.size||skillTouches.size||lastAim||cursor||firing!==null))
         clearControls();
     if (room && read) { room.resize(); paint(); }
 });
@@ -131,11 +131,7 @@ function show(s) {
             '<div class=arms><button id=go>' + insignia(0) +
             '双刃<small>' + (chapter?'连中三击 · 环斩四周':'近身快攻 · 左右连斩') + '</small></button><button id=cleaver>' +
             insignia(1) + '重刃<small>' + (chapter?'首击蓄势 · 再击震退':'长距横扫 · 一击多敌') + '</small></button></div>';
-        if (chapter) {
-            if(desktopControls.matches)
-                label($('modal').querySelector('p'),'WASD 移动 · 回车互动 · 左键攻击 · Shift 闪避');
-            offerResume();
-        }
+        if (chapter) offerResume();
         activate('go', () => begin(0));
         activate('cleaver', () => begin(1));
     }

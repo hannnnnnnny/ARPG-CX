@@ -7,7 +7,7 @@ let controller=null, padButtons=0, blockPad=false, nav=-1;
 // A desktop pointer targets the ground beneath the cursor. Invert the same
 // orthographic projection as room.js, including the portrait camera transform.
 const desktopControls=matchMedia('(pointer:fine)');
-let cursor=null, firing=null;
+let cursor=null, firing=null, mouseTap=false;
 const surface=document.querySelector('main');
 function mouseTarget(){
     if(!cursor)return null;
@@ -35,12 +35,14 @@ surface.addEventListener('pointerdown',e=>{
     e.preventDefault();
     surface.setPointerCapture(e.pointerId);
     firing=e.pointerId;
+    mouseTap=true;
     taps|=A;
 });
 function stopMouse(e){
     if(e.pointerId!==firing)return;
     firing=null;
     if(e.type!=='pointerup'){
+        mouseTap=false;
         cursor=null;
         if(!(keyboard&A)&&![...held.values()].includes(A))taps&=~A;
     }
@@ -50,6 +52,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])
 
 function resetIntent(){
     cursor=firing=null;
+    mouseTap=false;
     pointerAim=lastAim=null;
     skillTouches.clear();
     $('atk').removeAttribute('data-direction');
@@ -147,7 +150,11 @@ function direct(){
     const a=pointerAim||lastAim;
     const dx=((arrowAim>>1&1)-(arrowAim&1))*100,dy=((arrowAim>>3&1)-(arrowAim>>2&1))*100;
     const stickAim=controller&&(controller.dx||controller.dy);
-    const manual=a&&(a.dx||a.dy)?a:dx||dy?{dx,dy}:stickAim?controller:mouseTarget();
+    // A keyboard-only attack remains assisted even if the cursor is on the floor.
+    const assist=(keyboard|taps)&A && firing===null && !order;
+    const manual=a&&(a.dx||a.dy)?a:dx||dy?{dx,dy}:stickAim?controller:
+        assist&&!mouseTap?null:mouseTarget();
+    mouseTap=false;
     if(chapter){
         const active=!exploring();
         w.aim(active?manual?.dx||0:0,active?manual?.dy||0:0);
