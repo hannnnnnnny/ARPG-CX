@@ -154,3 +154,6 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
  .arms small,.option small{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#hp{transition:none}}
+@media (pointer:fine){
+ .chapter[data-stage=play] main:has(#controls.fighting){cursor:crosshair}
+}

@@ -303,7 +303,7 @@ function loop(now) {
         pollController();
         if (mode !== 'play') continue;
         direct();
-        let raw = keyboard | taps | (controller?.attack||0);
+        let raw = keyboard | taps | (firing!==null?A:0) | (controller?.attack||0);
         for (const b of held.values()) raw |= b;
         // One fresh roll press can land up to two updates early. Never
         // buffer a basic attack or auto-repeat a held roll.

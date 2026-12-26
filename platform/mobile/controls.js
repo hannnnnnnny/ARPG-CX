@@ -4,7 +4,51 @@ const skillTouches=new Map();
 let pointerAim=null, lastAim=null, order=0, arrowAim=0;
 const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
 let controller=null, padButtons=0, blockPad=false, nav=-1;
+// A desktop pointer targets the ground beneath the cursor. Invert the same
+// orthographic projection as room.js, including the portrait camera transform.
+let cursor=null, firing=null;
+const surface=document.querySelector('main');
+function mouseTarget(){
+    if(!cursor)return null;
+    const r=canvas.getBoundingClientRect();
+    if(!r.width||!r.height)return null;
+    const dx=160+((cursor.x-r.left)/r.width-.5)*232-read(8);
+    const dy=104+(((cursor.y-r.top)/r.height-.5)*145-6)/.8-read(9);
+    const distance=Math.hypot(dx,dy);
+    return distance<3?null:{dx:Math.round(dx*100/distance),dy:Math.round(dy*100/distance)};
+}
+function trackMouse(e){
+    if(e.pointerType!=='mouse')return;
+    if(mode!=='play'||!chapter||exploring()||e.target.closest('button,#pad,#modal')){
+        cursor=null;
+        return;
+    }
+    cursor={x:e.clientX,y:e.clientY};
+}
+surface.addEventListener('pointermove',trackMouse);
+surface.addEventListener('pointerleave',()=>{if(firing===null)cursor=null;});
+surface.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse'){cursor=null;return;}
+    trackMouse(e);
+    if(!cursor||e.button!==0)return;
+    e.preventDefault();
+    surface.setPointerCapture(e.pointerId);
+    firing=e.pointerId;
+    taps|=A;
+});
+function stopMouse(e){
+    if(e.pointerId!==firing)return;
+    firing=null;
+    if(e.type!=='pointerup'){
+        cursor=null;
+        if(!(keyboard&A)&&![...held.values()].includes(A))taps&=~A;
+    }
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    surface.addEventListener(type,stopMouse);
+
 function resetIntent(){
+    cursor=firing=null;
     pointerAim=lastAim=null;
     skillTouches.clear();
     $('atk').removeAttribute('data-direction');
@@ -99,7 +143,8 @@ function pollController(){
 function direct(){
     const a=pointerAim||lastAim;
     const dx=((arrowAim>>1&1)-(arrowAim&1))*100,dy=((arrowAim>>3&1)-(arrowAim>>2&1))*100;
-    const manual=a&&(a.dx||a.dy)?a:dx||dy?{dx,dy}:controller;
+    const stickAim=controller&&(controller.dx||controller.dy);
+    const manual=a&&(a.dx||a.dy)?a:dx||dy?{dx,dy}:stickAim?controller:mouseTarget();
     if(chapter){
         const active=!exploring();
         w.aim(active?manual?.dx||0:0,active?manual?.dy||0:0);
