@@ -218,6 +218,8 @@ function chapterControls() {
     if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
     const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
+    const tutorial=desktopControls.matches?'左键瞄准攻击 · 空格辅助 · E 投灯后按 R':
+        '拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索');
     if (beat===8) {
         if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
         if (read(76)) return label($('hint'),'守卫露出破绽 · 趁青环反击');
@@ -225,12 +227,12 @@ function chapterControls() {
         if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
         if (read(39)) return label($('hint'),read(77)?'裂地命中 · 拉开距离':'重击落地 · 趁机反击');
         if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
-        if (trial&&read(14)<40&&!read(48)) return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
+        if (trial&&read(14)<40&&!read(48)) return label($('hint'),tutorial);
         if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');
         if (read(24)) return label($('hint'),'灯芯护盾 · 靠近守卫连续攻击');
     }
     if (linked&&!read(49)) return label($('hint'),stepMode?'跃灯 · 冲向灯心并打断':'收索 · 拉近灯圈中的敌人');
-    if (beat===2&&!read(29))return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
+    if (beat===2&&!read(29))return label($('hint'),tutorial);
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
         read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';

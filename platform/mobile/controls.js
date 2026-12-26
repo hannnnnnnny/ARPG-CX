@@ -6,6 +6,7 @@ const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
 let controller=null, padButtons=0, blockPad=false, nav=-1;
 // A desktop pointer targets the ground beneath the cursor. Invert the same
 // orthographic projection as room.js, including the portrait camera transform.
+const desktopControls=matchMedia('(pointer:fine)');
 let cursor=null, firing=null;
 const surface=document.querySelector('main');
 function mouseTarget(){
@@ -132,6 +133,8 @@ function pollController(){
         if(edge&1)menu[Math.max(0,nav)]?.click();
         return;
     }
+    // Switching to a pad must not steer assisted attacks at an old mouse position.
+    if(firing===null&&(buttons||mx||my||dx||dy))cursor=null;
     if(edge&512){pause();return;}
     if((edge&1)&&exploring()){interact();return;}
     if(edge&2)taps|=D;

@@ -157,3 +157,10 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
 @media (pointer:fine){
  .chapter[data-stage=play] main:has(#controls.fighting){cursor:crosshair}
 }
+@media (pointer:fine) and (orientation:landscape){
+ .chapter #pad{display:none}
+ .chapter #controls:before{content:'WASD  移动  ·  回车  互动';position:absolute;left:2%;bottom:2%;
+   font:14px sans-serif;color:#ffe9bb;text-shadow:0 1px 3px #000}
+ .chapter #controls.fighting:before{content:'Shift  闪避  ·  Q  药水  ·  E / R  灯索'}
+ .chapter #controls.fighting #atk:before{content:'左键'}
+}
