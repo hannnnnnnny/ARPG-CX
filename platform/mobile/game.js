@@ -3,6 +3,7 @@ let room, inputEpoch = 0;
 let w, read, mode = 'boot', stick = null, x = 0, y = 0;
 let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
 const held = new Map(), A = 4096, D = 4194304, H = 262144;
+const pressedKeys = new Set();
 const keys = {
     KeyW: 4, KeyS: 8, KeyA: 1, KeyD: 2, ArrowUp: 4, ArrowDown: 8,
     ArrowLeft: 1, ArrowRight: 2, Space: A, Digit1: A, ShiftLeft: D, ShiftRight: D, KeyQ: H
@@ -17,6 +18,7 @@ function clearPad() {
 function clearControls() {
     inputEpoch++;
     resetIntent();
+    pressedKeys.clear();
     keyboard = taps = 0;
     earlyRoll = false;
     clearPad();
@@ -273,7 +275,11 @@ onkeydown = e => {
         else if(chapter&&directionKeys[e.code])arrowAim|=directionKeys[e.code];
         else if(chapter&&e.code==='KeyE')order|=1;
         else if(chapter&&e.code==='KeyR')order|=2;
-        else if (bit) { keyboard |= bit; taps |= bit; }
+        else if (bit) {
+            pressedKeys.add(e.code);
+            keyboard |= bit;
+            taps |= bit;
+        }
     } else if (mode === 'choice') {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
             ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
@@ -285,7 +291,11 @@ onkeydown = e => {
     } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
 };
 onkeyup = e => {
-    keyboard &= ~(keys[e.code] || 0);
+    // Two physical keys may own the same action (D and Right, Space and 1).
+    if (pressedKeys.delete(e.code)) {
+        keyboard = 0;
+        for (const code of pressedKeys) keyboard |= keys[code];
+    }
     arrowAim &= ~(directionKeys[e.code] || 0);
 };
 onblur = pause;
