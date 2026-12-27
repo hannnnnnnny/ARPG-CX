@@ -284,6 +284,9 @@ onkeydown = e => {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
             ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
         if (pick) choose(pick);
+    } else if (chapter && mode === 'loss' && ['Digit1','Digit2'].includes(e.code)) {
+        // The attack shortcut means retry. Starting over requires an explicit choice.
+        if (e.code === 'Digit1') $('go').click();
     } else if ((mode==='duel'||trial&&['win','loss'].includes(mode))&&['Digit1','Digit2'].includes(e.code)) {
         towerRun(Number(e.code==='Digit2'));
     } else if (['start','win','loss'].includes(mode) && ['Digit1','Digit2'].includes(e.code)) {
