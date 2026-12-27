@@ -77,6 +77,7 @@ function pollController(){
         if(!buttons&&!mx&&!my&&!dx&&!dy)blockPad=false;
         return;
     }
+    if(mode==='pause'&&(edge&512))return show('play');
     if(mode!=='play'){
         const menu=$('modal').querySelectorAll('button:not(:disabled)');
         if(!menu.length)return;

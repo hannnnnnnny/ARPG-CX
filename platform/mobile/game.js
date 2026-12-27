@@ -269,6 +269,7 @@ onkeydown = e => {
         document.activeElement.click();
         return;
     }
+    if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) return show('play');
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (exploring() && (bit === A || e.code === 'Enter')) interact();
