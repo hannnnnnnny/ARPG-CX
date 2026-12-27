@@ -206,7 +206,13 @@ function chapterControls() {
     if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     if (explore) return label($('hint'),j.goal);
-    const linked=read(51)||read(50);
+    // Life decrements before input resolves. At one tick only a local pulse remains.
+    const life=read(51), flight=read(50);
+    const linked=flight || life>1;
+    if(linked && !read(49)){
+        const remaining=flight?1:(life-1)/95;
+        $('pulse').style.setProperty('--remaining',remaining*360+'deg');
+    }
     for(const [id,key,text] of [['throw',48,'投灯'],['pulse',49,linked?(stepMode?'跃灯':'收索'):'震断']]){
         const el=$(id),cool=read(key);
         el.classList.toggle('cool',!!cool);
