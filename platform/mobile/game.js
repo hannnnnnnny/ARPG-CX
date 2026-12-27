@@ -3,6 +3,7 @@ let room, inputEpoch = 0;
 let w, read, mode = 'boot', stick = null, x = 0, y = 0;
 let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
 const held = new Map(), A = 4096, D = 4194304, H = 262144;
+const pressedKeys = new Set();
 const keys = {
     KeyW: 4, KeyS: 8, KeyA: 1, KeyD: 2, ArrowUp: 4, ArrowDown: 8,
     ArrowLeft: 1, ArrowRight: 2, Space: A, Digit1: A, ShiftLeft: D, ShiftRight: D, KeyQ: H
@@ -17,6 +18,7 @@ function clearPad() {
 function clearControls() {
     inputEpoch++;
     resetIntent();
+    pressedKeys.clear();
     keyboard = taps = 0;
     earlyRoll = false;
     clearPad();
@@ -140,10 +142,21 @@ function show(s) {
         (saveFailed ? '<br>本机无法保存，可继续本局' : remember ? '<br>本机续玩已开启' : ''), '继续', () => show('play'));
     if (s === 'pause'&&chapter) {
         cordButton();
-        if(trial){
-            $('modal').insertAdjacentHTML('beforeend','<button id=back>返回第一章</button>');
-            activate('back',backHome);
-        }
+        $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=guide>操作速查</button>'+
+            (trial?'<button id=back>返回第一章</button>':'')+'</div>');
+        activate('guide',()=>show('guide'));
+        if(trial)activate('back',backHome);
+    }
+    if (s === 'guide') {
+        const walk = exploring();
+        panel(walk?'沿途互动':'战斗操作',
+            (walk ? '靠近金标，点右侧互动键' :
+                '按住普攻，拖动瞄准 · 投灯后接'+(stepMode?'跃灯冲向灯心':'收索拉近敌人'))+
+            '<br><strong>键盘</strong>　WASD 移动 · Shift 闪避'+
+            (walk?' · 空格互动':'<br>空格攻击 · IJKL 瞄准 · Q 药水 · E 投灯 → R')+
+            '<br><strong>手柄</strong>　左杆移动 · B 闪避'+
+            (walk?' · A 互动':'<br>X 攻击 · 右杆瞄准 · Y 药水 · LB 投灯 → RB'),
+            '返回暂停菜单',pauseMenu);
     }
     if (s === 'win' || s === 'loss') {
         if (trial) return trialResult(s==='win');
@@ -195,6 +208,12 @@ function choose(id) {
     if (chapter) return enter(3);
     show('play');
     sound(POTION);
+}
+
+function pauseMenu() {
+    show('pause');
+    nav = Array.from($('modal').querySelectorAll('button')).indexOf($('guide'));
+    $('guide').focus({preventScroll:true});
 }
 
 function pause() {
@@ -267,17 +286,26 @@ onkeydown = e => {
         document.activeElement.click();
         return;
     }
+    if (mode === 'guide' && (e.code === 'Escape' || e.code === 'KeyP')) return pauseMenu();
+    if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) return show('play');
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (exploring() && (bit === A || e.code === 'Enter')) interact();
         else if(chapter&&directionKeys[e.code])arrowAim|=directionKeys[e.code];
         else if(chapter&&e.code==='KeyE')order|=1;
         else if(chapter&&e.code==='KeyR')order|=2;
-        else if (bit) { keyboard |= bit; taps |= bit; }
+        else if (bit) {
+            pressedKeys.add(e.code);
+            keyboard |= bit;
+            taps |= bit;
+        }
     } else if (mode === 'choice') {
         const pick = {Digit1:'frost', Digit2:'bolt', Digit3:'breaker', Digit4:'blade',
             ArrowLeft:'frost', ArrowRight:'bolt', Enter:'frost', Escape:'plain'}[e.code];
         if (pick) choose(pick);
+    } else if (chapter && mode === 'loss' && ['Digit1','Digit2'].includes(e.code)) {
+        // The attack shortcut means retry. Starting over requires an explicit choice.
+        if (e.code === 'Digit1') $('go').click();
     } else if ((mode==='duel'||trial&&['win','loss'].includes(mode))&&['Digit1','Digit2'].includes(e.code)) {
         towerRun(Number(e.code==='Digit2'));
     } else if (['start','win','loss'].includes(mode) && ['Digit1','Digit2'].includes(e.code)) {
@@ -285,7 +313,11 @@ onkeydown = e => {
     } else if (e.code === 'Enter' || e.code === 'Space') $('go')?.click();
 };
 onkeyup = e => {
-    keyboard &= ~(keys[e.code] || 0);
+    // Two physical keys may own the same action (D and Right, Space and 1).
+    if (pressedKeys.delete(e.code)) {
+        keyboard = 0;
+        for (const code of pressedKeys) keyboard |= keys[code];
+    }
     arrowAim &= ~(directionKeys[e.code] || 0);
 };
 onblur = pause;

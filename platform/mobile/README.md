@@ -294,3 +294,18 @@ reduced motion in landscape. It records counts at each encounter boundary.
 The separate real-time check records actual Web Audio starts against the
 blade pose and enemy recoil on each ordinary first-wave contact. A hit can
 only begin once per strike, even if more than one enemy takes damage.
+
+### Chapter control regression checks
+
+Run `node tests/mobile/field-guide.cjs` after building, with CHROMIUM set
+as above. The test uses a temporary browser profile and a synthetic standard
+pad. It never needs a player's save.
+
+| Player problem | Change and acceptance |
+| --- | --- |
+| Releasing one key stops a held action | Hold D and tap Right. Keep moving until D releases. Space and 1 share attack ownership in the same way. |
+| Pressing 1 after a defeat starts a new journey | At the wharf retry with 1. Keep weapon, technique, cord, local continuation and full health. Use the explicit swap button to start over. |
+| Returning from pause needs another control | Tap Esc, P or Start twice to pause and resume. Holding Start must leave the scene frozen. |
+| The next lamp cast disappears under a quick follow-up | E then R or both shoulders can pair in the last four pre-update cooldown ticks. At five ticks a simultaneous press still pulses the old lamp. Check both boundaries with tests/mobile/check.sh. |
+| Players cannot look up controls mid-encounter | Pause and select 操作速查. The page shows interaction or the equipped combat follow-up on touch, keyboard and controller. Return to pause without advancing the simulation. |
+| A fading link looks identical to a fresh one | A shrinking gold rim shows the remaining usable time. It disappears with one tick left because the next update expires the link before resolving commands. |
