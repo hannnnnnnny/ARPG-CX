@@ -104,11 +104,9 @@ function direct(){
     if(chapter){
         const active=!exploring();
         w.aim(active?manual?.dx||0:0,active?manual?.dy||0:0);
-        // A quick double tap (or both shoulders) can land in one frame.
-        // Start the throw first. Carry just its follow-up into the next tick.
-        const paired=active&&order===3&&read(48)<=1;
-        w.lamp(!active?0:paired?1:order&2?2:order,+stepMode);
-        order=paired?2:0;
+        // The simulation owns the same short grace period for all input devices.
+        w.lamp(active?order:0,+stepMode);
+        order=0;
     }
     lastAim=null;
 }

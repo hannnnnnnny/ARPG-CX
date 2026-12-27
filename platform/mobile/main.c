@@ -175,7 +175,7 @@ API(lamp)(int order, int step)
     }
     if (!w->chapter || !w->nmon || w->kills >= w->nmon) return 0;
     if (!l->wind && !l->travel) l->step = step != 0;
-    l->order = order == LAMP_CAST || order == LAMP_PULSE ? order : 0;
+    l->order = order >= LAMP_CAST && order <= LAMP_PAIR ? order : 0;
     return 1;
 }
 
