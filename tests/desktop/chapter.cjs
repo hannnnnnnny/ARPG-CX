@@ -86,6 +86,17 @@ async function fight(stage){
         await use(0,true);
         await use(1);
         await fight(2);
+        // Lose after selecting a rune through the actual first encounter.
+        const checkpoint=await page.evaluate(()=>localStorage.getItem(saveKey));
+        assert.equal(JSON.parse(checkpoint).rune,7);
+        await press('Space');
+        await page.evaluate(()=>{for(let i=0;i<500&&mode==='play';i++)advance();});
+        assert.deepEqual(await state(),['loss',3]);
+        await press('2');
+        assert.deepEqual(await state(),['loss',3]);
+        await press('1');
+        assert.deepEqual(await page.evaluate(()=>[mode,beat,read(6),read(1)===read(2),
+            remember,localStorage.getItem(saveKey)]),['play',3,7,true,true,checkpoint]);
         await fight(3);
         await use(4,true);
         await use(5);
