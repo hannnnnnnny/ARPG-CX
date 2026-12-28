@@ -152,6 +152,7 @@ function show(s) {
         panel(walk?'沿途互动':'战斗操作',
             (walk ? '靠近金标，点右侧互动键' :
                 '按住普攻，拖动瞄准 · 投灯后接'+(stepMode?'跃灯冲向灯心':'收索拉近敌人'))+
+            (!walk&&desktopControls.matches?'<br><strong>鼠标</strong>　移动瞄准 · 按住左键连续攻击':'')+
             '<br><strong>键盘</strong>　WASD 移动 · Shift 闪避'+
             (walk?' · 空格互动':'<br>空格攻击 · IJKL 瞄准 · Q 药水 · E 投灯 → R')+
             '<br><strong>手柄</strong>　左杆移动 · B 闪避'+
