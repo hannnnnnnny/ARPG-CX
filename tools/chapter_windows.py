@@ -15,7 +15,7 @@ SDK = 'ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74'
 EXE = 'Draemvorn.exe'
 
 
-def build(sdk):
+def build(sdk, revision):
     data = sdk.read_bytes()
     require(sha(data) == SDK, 'Expected Microsoft.Web.WebView2 1.0.2903.40')
     zig = shlex.split(os.environ.get('ZIG', 'zig'))
@@ -32,12 +32,15 @@ def build(sdk):
         lib = work / 'WebView2Loader.dll.lib'
         lib.write_bytes(package.read(native + 'x64/' + lib.name))
         subprocess.run([*zig, 'cc', '-target', 'x86_64-windows-gnu', '-mcpu=baseline',
+                        f'-DPREVIEW_REVISION=L"{revision}"',
                         '-Os', '-s', '-std=c11', '-Wall', '-Wextra', '-Werror', '-isystem', work,
                         'platform/windows/chapter.c', lib, '-luser32', '-lgdi32', '-lole32',
                         '-lshell32', '-luuid', '-Wl,--subsystem,windows', '-o', work / EXE],
                        cwd=ROOT, check=True)
         binary = (work / EXE).read_bytes()
         check_pe(binary)
+        require(('Preview ' + revision).encode('utf-16le') in binary,
+                'Missing preview revision in window title')
         return {EXE: binary, 'WebView2Loader.dll': package.read(native + 'x64/WebView2Loader.dll'),
                 'WebView2-LICENSE.txt': package.read('LICENSE.txt'),
                 'chapter/index.html': (ROOT / 'build/mobile/index.html').read_bytes(),
@@ -53,7 +56,7 @@ def main():
     folder = 'Draemvorn-Chapter1-' + commit[:12]
     out = ROOT / 'build/private' / folder
     out.mkdir(parents=True, exist_ok=True)
-    files = build(args.sdk)
+    files = build(args.sdk, commit[:12])
     files['PLAY.txt'] = ('Draemvorn | ' + commit + '\r\n' +
                          (ROOT / 'platform/windows/PLAY.txt').read_text(encoding='utf-8')).encode('utf-8-sig')
     require(git('rev-parse', 'HEAD') == commit and not git('status', '--porcelain'),

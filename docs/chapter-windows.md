@@ -59,3 +59,19 @@ transferred ZIP against the original SHA-256 before extraction.
    should have no stop. Compare existing desktop saves and browser settings
    before and after. All preview copies under the same Windows account share
    the dedicated LocalAppData profile. Never delete it to reset a test.
+
+## Checking a combined preview
+
+- Keep both extracted folders. To avoid reports against the wrong build, match
+  the window title’s 12-character revision with PLAY.txt and the folder name.
+  The packager checks this revision in the compiled UTF-16 title.
+- For mixed inputs, hold left mouse while strafing, release one of A and Left,
+  then press E and R quickly. Expect continued movement and a directed combo.
+  Rotate while holding inputs. Verify no stuck movement or attack. Check
+  pause → guide → Esc twice and verify all control methods remain visible
+  in the desktop combat guide.
+- To detect lost progress, opt in, choose lightning, lose at the wharf and
+  retry with 1. Expect full health, the original rune and identical checkpoint
+  bytes. Finish the chapter, close and reopen with a separate test profile.
+- Run `node tests/mobile/field-guide.cjs` for the touch and standard pad
+  equivalents, including simultaneous shoulder buttons and menu resume.

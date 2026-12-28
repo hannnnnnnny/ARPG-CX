@@ -9,7 +9,7 @@
 static HWND window;
 static ICoreWebView2Controller *controller;
 static WCHAR content[MAX_PATH];
-static const WCHAR title[] = L"Draemvorn | Chapter I";
+static const WCHAR title[] = L"Draemvorn | Chapter I | Preview " PREVIEW_REVISION;
 
 static void fail(const WCHAR *message, HRESULT hr) {
     WCHAR text[512];
