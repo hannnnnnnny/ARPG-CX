@@ -227,6 +227,20 @@ static void command(int order, uint32_t buttons)
 
 static void lantern_test(void)
 {
+    for (int cd=0; cd<=5; ++cd) {
+        for (int split=0; split<=1; ++split) {
+            setup(35,0);
+            w->chapter = true;
+            w->lamp.throw_cd = cd;
+            command(split ? LAMP_CAST : LAMP_PAIR,0);
+            command(split ? LAMP_PULSE : 0,0);
+            release_for(6);
+            assert(!w->lamp.pending && w->lamp.pulse_cd);
+            assert(!!w->lamp.throw_cd == (cd<=4));
+            assert(!!w->lamp.linked == (cd<=4));
+        }
+    }
+    puts("PASS  paired and adjacent throw-pulse through the last four cooldown ticks");
     setup(21,0);
     w->chapter = true;
     command(LAMP_CAST,0);

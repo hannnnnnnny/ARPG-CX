@@ -116,15 +116,21 @@ void lamp_update(World *w, Profile *p, bool rolling)
     }
     /* One explicit command gets three further ticks to connect. No
      * polling a held button, and no queue behind a full cooldown. */
-    if (order) {
+    /* Join a follow-up to a buffered throw without refreshing its deadline.
+     * Outside that window the second button still pulses the existing lamp. */
+    if (order == LAMP_PAIR && l->throw_cd >= 4) order = LAMP_PULSE;
+    if (order == LAMP_PULSE && (l->pending & LAMP_CAST) && l->throw_cd < l->grace) {
+        l->pending = LAMP_PAIR;
+    } else if (order) {
         l->pending = order;
         l->grace = 4;
     }
     if (!l->pending) return;
     if (!(rolling && w->h.dodge_t) && !l->wind && !l->lift && !l->travel) {
-        if (l->pending == LAMP_CAST && !l->throw_cd) {
+        if ((l->pending & LAMP_CAST) && !l->throw_cd) {
             launch(w);
-            l->pending = 0;
+            l->pending &= LAMP_PULSE;
+            if (l->pending) l->grace = 5; /* four ticks starting next update */
         } else if (l->pending == LAMP_PULSE && !l->pulse_cd) {
             l->linked = l->life > 0;
             if (!l->linked) {
