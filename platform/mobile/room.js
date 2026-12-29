@@ -900,7 +900,7 @@ function createRoom(canvas) {
         const guard=read(82);
         if(guard){
             at(s[1],s[2]);
-            const radius=read(83),shade=guard===1?0xd0aa77:guard===2?gold:mint;
+            const radius=read(83),shade=guard===1?0xd0aa77:guard===2?gold:guard===3?mint:0xff8661;
             for(let k=0;k<8;k++)
                 ring(0,0,.69,radius,guard===1?1:1.9,shade,k*tau/8-.21,.42,5);
         }

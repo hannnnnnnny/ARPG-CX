@@ -240,6 +240,11 @@ function chapterControls() {
     }
     if (linked&&!read(49)) return label($('hint'),stepMode?'跃灯 · 冲向灯心并打断':'收索 · 拉近灯圈中的敌人');
     if (beat===2&&!read(29))return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
+    if(read(18)===1){
+        const advice=['','破势 · 靠近至虚线圈内','近击破防 · 打断蓄力可得盾',
+                      '趁蓄力出手 · 打断得盾','收招来不及 · 先闪避'][read(82)];
+        if(advice)return label($('hint'),advice);
+    }
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
         read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';

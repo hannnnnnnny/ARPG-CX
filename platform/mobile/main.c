@@ -475,7 +475,12 @@ API(readout)(int key)
         int i = touch_preview(w);
         if (i < 0) return 0;
         if (!touch_break_ready(w, &w->mon[i])) return 1;
-        return w->mon[i].windup ? 3 : 2;
+        if (!w->mon[i].windup) return 2;
+        /* A committed swing must recover before the warning releases.
+         * Empty swings may still connect immediately on entry. */
+        if (!w->mon[i].freeze && w->swing_face && w->h.atk_cd > w->mon[i].windup)
+            return 4;
+        return 3;
     }
     case 83: return BREAK_REACH;
     case 84: return !w->weapon_heavy && touch_next_links(w)
