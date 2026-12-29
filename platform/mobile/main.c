@@ -17,6 +17,14 @@ static int sounds;
 static int release_tick[MAX_MON];
 static bool reduced;
 
+/* A short trail over actual health removed. Keep slot history in the
+ * simulation clock so pause, skipped frames and a dead neighbour are safe. */
+enum { CHIP_HOLD = 3, CHIP_FADE = 5 };
+static struct {
+    double before, lost;
+    int tick;
+} chip[MAX_MON];
+
 /* Presentation odometer. Only integrate collision-resolved ground steps.
  * It never enters a profile, world snapshot, checkpoint or input decision. */
 static struct {
@@ -40,6 +48,7 @@ API(boot)(void)
 API(start)(int heavy)
 {
     trial_room = false;
+    memset(chip, 0, sizeof chip);
     memset(release_tick, 0, sizeof release_tick);
     memset(&gait, 0, sizeof gait);
     memset(&g, 0, sizeof g);
@@ -199,11 +208,17 @@ API(tick)(int buttons, int x, int y)
     w->stick_y = CLAMP(y, -100, 100);
     input_feed(&in, buttons);
     bool finishing[MAX_MON] = {false};
-    for (int i = 0; i < w->nmon; ++i)
+    for (int i = 0; i < w->nmon; ++i) {
         finishing[i] = w->mon[i].alive && w->mon[i].windup == 1;
+        chip[i].before = w->mon[i].hp;
+    }
     practice_tick(&g, &in);
     for (int i = 0; i < w->nmon; ++i) {
         const Monster *m = &w->mon[i];
+        if (w->chapter && m->alive && chip[i].before > m->hp) {
+            chip[i].lost = (chip[i].before - m->hp) / m->max_hp;
+            chip[i].tick = w->tick;
+        }
         if (finishing[i] && m->alive && !m->windup && m->atk_cd == mon_defs[m->type].atk_ticks)
             release_tick[i] = w->tick;
     }
@@ -257,7 +272,7 @@ API(motion)(int quiet)
 
 /* Positions are ground-plane coordinates. The view owns height, meshes
  * and camera only. Each record is sixteen floats and ends at kind zero. */
-static float scene[16 * (2 + MAX_MON + MAX_PROJ + MAX_FX)];
+static float scene[16 * (2 + 2 * MAX_MON + MAX_PROJ + MAX_FX)];
 static float position(fx prev, fx now, int alpha)
 {
     return (prev + (now - prev) * (alpha / 256.f)) / FX_ONE;
@@ -313,6 +328,20 @@ API(frame)(int alpha)
          * only after the previous step of this warning actually released. */
         v[14] = release_tick[i] > 0 ? CLAMP(5 + release_tick[i] - w->tick, 0, 5) : 0;
         v[15] = m->recoil_t;
+        v += 16;
+    }
+    /* Append trails after the contiguous roster, referencing only live
+     * records. The renderer uses the same projected bar as the actor. */
+    int offset = 0;
+    for (int i = 0; i < w->nmon; ++i) {
+        if (!w->mon[i].alive) continue;
+        offset += 16;
+        int age = w->tick - chip[i].tick;
+        if (chip[i].lost <= 0 || age >= CHIP_HOLD + CHIP_FADE) continue;
+        v[0] = 11;
+        v[1] = offset;
+        v[2] = chip[i].lost;
+        v[3] = CLAMP((CHIP_HOLD + CHIP_FADE - age) / (float)CHIP_FADE, 0, 1);
         v += 16;
     }
     for (int i = 0; i < MAX_PROJ; i++) {

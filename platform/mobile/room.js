@@ -584,6 +584,9 @@ function createRoom(canvas) {
         }
     }
 
+    function barHeight(big) {
+        return big ? (chapter&&beat===8?57:46) : 36;
+    }
     function foe(s,i,t,still) {
         const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
@@ -695,7 +698,7 @@ function createRoom(canvas) {
         if(!still&&s[i+13]&&!frozen){
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
-        const bar=sentinel?57:big?46:36, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const bar=barHeight(big), color=frozen?0x8ae2ff:weak?gold:0xff6555;
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
         if(frozen){
@@ -802,7 +805,12 @@ function createRoom(canvas) {
         const kind=s[i],age=s[i+5]?s[i+4]/s[i+5]:0,r=s[i+3];
         const x=s[i+1],z=s[i+2];
         at(x,z);
-        if(kind===4) {
+        if(kind===11){
+            const actor=s[i+1],hp=s[actor+3],loss=s[i+2];
+            const width=16*Math.min(1-hp,loss)*(still?1:s[i+3]);
+            at(s[actor+1],s[actor+2]);
+            solid(-8+16*hp+width/2,0,barHeight(s[actor]===3)+.5,width,2.15,.5,0xffe7ab);
+        } else if(kind===4) {
             const c=r?mint:0xc57cff;
             const dx=s[i+4],dz=s[i+5];
             if(!still)filament([[-dx*2,-dz*2,11],[-dx,-dz,11],[0,0,11]],1.6,c,0xfff1ff);
