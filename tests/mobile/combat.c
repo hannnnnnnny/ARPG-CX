@@ -39,6 +39,24 @@ static void swing(bool hit)
 
 static void breaker(void)
 {
+    setup(-26, 0);
+    w->technique = TOUCH_BREAK;
+    w->mon[1] = w->mon[0];
+    w->nmon = 2;
+    w->mon[1].x = w->h.x + FX(27);
+    w->cmd.mx = 100;
+    assert(touch_target(w) == 0);
+    w->rune_cd = 1;
+    assert(touch_target(w) == 1);
+    w->rune_cd = 0;
+    w->aimed = true;
+    assert(touch_target(w) == 1);
+    w->aimed = false;
+    w->mon[1].x = w->h.x + FX(14);
+    w->mon[0].windup = 2;
+    assert(touch_target(w) == 0);
+    w->mon[0].x--;
+    assert(touch_target(w) == 1);
     setup(27, 0);
     w->technique = TOUCH_BREAK;
     swing(true);

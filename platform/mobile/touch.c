@@ -33,6 +33,14 @@ static bool in_sweep(const World *w, const Monster *m, int angle, bool finisher)
     return dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc);
 }
 
+/* Evaluate only after the weapon's visibility and aim checks. */
+bool touch_break_ready(const World *w, const Monster *m)
+{
+    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
+    return w->technique == TOUCH_BREAK && !w->rune_cd && m->alive &&
+           dx * dx + dy * dy <= (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH);
+}
+
 /* Prefer an enemy ahead of the stick, but allow strafing away from a
  * solitary foe without losing aim. Never translate the hero to attack. */
 int touch_target(const World *w)
@@ -47,12 +55,10 @@ int touch_target(const World *w)
             int d = dist_px(w->h.x, w->h.y, m->x, m->y);
             if ((m->x - w->h.x) * w->cmd.mx + (m->y - w->h.y) * w->cmd.my < 0)
                 d += 12;
-            /* Prefer a breakable warning over the other foe's body. */
-            if (w->technique == TOUCH_BREAK && !w->rune_cd && m->windup) {
-                int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
-                if (dx * dx + dy * dy <= (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH))
-                    d -= 60;
-            }
+            /* Retreating must not lose a ready Break to a distant body.
+             * A committed warning wins even over a closer idle foe. */
+            if (touch_break_ready(w, m))
+                d -= m->windup ? 120 : 60;
             if (d < score) {
                 best = i;
                 score = d;
@@ -142,8 +148,7 @@ void touch_control(World *w, Profile *p, int period)
  * warning additionally protects the player from the other attacker. */
 static void break_guard(World *w, Monster *m)
 {
-    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
-    if (!m->alive || w->rune_cd || dx * dx + dy * dy > (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH))
+    if (!touch_break_ready(w, m))
         return;
     if (m->windup) {
         w->counters++;
