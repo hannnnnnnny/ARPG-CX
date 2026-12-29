@@ -877,6 +877,15 @@ function createRoom(canvas) {
                 vertex(4*side,reach-5,.93,mint);
             }
         }
+        // Interrupted attacks give a shield only inside the inner band.
+        // Leave gaps so an enemy's red warning stays legible.
+        const guard=read(82);
+        if(guard){
+            at(s[1],s[2]);
+            const radius=read(83),shade=guard===1?0xd0aa77:guard===2?gold:mint;
+            for(let k=0;k<8;k++)
+                ring(0,0,.69,radius,guard===1?1:1.9,shade,k*tau/8-.21,.42,5);
+        }
         const lift=read(50),life=read(51),wind=read(52),after=read(53);
         if(!(lift||life||wind||after))return;
         const x=read(72)/256,z=read(73)/256,r=read(60),step=read(62);

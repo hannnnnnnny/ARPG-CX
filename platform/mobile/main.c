@@ -437,6 +437,14 @@ API(readout)(int key)
     case 79: return gait.dx;
     case 80: return gait.dy;
     case 81: return gait.weight;
+    case 82: {
+        if (w->technique != TOUCH_BREAK || w->rune_cd || w->h.dodge_t) return 0;
+        int i = touch_target(w);
+        if (i < 0) return 0;
+        if (!touch_break_ready(w, &w->mon[i])) return 1;
+        return w->mon[i].windup ? 3 : 2;
+    }
+    case 83: return BREAK_REACH;
     default: return 0;
     }
 }
