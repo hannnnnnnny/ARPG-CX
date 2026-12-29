@@ -388,7 +388,7 @@ API(readout)(int key)
     case 31: return touch_weapon(w)->half_arc;
     case 32: return touch_weapon(w)->interval;
     case 33: return touch_weapon(w)->pose;
-    case 34: return touch_links(w);
+    case 34: return touch_next_links(w);
     case 35: return w->finisher && w->h.attack_t ? (w->weapon_heavy ? 2 : 1) : 0;
     case 36: return wick_radius(w);
     case 37: return WICK_X;
@@ -445,6 +445,8 @@ API(readout)(int key)
         return w->mon[i].windup ? 3 : 2;
     }
     case 83: return BREAK_REACH;
+    case 84: return !w->weapon_heavy && touch_next_links(w)
+                    ? (TWIN_WINDOW - (w->tick - w->last_contact)) * 360 / TWIN_WINDOW : 0;
     default: return 0;
     }
 }

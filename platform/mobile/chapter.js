@@ -222,6 +222,9 @@ function chapterControls() {
     const links=read(34), loaded=links===(heavy?1:2);
     label($('atk').lastElementChild, heavy ? (loaded?'震退':'横扫') : (loaded?'环斩':links?'再斩':'连斩'));
     if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
+    const chain=read(84);
+    $('atk').classList.toggle('timed',!!chain);
+    if(chain)$('atk').style.setProperty('--chain',chain+'deg');
     const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     if (beat===8) {

@@ -73,7 +73,14 @@ int touch_target(const World *w)
  * Neither timer nor button release ever generates an attack. */
 int touch_links(const World *w)
 {
-    return !w->chapter || (!w->weapon_heavy && w->tick - w->last_contact > 27) ? 0 : w->links;
+    return !w->chapter || (!w->weapon_heavy && w->tick - w->last_contact > TWIN_WINDOW) ? 0 : w->links;
+}
+
+/* world_tick increments before the next input can land. */
+int touch_next_links(const World *w)
+{
+    if (!w->weapon_heavy && w->tick - w->last_contact >= TWIN_WINDOW) return 0;
+    return touch_links(w);
 }
 
 /* Resolve after rune/technique contact so a timed Break still earns a

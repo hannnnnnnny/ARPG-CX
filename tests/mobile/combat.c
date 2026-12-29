@@ -180,7 +180,11 @@ static void chapter_finishers(void)
     release_for(6);
     swing(true);
     assert(touch_links(w) == 1);
-    release_for(28);
+    release_for(26);
+    assert(touch_next_links(w) == 1);
+    release_for(1);
+    assert(touch_links(w) == 1 && !touch_next_links(w));
+    release_for(1);
     assert(!touch_links(w));
 
     /* Same contact count, but the rear target is behind a wall. */
@@ -202,6 +206,7 @@ static void chapter_finishers(void)
     m->stun = 100;
     swing(true);
     release_for(45);
+    assert(touch_next_links(w) == 1);
     assert(touch_links(w) == 1);
     m->x = w->h.x + FX(50);
     input_feed(&input, BTN_SKILL1);
