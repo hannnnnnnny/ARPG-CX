@@ -34,7 +34,7 @@ static bool in_sweep(const World *w, const Monster *m, int angle, bool finisher)
 }
 
 /* Evaluate only after the weapon's visibility and aim checks. */
-bool touch_break_ready(const World *w, const Monster *m)
+static bool touch_break_ready(const World *w, const Monster *m)
 {
     int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
     return w->technique == TOUCH_BREAK && !w->rune_cd && m->alive &&
@@ -76,6 +76,21 @@ int touch_target(const World *w)
 int touch_preview(const World *w)
 {
     return select_target(w, touch_next_links(w));
+}
+
+int touch_guard_hint(const World *w)
+{
+    if (w->technique != TOUCH_BREAK || w->rune_cd || w->h.dodge_t) return GUARD_NONE;
+    int i = touch_preview(w);
+    if (i < 0) return GUARD_NONE;
+    const Monster *m = &w->mon[i];
+    if (!touch_break_ready(w, m)) return GUARD_APPROACH;
+    if (!m->windup) return GUARD_CLOSE;
+    /* Heroes update before monsters. An equal timer wins. Empty swings
+     * can connect immediately on entry, even with cooldown remaining. */
+    if (!m->freeze && w->swing_face && w->h.atk_cd > m->windup)
+        return GUARD_LATE;
+    return GUARD_COUNTER;
 }
 
 static int strike_angle(const World *w, int dx, int dy)

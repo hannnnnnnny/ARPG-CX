@@ -470,18 +470,7 @@ API(readout)(int key)
     case 79: return gait.dx;
     case 80: return gait.dy;
     case 81: return gait.weight;
-    case 82: {
-        if (w->technique != TOUCH_BREAK || w->rune_cd || w->h.dodge_t) return 0;
-        int i = touch_preview(w);
-        if (i < 0) return 0;
-        if (!touch_break_ready(w, &w->mon[i])) return 1;
-        if (!w->mon[i].windup) return 2;
-        /* A committed swing must recover before the warning releases.
-         * Empty swings may still connect immediately on entry. */
-        if (!w->mon[i].freeze && w->swing_face && w->h.atk_cd > w->mon[i].windup)
-            return 4;
-        return 3;
-    }
+    case 82: return touch_guard_hint(w);
     case 83: return BREAK_REACH;
     case 84: return !w->weapon_heavy && touch_next_links(w)
                     ? (TWIN_WINDOW - (w->tick - w->last_contact)) * 360 / TWIN_WINDOW : 0;

@@ -55,8 +55,17 @@ static void breaker(void)
     w->mon[1].x = w->h.x + FX(14);
     w->mon[0].windup = 2;
     assert(touch_target(w) == 0);
+    w->h.atk_cd = 3;
+    assert(touch_guard_hint(w) == GUARD_COUNTER);
+    w->swing_face = -1;
+    assert(touch_guard_hint(w) == GUARD_LATE);
+    w->h.atk_cd = 2;
+    assert(touch_guard_hint(w) == GUARD_COUNTER);
     w->mon[0].x--;
     assert(touch_target(w) == 1);
+    assert(touch_guard_hint(w) == GUARD_CLOSE);
+    w->h.dodge_t = 1;
+    assert(touch_guard_hint(w) == GUARD_NONE);
     setup(27, 0);
     w->technique = TOUCH_BREAK;
     swing(true);
