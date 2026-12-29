@@ -23,7 +23,13 @@ void touch_flight(World *w, Profile *p, Proj *blade);
 void touch_control(World *w, Profile *p, int period);
 void touch_strike(World *w, Profile *p, int period);
 bool touch_cleave(World *w, Profile *p, int skill);
+enum { TWIN_WINDOW = 27 };
+int touch_next_links(const World *w);
 int touch_links(const World *w);
+enum { GUARD_NONE, GUARD_APPROACH, GUARD_CLOSE, GUARD_COUNTER, GUARD_LATE };
+int touch_guard_hint(const World *w);
 int touch_target(const World *w);
+int touch_preview(const World *w);
+bool touch_secondary(const World *w, int primary, int other);
 
 #endif

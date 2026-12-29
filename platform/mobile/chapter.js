@@ -222,6 +222,9 @@ function chapterControls() {
     const links=read(34), loaded=links===(heavy?1:2);
     label($('atk').lastElementChild, heavy ? (loaded?'震退':'横扫') : (loaded?'环斩':links?'再斩':'连斩'));
     if ($('atk').classList.contains('charged') !== loaded) $('atk').classList.toggle('charged', loaded);
+    const chain=read(84);
+    $('atk').classList.toggle('timed',!!chain);
+    if(chain)$('atk').style.setProperty('--chain',chain+'deg');
     const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     if (beat===8) {
@@ -240,6 +243,11 @@ function chapterControls() {
     const combat = read(24) ? '打断成功 · 护盾生效' : read(25) ? '破势 · 趁虚追击' :
         read(26) === 2 ? '回刃 · 横移接刀' : read(6) === 7 && read(7) ? '雷击 · 蓄能中' :
         read(6) === 5 && read(7) ? '霜冻 · 蓄能中' : beat===2 || loaded ? weaponHint : '按住攻击 · 躲红圈';
+    if(read(18)===1){
+        const advice=['','破势 · 靠近至虚线圈内','近击破防 · 打断蓄力可得盾',
+                      '趁蓄力出手 · 打断得盾','收招来不及 · 先闪避'][read(82)];
+        if(advice)return label($('hint'),advice);
+    }
     label($('hint'), j.goal + '　' + combat);
 }
 

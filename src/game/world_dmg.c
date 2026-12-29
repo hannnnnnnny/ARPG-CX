@@ -344,7 +344,7 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
         hit_feel(w, m, &l, h);
 #ifdef GFX_HD
         if (w->practice && !h->rune && !p->low_power) {
-            int face = m->x > w->h.x ? 1 : -1;
+            m->flash = 0;
 #ifdef PRACTICE_TOUCH
             /* Pin the contact to the struck edge. Recoil is visual only,
              * including against a skeleton already committed to a swing. */
@@ -353,12 +353,16 @@ void deal_damage(World *w, Profile *p, int i, const Hit *h)
             m->recoil_x = (int8_t)((rx + SIGN(rx) * FX(0.5)) / FX_ONE);
             m->recoil_y = (int8_t)((ry + SIGN(ry) * FX(0.5)) / FX_ONE);
             m->recoil_t = 4;  /* monsters_update ages it on this tick */
-#endif
-            /* Local contact instead of whitening the entire skeleton.
-             * x2 carries the direction in which the flecks fly. */
-            m->flash = 0;
+            /* Preserve the contact vector even if the player turns or
+             * the monster is removed before the next rendered frame. */
+            effect(w, FX_SPARK, FX_TO_INT(m->x) - m->recoil_x,
+                   FX_TO_INT(m->y) - m->recoil_y - 5, m->recoil_x, m->recoil_y,
+                   l.is_crit ? 10 : 7, 5, RGB565(255, 206, 104));
+#else
+            int face = m->x > w->h.x ? 1 : -1;
             effect(w, FX_SPARK, FX_TO_INT(m->x) - face * 2, FX_TO_INT(m->y) - 5,
                    face, 0, l.is_crit ? 10 : 7, 5, RGB565(255, 206, 104));
+#endif
         }
 #endif
     }

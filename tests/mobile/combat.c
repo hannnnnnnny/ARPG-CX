@@ -39,6 +39,33 @@ static void swing(bool hit)
 
 static void breaker(void)
 {
+    setup(-26, 0);
+    w->technique = TOUCH_BREAK;
+    w->mon[1] = w->mon[0];
+    w->nmon = 2;
+    w->mon[1].x = w->h.x + FX(27);
+    w->cmd.mx = 100;
+    assert(touch_target(w) == 0);
+    w->rune_cd = 1;
+    assert(touch_target(w) == 1);
+    w->rune_cd = 0;
+    w->aimed = true;
+    assert(touch_target(w) == 1);
+    w->aimed = false;
+    w->mon[1].x = w->h.x + FX(14);
+    w->mon[0].windup = 2;
+    assert(touch_target(w) == 0);
+    w->h.atk_cd = 3;
+    assert(touch_guard_hint(w) == GUARD_COUNTER);
+    w->swing_face = -1;
+    assert(touch_guard_hint(w) == GUARD_LATE);
+    w->h.atk_cd = 2;
+    assert(touch_guard_hint(w) == GUARD_COUNTER);
+    w->mon[0].x--;
+    assert(touch_target(w) == 1);
+    assert(touch_guard_hint(w) == GUARD_CLOSE);
+    w->h.dodge_t = 1;
+    assert(touch_guard_hint(w) == GUARD_NONE);
     setup(27, 0);
     w->technique = TOUCH_BREAK;
     swing(true);
@@ -152,17 +179,23 @@ static void chapter_finishers(void)
     w->nmon = 2;
     w->mon[1] = w->mon[0];
     w->mon[1].x = w->h.x - FX(28);
+    assert(!touch_secondary(w, touch_preview(w), 1));
     swing(true);
     release_for(6);
     swing(true);
     assert(touch_links(w) == 2 && w->mon[1].hp == 400);
+    assert(touch_secondary(w, touch_preview(w), 1));
     release_for(20);
     swing(true);
     assert(w->finisher && !touch_links(w) && w->mon[1].hp < 400);
     release_for(6);
     swing(true);
     assert(touch_links(w) == 1);
-    release_for(28);
+    release_for(26);
+    assert(touch_next_links(w) == 1);
+    release_for(1);
+    assert(touch_links(w) == 1 && !touch_next_links(w));
+    release_for(1);
     assert(!touch_links(w));
 
     /* Same contact count, but the rear target is behind a wall. */
@@ -173,6 +206,7 @@ static void chapter_finishers(void)
     w->mon[1] = w->mon[0];
     w->mon[1].x = w->h.x + FX(36);
     w->cell[6][8] = CELL_WALL;
+    assert(!touch_secondary(w, touch_preview(w), 1));
     swing(true);
     assert(w->finisher && w->mon[1].hp == w->mon[1].max_hp);
 
@@ -184,6 +218,7 @@ static void chapter_finishers(void)
     m->stun = 100;
     swing(true);
     release_for(45);
+    assert(touch_next_links(w) == 1);
     assert(touch_links(w) == 1);
     m->x = w->h.x + FX(50);
     input_feed(&input, BTN_SKILL1);
