@@ -822,12 +822,20 @@ function createRoom(canvas) {
             }
         } else if(kind===5) {
             if(still || age>.8) return;
-            const c=read(27)?0xffa245:mint;
-            for(let k=0;k<4;k++){
-                const a=k*Math.PI/2+.51+age*.23;
-                const d=4+age*9, e=d+(1-age)*8;
-                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.34-1.21*age,c,0xffedd1);
+            // A shallow fan for twins, a broader shower for the cleaver.
+            // Work in world axes: filament supplies its own view-facing normal.
+            const heavy=read(27),critical=r===10, c=critical?gold:heavy?0xffa245:mint;
+            const axis=Math.atan2(s[i+7],s[i+6]), life=1-age;
+            const count=heavy?7:5;
+            for(let k=0;k<count;k++){
+                const side=k-(count-1)*.5, a=axis+side*(heavy?.65:.58);
+                const d=2+age*(heavy?16:12), e=d+life*(critical?14:heavy?11:8);
+                const rise=(k%2?9:-4)+side, h=16+rise*age-10*age*age;
+                filament([[cos(a)*d,5+sin(a)*d,h],
+                    [cos(a)*e,5+sin(a)*e,h+life*rise*.52]],
+                    (heavy?1.65:1.22)*life,c,0xfff4dc);
             }
+            if(critical)diamond(0,7,18,4*life,0xfff5c2);
         } else if(kind===6) lightning(s,i,age,still);
         else if(kind===7){
             const radius=still?r:r*Math.min(1,.23+age*1.3);

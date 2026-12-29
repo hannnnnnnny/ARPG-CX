@@ -372,6 +372,8 @@ API(frame)(int alpha)
         v[3] = e->r;
         v[4] = e->t;
         v[5] = e->dur;
+        v[6] = e->x2;
+        v[7] = e->y2;
         v += 16;
     }
     v[0] = 0;
