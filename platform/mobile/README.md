@@ -309,3 +309,18 @@ pad. It never needs a player's save.
 | The next lamp cast disappears under a quick follow-up | E then R or both shoulders can pair in the last four pre-update cooldown ticks. At five ticks a simultaneous press still pulses the old lamp. Check both boundaries with tests/mobile/check.sh. |
 | Players cannot look up controls mid-encounter | Pause and select 操作速查. The page shows interaction or the equipped combat follow-up on touch, keyboard and controller. Return to pause without advancing the simulation. |
 | A fading link looks identical to a fresh one | A shrinking gold rim shows the remaining usable time. It disappears with one tick left because the next update expires the link before resolving commands. |
+
+### 第一章近战距离和反馈验收
+
+先执行 `sh tests/mobile/check.sh` 和 `python3 platform/mobile/build.py`，
+再用 `node tests/mobile/contact.cjs` 打开构建后的章节。测试在临时浏览器里
+从渡口续玩，使用键盘行走和攻击，触屏点击继续。预览依据当前位置，不预测怪物移动。
+
+| 玩家问题 | 改动与可重复的验收标准 |
+| --- | --- |
+| 后撤时附近的破势机会被前方远敌抢走 | 26 单位内优先蓄力者，其次可破防者。27 单位仍能普攻。手动反向瞄准、隔墙和冷却不能触发破势。 |
+| 看不出何时能破势或夺盾 | 虚线圈标出内圈，外侧显示「再近些」。收招慢于对方蓄力时提示先躲，两者同帧则可打断。 |
+| 双刃断连缺少预告 | 命中后普攻键出现缩短的内环，最后一个可输入帧后消失。重刃不计时，松开 32 帧继续蓄势且不自动挥刀。 |
+| 环斩会扫到谁不清楚 | 金菱标主目标，青色括号标额外目标。渡口第二击后可预览两人，第三击同时结算。墙后不标。 |
+| 看不清一刀打了多少 | 敌人血条的浅金段只代表刚失去的血量，短暂停留后回落，8 帧后清除。暂停不推进，减弱动态模式不做滑动。 |
+| 斜击火花方向雷同 | 记录接触方向，双刃窄扇、重刃宽扇，暴击增加亮芯。渡口环斩两侧火花方向相反，减弱动态模式省略火花。 |
