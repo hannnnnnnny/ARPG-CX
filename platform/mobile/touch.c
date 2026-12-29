@@ -43,13 +43,13 @@ bool touch_break_ready(const World *w, const Monster *m)
 
 /* Prefer an enemy ahead of the stick, but allow strafing away from a
  * solitary foe without losing aim. Never translate the hero to attack. */
-int touch_target(const World *w)
+static int select_target(const World *w, int links)
 {
     int best = -1, score = 1000, i;
     for (i = 0; i < w->nmon; i++) {
         const Monster *m = &w->mon[i];
         if (reachable(w, m)) {
-            bool finish = touch_links(w) == (w->weapon_heavy ? 1 : 2);
+            bool finish = links == (w->weapon_heavy ? 1 : 2);
             if (w->aimed && !in_sweep(w, m, w->aim, finish))
                 continue;
             int d = dist_px(w->h.x, w->h.y, m->x, m->y);
@@ -66,6 +66,31 @@ int touch_target(const World *w)
         }
     }
     return best;
+}
+
+int touch_target(const World *w)
+{
+    return select_target(w, touch_links(w));
+}
+
+int touch_preview(const World *w)
+{
+    return select_target(w, touch_next_links(w));
+}
+
+static int strike_angle(const World *w, int dx, int dy)
+{
+    if (!dx && !dy) dx = w->h.face;
+    return w->aimed ? w->aim : (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
+}
+
+bool touch_secondary(const World *w, int primary, int other)
+{
+    if (primary < 0 || primary == other || !reachable(w, &w->mon[other])) return false;
+    const Monster *m = &w->mon[primary];
+    int angle = strike_angle(w, m->x - w->h.x, m->y - w->h.y);
+    return in_sweep(w, &w->mon[other], angle,
+                    touch_next_links(w) == (w->weapon_heavy ? 1 : 2));
 }
 
 /* Twins can roll or circle for 0.9 s between contacts. The cleaver
@@ -259,7 +284,7 @@ void touch_strike(World *w, Profile *p, int period)
         dx = h->face;
     if (dx)
         h->face = dx > 0 ? 1 : -1;
-    w->sweep = w->aimed ? w->aim : (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
+    w->sweep = strike_angle(w, dx, dy);
     w->swing_face = 0;
     w->finisher = false;
     if (m && cast_skill(w, p, skill, &w->st.b.skill[skill], m)) {

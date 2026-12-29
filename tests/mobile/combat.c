@@ -170,10 +170,12 @@ static void chapter_finishers(void)
     w->nmon = 2;
     w->mon[1] = w->mon[0];
     w->mon[1].x = w->h.x - FX(28);
+    assert(!touch_secondary(w, touch_preview(w), 1));
     swing(true);
     release_for(6);
     swing(true);
     assert(touch_links(w) == 2 && w->mon[1].hp == 400);
+    assert(touch_secondary(w, touch_preview(w), 1));
     release_for(20);
     swing(true);
     assert(w->finisher && !touch_links(w) && w->mon[1].hp < 400);
@@ -195,6 +197,7 @@ static void chapter_finishers(void)
     w->mon[1] = w->mon[0];
     w->mon[1].x = w->h.x + FX(36);
     w->cell[6][8] = CELL_WALL;
+    assert(!touch_secondary(w, touch_preview(w), 1));
     swing(true);
     assert(w->finisher && w->mon[1].hp == w->mon[1].max_hp);
 

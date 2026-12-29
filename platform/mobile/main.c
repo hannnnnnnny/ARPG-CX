@@ -268,7 +268,7 @@ API(frame)(int alpha)
     const World *w = &g.s.w;
     const HeroRT *h = &w->h;
     float *v = scene;
-    int target = touch_target(w);
+    int target = touch_preview(w);
     alpha = CLAMP(alpha, 0, 256);
     v[0] = 1;
     v[1] = position(h->px, h->x, alpha);
@@ -302,7 +302,9 @@ API(frame)(int alpha)
         v[6] = practice_windup(m);
         v[7] = m->freeze;
         v[8] = m->weak_t;
-        v[9] = i == target;
+        /* Gold diamonds identify the primary. A notch marks other bodies
+         * in that exact sweep, never targets behind an obstruction. */
+        v[9] = i == target ? 1 : w->chapter && touch_secondary(w, target, i) ? 2 : 0;
         v[10] = m->recoil_x * m->recoil_t / 3.f;
         v[11] = m->recoil_y * m->recoil_t / 3.f;
         v[12] = m->x != m->px || m->y != m->py;
@@ -439,7 +441,7 @@ API(readout)(int key)
     case 81: return gait.weight;
     case 82: {
         if (w->technique != TOUCH_BREAK || w->rune_cd || w->h.dodge_t) return 0;
-        int i = touch_target(w);
+        int i = touch_preview(w);
         if (i < 0) return 0;
         if (!touch_break_ready(w, &w->mon[i])) return 1;
         return w->mon[i].windup ? 3 : 2;

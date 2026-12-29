@@ -28,5 +28,7 @@ int touch_next_links(const World *w);
 int touch_links(const World *w);
 bool touch_break_ready(const World *w, const Monster *m);
 int touch_target(const World *w);
+int touch_preview(const World *w);
+bool touch_secondary(const World *w, int primary, int other);
 
 #endif

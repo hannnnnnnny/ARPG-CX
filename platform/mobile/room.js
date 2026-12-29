@@ -712,7 +712,9 @@ function createRoom(canvas) {
                 ring(0,0,1,13,1.6,gold,q*Math.PI/2+.22,2.7,10);
             }
         }
-        if(target) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
+        if(target===1) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
+        if(target===2) for(const q of [-1,1])
+            filament([[13*q,0,bar-2],[10*q,0,bar+1],[13*q,0,bar+4]],.82,0x258e8d,mint);
         if(wind && !frozen) {
             solid(0,0,bar+6,2.6,2.6,7,0xff762f,1.25);
             diamond(0,0,bar+4,1.6,0xffde6d);
