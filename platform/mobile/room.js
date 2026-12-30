@@ -587,6 +587,20 @@ function createRoom(canvas) {
     function barHeight(big) {
         return big ? (chapter&&beat===8?57:46) : 36;
     }
+    // Project the bar onto the same vertical axis as the camera. When a
+    // foreground enemy overlaps the knight, park its whole label to one
+    // side. Use roster order to avoid flipping sides as the hero crosses.
+    const labelSides=[];
+    function labelOffset(s,i) {
+        if(!chapter) return 0;
+        const dx=s[i+1]-s[1], y=.8*(s[i+2]-s[2])-.6*barHeight(s[i]===3);
+        if(y < -27 || y > 7 || Math.abs(dx)>=21){
+            labelSides[i]=0;
+            return 0;
+        }
+        const side=labelSides[i] ||= Math.abs(dx)>9?Math.sign(dx):i===16?-1:1;
+        return side*21-dx;
+    }
     function foe(s,i,t,still) {
         const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
@@ -699,8 +713,14 @@ function createRoom(canvas) {
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
         const bar=barHeight(big), color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const offset=labelOffset(s,i);
+        if(offset){
+            link(0,0,bar-3,offset,0,bar,.55,.55,0xcc9b74);
+            at(x+offset,z);
+        }
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
+        at(x,z);
         if(frozen){
             for(const q of [-1,1]){
                 solid(q*(big?12:8),3,.5,6,7,16,0x659eff,.03,5,1.5);
@@ -715,6 +735,7 @@ function createRoom(canvas) {
                 ring(0,0,1,13,1.6,gold,q*Math.PI/2+.22,2.7,10);
             }
         }
+        at(x+offset,z);
         if(target===1) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
         if(target===2) for(const q of [-1,1])
             filament([[13*q,0,bar-2],[10*q,0,bar+1],[13*q,0,bar+4]],.82,0x258e8d,mint);
@@ -808,7 +829,7 @@ function createRoom(canvas) {
         if(kind===11){
             const actor=s[i+1],hp=s[actor+3],loss=s[i+2];
             const width=16*Math.min(1-hp,loss)*(still?1:s[i+3]);
-            at(s[actor+1],s[actor+2]);
+            at(s[actor+1]+labelOffset(s,actor),s[actor+2]);
             solid(-8+16*hp+width/2,0,barHeight(s[actor]===3)+.5,width,2.15,.5,0xffe7ab);
         } else if(kind===4) {
             const c=r?mint:0xc57cff;
