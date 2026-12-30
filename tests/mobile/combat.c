@@ -469,6 +469,15 @@ static void blade_circle(void)
             assert((w->h.hp < hp) == (n == 0 || n == 3));
         }
     }
+    setup(-12, -12);
+    game.arena = ARENA_FIGHT;
+    w->mon[0].atk_cd = 0;
+    for (int i = 0; i < 5 && !w->mon[0].windup; ++i) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+        assert(w->h.hp == w->st.max_hp);
+    }
+    assert(w->mon[0].windup == 18);
     puts("PASS sabre boundary, subpixel escape and mirrored diagonals");
 }
 

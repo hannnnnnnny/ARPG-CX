@@ -110,6 +110,12 @@ static void monster_act(World *w, Profile *p, Monster *m)
             m->windup = practice_windup(m);
             return;
         }
+        /* The campaign melee check below uses an octagon. In its corners
+         * it could bypass the warning entirely with a basic attack. */
+        if (!inside && dist <= reach) {
+            if (!m->immob) monster_move(w, m, speed);
+            return;
+        }
     }
 #endif
     if (m->boss && boss_windup(w, p, m))
