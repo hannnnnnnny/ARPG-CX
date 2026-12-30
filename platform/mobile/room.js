@@ -699,12 +699,23 @@ function createRoom(canvas) {
                 solid(q*2,5,22,3,2,2.6,0x291a24,.7,6);
                 solid(q*2,6,22,1.6,1,1.3,0xff6246);
             }
-            const h=12+progress*8-stagger*3;
-            const pivot=still?0:progress*9;
-            link(5,1,18,6+pivot*.45,4,h,1.6,1.3,bone);
-            filament([[6+pivot*.45,4,h],[6+pivot,14+release*5-pivot,h],
-                [4+pivot,20+release*6-2*pivot,h+2+pivot]],1.3,rim,wind?0xff773a:0xedc99d);
-            solid(6+pivot*.45,6,h,6,2,2,rim);
+            // Draw back past the shoulder, cut across the body and recover.
+            // Only a resolved strike supplies release, never an interruption.
+            const cut=frozen?0:release;
+            const draw=still?0:progress;
+            const hx=6+draw*4-cut*8, hz=4+cut*5, h=12+progress*8-stagger*3-cut*3;
+            const elbow=[8+draw*3-cut*4,1+cut*4,13+draw*4];
+            link(5,1,18,...elbow,1.7,1.4,bone);
+            link(...elbow,hx,hz,h,1.4,1.1,bone);
+            solid(hx,hz,h-1,3,3,3,slate,1,6);
+            solid(hx,hz+1,h,6,2,2,rim);
+            const edge=[hx+draw*6-cut*6,hz+10-draw*10,h+draw*6];
+            const tip=[hx-2+draw*6-cut*8,hz+16-draw*20,h+2+draw*12];
+            filament([[hx,hz,h],edge,tip],1.3,rim,wind?0xff773a:0xedc99d);
+            if(cut>.4){
+                const sweep=[[14,0,31],[14,11,26],[8,19,19],tip];
+                filament(sweep.slice(3-Math.round(cut*3)),cut*1.35,0xbd432c,0xffd18b);
+            }
             solid(-7,5,7,9,3,10,0x833437,.82,7);
             solid(-7,6,11,5,3,3,rim,.7,6);
         }
