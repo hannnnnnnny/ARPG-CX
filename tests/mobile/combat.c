@@ -451,8 +451,30 @@ static void lane_test(void)
     puts("PASS  lane contact, sidestep, roll, frozen clock, instant interrupt and one recovery");
 }
 
+static void blade_circle(void)
+{
+    /* A 12 by 12 diagonal is outside 16 even when dist_px returns 16. */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        for (int n = 0; n < 4; ++n) {
+            setup(0, 0);
+            game.arena = ARENA_FIGHT;
+            Monster *m = &w->mon[0];
+            m->x += sign * (n < 2 ? FX(16) + n : FX(12));
+            m->y += n < 2 ? 0 : sign * (n == 2 ? FX(12) : FX(10));
+            m->aggro = m->windup = 1;
+            double hp = w->h.hp;
+            input_feed(&input, 0);
+            practice_tick(&game, &input);
+            assert(!m->windup && m->atk_cd);
+            assert((w->h.hp < hp) == (n == 0 || n == 3));
+        }
+    }
+    puts("PASS sabre boundary, subpixel escape and mirrored diagonals");
+}
+
 int main(void)
 {
+    blade_circle();
     lantern_test();
     lane_test();
     chapter_finishers();
