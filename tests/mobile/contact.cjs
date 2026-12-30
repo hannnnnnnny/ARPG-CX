@@ -8,6 +8,54 @@ const server=http.createServer((_,res)=>{
     res.setHeader('Content-Type','text/html;charset=utf-8');
     res.end(html);
 });
+// Walk between the two wharf sabres. Standing still must be safe until
+// both warnings finish. A retreat during the same windup must also work.
+async function crossfire(browser,url,retreat){
+    const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,
+        reducedMotion:retreat?'reduce':'no-preference',
+        storageState:{cookies:[],origins:[{origin:url,localStorage:[
+            {name:'draemvorn.chapter1.v1',value:JSON.stringify({version:1,beat:3,heavy:0,rune:0,style:1})}]}]}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(()=>{
+        let frame,t=0;
+        window.requestAnimationFrame=f=>frame=f;
+        window.next=()=>frame(t+=1000/30);
+    });
+    await page.goto(url);
+    await page.tap('#resume');
+    await page.keyboard.down('d');
+    await page.evaluate(()=>{for(let i=0;i<42;i++)next()});
+    await page.keyboard.up('d');
+    const centres=await page.evaluate(()=>{
+        for(let i=0;i<8&&(!sceneView[20]||!sceneView[36]);i++)next();
+        return [sceneView[17],sceneView[18],sceneView[33],sceneView[34]];
+    });
+    if(retreat)await page.keyboard.down('a');
+    const frames=await page.evaluate(()=>{
+        const states=[];
+        for(let i=0;i<21;i++){
+            const s=sceneView;
+            states.push({hp:read(1),max:read(2),wind:[s[20],s[36]],cut:[s[30],s[46]],
+                centres:[s[17],s[18],s[33],s[34]],gl:canvas.getContext('webgl').getError()});
+            next();
+        }
+        return states;
+    });
+    for(let i=0;i<18;i++){
+        const f=frames[i];
+        assert.deepEqual(f.wind,[18-i,18-i]);
+        assert.deepEqual(f.cut,[0,0]);
+        assert.deepEqual(f.centres,centres);
+        assert.equal(f.hp,f.max);
+    }
+    assert.deepEqual(frames[18].cut,[5,5]);
+    assert.equal(frames[18].hp===frames[18].max,retreat);
+    assert(frames.every(f=>!f.gl));
+    assert.deepEqual(errors,[]);
+    console.log('PASS wharf paired release',retreat?'walk clear':'take contact');
+    await page.close();
+}
 async function check(browser,url,width,height,heavy){
     const save={version:1,beat:3,heavy,rune:0,style:1};
     const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,
@@ -81,6 +129,8 @@ async function check(browser,url,width,height,heavy){
     try{
         await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
         const url='http://127.0.0.1:'+server.address().port;
+        await crossfire(browser,url,false);
+        await crossfire(browser,url,true);
         await check(browser,url,844,390,0);
         await check(browser,url,320,568,1);
     }finally{server.close();await browser.close()}
