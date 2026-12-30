@@ -472,8 +472,28 @@ static void blade_circle(void)
     puts("PASS sabre boundary, subpixel escape and mirrored diagonals");
 }
 
+static void crowded_blades(void)
+{
+    setup(14, 0);
+    game.arena = ARENA_FIGHT;
+    w->nmon = 2;
+    Monster *a = w->mon, *b = a + 1;
+    a->windup = 12;
+    *b = *a;
+    b->y += FX(4);
+    fx x = a->x, y = a->y;
+    for (int i = 0; i < 6; ++i) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+        assert(a->x == x && a->y == y && b->x == x && b->y == y + FX(4));
+    }
+    assert(a->windup == 6 && b->windup == 6);
+    puts("PASS overlapping sabre circles hold both centres while winding up");
+}
+
 int main(void)
 {
+    crowded_blades();
     blade_circle();
     lantern_test();
     lane_test();

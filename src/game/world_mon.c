@@ -146,10 +146,19 @@ static void separate(World *w)
             if (ABS(dx) < FX(9) && ABS(dy) < FX(9)) {
                 fx px = dx >= 0 ? FX(0.4) : -FX(0.4), py = dy >= 0 ? FX(0.4) : -FX(0.4);
 #ifdef GFX_HD
-                /* Never slide a committed slam out from under its warning. */
+                /* Preserve the sentinel pair spacing throughout a slam. */
                 if (w->practice && (a->type == MT_GOLEM || b->type == MT_GOLEM)
                     && (a->windup || b->windup || a->freeze || b->freeze))
                     continue;
+                /* Crowd separation must not drag a sabre circle across a
+                 * stationary player. A free neighbour can still move away. */
+                if (w->practice && (a->windup || b->windup || a->freeze || b->freeze)) {
+                    if (!a->windup && !a->freeze)
+                        move_body(w, &a->x, &a->y, px, py, MON_HALF);
+                    if (!b->windup && !b->freeze)
+                        move_body(w, &b->x, &b->y, -px, -py, MON_HALF);
+                    continue;
+                }
 #endif
                 move_body(w, &a->x, &a->y, px, py, MON_HALF);
                 move_body(w, &b->x, &b->y, -px, -py, MON_HALF);
