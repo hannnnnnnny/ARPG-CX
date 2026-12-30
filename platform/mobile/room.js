@@ -740,8 +740,17 @@ function createRoom(canvas) {
         if(target===2) for(const q of [-1,1])
             filament([[13*q,0,bar-2],[10*q,0,bar+1],[13*q,0,bar+4]],.82,0x258e8d,mint);
         if(wind && !frozen) {
-            solid(0,0,bar+6,2.6,2.6,7,0xff762f,1.25);
-            diamond(0,0,bar+4,1.6,0xffde6d);
+            // Two jaws close above the health bar even when another actor
+            // hides the floor. Use simulation ticks so pause holds the cue.
+            const closing=wind<=5, tip=closing?0xfff4ce:0xffb45e;
+            const gap=8*(1-progress);
+            solid(0,0,bar+4,19,3,1.4,ink);
+            for(const q of [-1,1]){
+                const width=9-gap;
+                solid(q*(gap+width/2),0,bar+5,width,2,1.3,closing?0xff7843:0xe28932);
+                diamond(q*gap,0,bar+6,1.5,tip);
+            }
+            if(closing) filament([[-3,0,bar+11],[0,0,bar+7],[3,0,bar+11]],1.1,0xff532a,tip);
         }
     }
     // Camera-facing strips with a coloured sheath and a narrower bright core.
