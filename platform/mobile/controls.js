@@ -34,7 +34,9 @@ function aimDrag(e){
 function aimRelease(e,cancel){
     if(pointerAim?.id!==e.pointerId)return;
     $('atk').removeAttribute('data-direction');
-    if(!cancel && (taps&A))lastAim=pointerAim;
+    // The aiming thumb can lift just after a second finger throws,
+    // several ticks after the original attack press was consumed.
+    if(!cancel && ((taps&A)||(order&1)))lastAim=pointerAim;
     pointerAim=null;
 }
 function skillButton(id,code){
@@ -126,10 +128,11 @@ function pollController(){
     controller={mx,my,dx,dy,attack:buttons&4?A:0};
 }
 function direct(){
-    const a=pointerAim||lastAim;
+    const pending=(taps&A)||(order&1);
+    const a=pointerAim||(pending?lastAim:null);
     // Preserve only the pending press. A new live direction supersedes
     // the release, and the next tick returns to normal aim immediately.
-    const aim=arrowAim||((taps&A)||(order&1)?releasedAim:0);
+    const aim=arrowAim||(pending?releasedAim:0);
     releasedAim=0;
     const dx=((aim>>1&1)-(aim&1))*100,dy=((aim>>3&1)-(aim>>2&1))*100;
     const manual=a&&(a.dx||a.dy)?a:dx||dy?{dx,dy}:controller;
