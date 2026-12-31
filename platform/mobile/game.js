@@ -70,6 +70,12 @@ function label(el, value) {
     if (el.textContent !== value) el.textContent = value;
 }
 
+// Round up to a tenth while a cooldown is still live. At one tick the
+// previous nearest-tenth formatting showed "0.0s" on a dimmed control.
+function cooldownText(ticks) {
+    return (Math.ceil(ticks / 3) / 10).toFixed(1) + 's';
+}
+
 function hud() {
     const h = read(1), m = read(2), d = read(4), style = read(18);
     const wave = (read(23) - 1) / 2, cd = read(7);
@@ -79,8 +85,8 @@ function hud() {
     const guard = style === 1 ? read(82) : 0;
     const ready = ['就绪','再近些','可破防','可夺盾','先闪避'][guard];
     label($('rune'), trial&&read(75)?'广灯':(chapter ? beat >= 3 : wave) ? buildName() + (style || read(6) ?
-        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · ' + ready) : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
-    label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
+        (cd ? ' ' + cooldownText(cd) : ' · ' + ready) : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
+    label($('roll').lastElementChild, d ? cooldownText(d) : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
     const flask=read(85);
     label($('heal'), ['药水 '+read(5),'已回血','已满血','已用尽'][flask]);
