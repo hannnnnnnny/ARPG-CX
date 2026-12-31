@@ -356,14 +356,20 @@ function createRoom(canvas) {
         if(!j.point) return;
         const [x,z]=j.point;
         const lift=still?0:sin(t*.16)*1.8;
-        const h=(j.speaker||beat===11?42:31)+lift;
+        // Lift the doorway marker clear of both the lintel and a player
+        // standing in the threshold. A ready exit changes shape and hue.
+        const gate=beat===1, ready=nearPoint();
+        const h=(gate?91:j.speaker||beat===11?42:31)+lift;
+        if(gate)at(-9,0);
         for(const q of [-1,1]){
             filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
         }
-        diamond(x,z,h+6,1.9,0xffe4a3);
+        diamond(x,z,h+6,1.9,ready?mint:0xffe4a3);
+        if(ready)filament([[x-4,z,h-1],[x,z,h-5],[x+4,z,h-1]],1.3,0x193b40,mint);
+        at();
         if(!j.speaker&&beat!==11)for(const a of [0,Math.PI])
             ring(x,z,.44,12,1,gold,a-.84,1.68,14,.48);
-        if(!nearPoint()){
+        if(!ready){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
             for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
         }
