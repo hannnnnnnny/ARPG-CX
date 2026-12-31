@@ -233,7 +233,7 @@ function createRoom(canvas) {
     function landscape(place){
         const locations={'驿站':'inn','北坡':'road','渡口':'wharf','风桥':'bridge','北塔':'tower'};
         $('stage').dataset.place=locations[place];
-        $('field').classList.toggle('interior',place==='驿站');
+        $('field').classList.toggle('interior',place==='驿站'&&beat!==1);
     }
     function towerLight(t,still) {
         const radius=read(36);
@@ -335,12 +335,14 @@ function createRoom(canvas) {
     let fixed=0, locationKey;
     function backdrop(){
         // The wharf, bridge and unlit tower do not change on a kill.
-        const key=chapter ? current().place : -1;
+        // Widen the inn framing on the reply, even though the backdrop
+        // itself hasn't changed. The east threshold must fit in portrait.
+        const key=chapter ? (beat===1?'departure':current().place) : -1;
         if(key===locationKey)return;
         locationKey=key;
         n=0;
         at();
-        if(chapter) return landscape(key);
+        if(chapter) return landscape(current().place);
         crypt();
         fixed=n/6;
         gl.bindBuffer(gl.ARRAY_BUFFER,stone);
@@ -979,7 +981,7 @@ function createRoom(canvas) {
         backdrop();
         // A closer view for the quiet conversation. Move both layers
         // together. Combat always shows the entire arena and both threats.
-        if(chapter && current().place==='驿站'){
+        if(chapter && current().place==='驿站' && beat!==1){
             const pan=Math.max(-20,Math.min(20,(160-scene[1])*140/(eye*2)));
             if(follow!==pan) $('field').style.setProperty('--follow',pan+'%');
             follow=pan;
