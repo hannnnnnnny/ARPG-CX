@@ -411,7 +411,7 @@ function createRoom(canvas) {
                 traveller(229,111,true,t,still);
             }
         }
-        if(!j.point) return;
+        if(!j.point||beat===11&&mode==='win') return;
         const [x,z]=j.point;
         const lift=still?0:sin(t*.16)*1.8;
         // Lift the doorway marker clear of both the lintel and a player
@@ -590,6 +590,21 @@ function createRoom(canvas) {
             blade(grip,d,h,length,pitch,heavy,hot&&active);
             at(x,z,m.yaw);
         }
+    }
+    // A still ending pose, independent of the last gait or dodge. Do
+    // not move the simulated hero or retain an attack animation.
+    function sitDown(){
+        const [x,z]=current().point;
+        at(x,z,Math.atan2(160-x,81-z));
+        const seated={lean:2,sway:0,weight:0,dodge:0};
+        for(const q of [-1,1]){
+            link(3*q,0,12,4*q,8,10,3,2.4,0x3d4150);
+            link(4*q,8,10,4*q,9,2,2.4,1.8,0x634238);
+            solid(4*q,10,0,4.4,7,2.6,0x342526,.8,7);
+            arm(q,seated,-6,4*q,11,15);
+        }
+        harness(seated,-6,0,false);
+        at();
     }
     const pose=courierMotion();
     function knight(s,t,alpha,still) {
@@ -1102,7 +1117,8 @@ function createRoom(canvas) {
         }
         n=0;
         if(chapter&&!exploring())groundSigns(scene,alpha,still);
-        knight(scene,t,alpha,still);
+        if(chapter&&beat===11&&mode==='win')sitDown();
+        else knight(scene,t,alpha,still);
         for(let i=16;scene[i];i+=16){
             if(scene[i]<=3) foe(scene,i,t,still);
             else effect(scene,i,t,still);
