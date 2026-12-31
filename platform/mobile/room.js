@@ -291,7 +291,19 @@ function createRoom(canvas) {
         // throughout interaction range without advancing the journey.
         const distance=Math.hypot(x-read(8),z-read(9));
         const open=still?Number(nearPoint()):Math.max(0,Math.min(1,(65-distance)/34));
-        solid(0,-5,2,27,1,34,nearPoint()?0x6f9caa:0x243847);
+        // A shallow vista behind the leaves. Keep both ridges inside the
+        // opening so closed doors occlude the road at a distance.
+        solid(0,-5,2,27,1,34,nearPoint()?0x678799:0x243847);
+        for(const side of [-1,1]){
+            solid(side*6,-4,3,13,1,side<0?21:17,0x283545,.03);
+            solid(side*8,-3,2,11,1,12,0x192431,.16);
+            for(let i=0;i<3;i++){
+                solid(side*(4+i*3),-2,3,3,2,6+i*2,0x121c25,.02,5);
+                solid(side*(5+i*4),4,43,1,3,4,0x9d643f);
+            }
+        }
+        solid(0,-1,3,9,1,9,0x7693a2,.12);
+        diamond(0,0,13,1.4,0xffda81);
         for(const side of [-1,1]){
             at(gateX+side*13*cos(turn),gateZ-side*13*sin(turn),turn-side*open*1.32);
             for(let i=0;i<4;i++)
