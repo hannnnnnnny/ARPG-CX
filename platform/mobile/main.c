@@ -250,7 +250,7 @@ API(tick)(int buttons, int x, int y)
             int64_t a = w->h.x - FX_FROM_INT(WICK_X), b = w->h.y - FX_FROM_INT(WICK_Y);
             if (a*a + b*b <= (int64_t)FX_FROM_INT(WICK_RADIUS)*FX_FROM_INT(WICK_RADIUS)) {
                 w->wick_taken = true;
-                hero_add_barrier(w, .25);
+                touch_ward(w, true);
             }
         }
         int dx = w->cmd.mx - old_x, dy = w->cmd.my - old_y;
