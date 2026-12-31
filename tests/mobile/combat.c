@@ -395,6 +395,26 @@ static void lantern_test(void)
     release_for(2);
     assert(w->lamp.lift == 3 && !w->h.dodge_t);
     puts("PASS  off-axis, occlusion, cooldown and late-roll one-shot follow-up");
+
+    for (int turn = 0; turn <= 1; ++turn) {
+        setup(40, 0);
+        w->chapter = true;
+        w->lamp.throw_cd = 3;
+        w->aimed = true;
+        w->aim = 32;
+        command(LAMP_CAST, 0);
+        assert(w->lamp.pending == LAMP_CAST);
+        w->aimed = turn;
+        w->aim = 0;
+        command(LAMP_PULSE, 0);
+        assert(w->lamp.pending == LAMP_PAIR);
+        command(0, 0);
+        assert(w->lamp.lift == 3 && w->lamp.x < w->h.x);
+        assert(w->aimed == turn && w->aim == 0);
+        release_for(4);
+        assert(w->lamp.pulse_cd && w->lamp.linked);
+    }
+    puts("PASS buffered throw keeps its own aim while living aim is released or turned");
 }
 
 static void lane_test(void)

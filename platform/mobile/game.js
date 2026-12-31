@@ -322,7 +322,10 @@ onkeydown = e => {
     if (mode === 'play') {
         if (e.code === 'Escape' || e.code === 'KeyP') pause();
         else if (exploring() && (bit === A || e.code === 'Enter')) interact();
-        else if(chapter&&directionKeys[e.code])arrowAim|=directionKeys[e.code];
+        else if(chapter&&directionKeys[e.code]){
+            releasedAim=0;
+            arrowAim|=directionKeys[e.code];
+        }
         else if(chapter&&e.code==='KeyE')order|=1;
         else if(chapter&&e.code==='KeyR')order|=2;
         else if (bit) {
@@ -349,7 +352,13 @@ onkeyup = e => {
         keyboard = 0;
         for (const code of pressedKeys) keyboard |= keys[code];
     }
-    arrowAim &= ~(directionKeys[e.code] || 0);
+    const direction=directionKeys[e.code];
+    if (direction && (arrowAim&direction)) {
+        // Keyup can arrive after Space/E but before the 30 Hz sample.
+        // Keep both axes of a diagonal when the keys lift together.
+        if (!releasedAim && ((taps&A)||(order&1))) releasedAim=arrowAim;
+        arrowAim &= ~direction;
+    }
 };
 onblur = pause;
 window.addEventListener('pagehide', pause);

@@ -276,7 +276,8 @@ typedef struct {
     fx x, y, from_x, from_y;
     int throw_cd, pulse_cd, lift, life, wind, after;
     int order, pending, grace, hit_count, travel;
-    bool step, linked, wide;
+    int cast_aim;
+    bool directed, step, linked, wide;
     uint64_t targets;
 } Lamp;
 #endif
