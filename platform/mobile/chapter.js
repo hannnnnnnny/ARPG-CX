@@ -3,17 +3,17 @@
 const journey = [
     {place:'驿站', goal:'与守灯人阿禾交谈', point:[112,104], verb:'交谈',
         speaker:'守灯人 · 阿禾', line:'北塔的灯灭了。我弟弟小满还在送信。<br>他怕黑，你能替我去河边找根灯芯吗？', reply:'我带他回来'},
-    {place:'驿站', goal:'向右走到门前 · 去北坡', point:[247,104], verb:'出门'},
+    {place:'驿站', goal:'穿过灯门去北坡', point:[247,104], verb:'出门'},
     {place:'北坡', goal:'赶走拦路的灰骸', fight:1},
     {place:'渡口', goal:'夺回邮袋', fight:2},
-    {place:'渡口', goal:'去右上方检查邮袋', point:[227,76], verb:'翻找',
+    {place:'渡口', goal:'检查邮袋', point:[227,76], verb:'翻找',
         speaker:'一封没封口的信', line:'「姐，灯芯我换好啦，旧的还够用一回。<br>别等我吃饭，汤凉了就不好喝了。」', reply:'带上旧灯芯'},
-    {place:'渡口', goal:'右下方上桥 · 去找小满', point:[244,134], verb:'过桥'},
+    {place:'渡口', goal:'过桥去找小满', point:[244,134], verb:'过桥'},
     {place:'风桥', goal:'突破桥上的石卫', fight:3},
-    {place:'风桥', goal:'往左走 · 登上北塔', point:[66,104], verb:'登塔'},
+    {place:'风桥', goal:'登上北塔', point:[66,104], verb:'登塔'},
     {place:'北塔', goal:'击退吞火守卫', fight:4},
-    {place:'北塔', goal:'走近上方的灯座 · 换上旧灯芯', point:[160,68], verb:'点灯'},
-    {place:'北塔', goal:'灯亮了！沿金光往右找小满交谈', point:[229,111], verb:'交谈',
+    {place:'北塔', goal:'给灯座换上旧灯芯', point:[160,68], verb:'点灯'},
+    {place:'北塔', goal:'灯亮了！找小满交谈', point:[229,111], verb:'交谈',
         speaker:'送信人 · 小满', line:'我看见灯了！刚才我把灯芯分给了山下的人。<br>你看，桥那头也有人给我们点灯。', reply:'一起回驿站'},
     {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
 ];
@@ -168,6 +168,15 @@ function nearPoint() {
 const earnedPath = () => chapter && beat === 2 && read(3) === 1;
 const exploring = () => !!current()?.point || earnedPath();
 
+function journeyHint(j) {
+    if(!j?.point)return j?.goal;
+    if(nearPoint())return j.goal+' · 「'+j.verb+'」';
+    const dx=j.point[0]-read(8),dy=j.point[1]-read(9);
+    const horizontal=Math.abs(dx)*2>Math.abs(dy)?(dx>0?'右':'左'):'';
+    const vertical=Math.abs(dy)*2>Math.abs(dx)?(dy>0?'下':'上'):'';
+    return '向'+horizontal+vertical+'走 · '+j.goal;
+}
+
 function interact() {
     if (mode === 'play' && earnedPath()) {
         if (w.claim()) show('choice');
@@ -207,7 +216,7 @@ function chapterControls() {
     if (mode !== 'play') return;
     if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
-    if (explore) return label($('hint'),j.goal);
+    if (explore) return label($('hint'),journeyHint(j));
     // Life decrements before input resolves. At one tick only a local pulse remains.
     const life=read(51), flight=read(50);
     const linked=flight || life>1;

@@ -159,7 +159,7 @@ function show(s) {
         activate('cleaver', () => begin(1));
     }
     if (s === 'duel') return towerMenu();
-    if (s === 'pause') panel('已暂停', (current()?.goal || '战场已冻结') +
+    if (s === 'pause') panel('已暂停', (journeyHint(current()) || '战场已冻结') +
         (saveFailed ? '<br>本机无法保存，可继续本局' : remember ? '<br>本机续玩已开启' : ''), '继续', () => show('play'));
     if (s === 'pause'&&chapter) {
         cordButton();

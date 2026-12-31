@@ -233,7 +233,7 @@ function createRoom(canvas) {
     function landscape(place){
         const locations={'驿站':'inn','北坡':'road','渡口':'wharf','风桥':'bridge','北塔':'tower'};
         $('stage').dataset.place=locations[place];
-        $('field').classList.toggle('interior',place==='驿站');
+        $('field').classList.toggle('interior',place==='驿站'&&beat!==1);
     }
     function towerLight(t,still) {
         const radius=read(36);
@@ -265,11 +265,60 @@ function createRoom(canvas) {
             }
         }
     }
+    function northPassage(x,z,still) {
+        // The lit threshold sits behind the interaction point. Leave the
+        // walking lane clear so the post never covers an arriving hero.
+        const gateX=x-9,gateZ=z-23,turn=-.34;
+        at(gateX,gateZ,turn);
+        shadow(22);
+        solid(0,0,.3,40,12,3,0x372b27,.91);
+        solid(0,5,1,29,8,1.3,0x85634c);
+        for(const side of [-1,1]){
+            const p=side*16;
+            solid(p,0,1,10,11,7,0x443b38,.8);
+            solid(p,0,7,6,7,32,0x694032,.86);
+            for(const h of [8,32,37])solid(p,0,h,7,8,1.5,0xbd8352,.94);
+            link(p,1,25,side*6,1,37,2,2,0x895138);
+            solid(p,4,17,3,2,10,0x902d21,.85);
+            diamond(p,5,24,1.9,0xffc878);
+            lantern(p,5,8);
+        }
+        solid(0,0,38,42,11,4,0x473332,.94);
+        solid(0,0,42,42,13,1.3,0xae7d50);
+        solid(0,0,43,42,13,5,0x353342,.64);
+        solid(0,0,48,32,6,2,0x98694b,.83);
+        // Swing both leaves away from the hero. Keep the entrance open
+        // throughout interaction range without advancing the journey.
+        const distance=Math.hypot(x-read(8),z-read(9));
+        const open=still?Number(nearPoint()):Math.max(0,Math.min(1,(65-distance)/34));
+        // A shallow vista behind the leaves. Keep both ridges inside the
+        // opening so closed doors occlude the road at a distance.
+        solid(0,-5,2,27,1,34,nearPoint()?0x678799:0x243847);
+        for(const side of [-1,1]){
+            solid(side*6,-4,3,13,1,side<0?21:17,0x283545,.03);
+            solid(side*8,-3,2,11,1,12,0x192431,.16);
+            for(let i=0;i<3;i++){
+                solid(side*(4+i*3),-2,3,3,2,6+i*2,0x121c25,.02,5);
+                solid(side*(5+i*4),4,43,1,3,4,0x9d643f);
+            }
+        }
+        solid(0,-1,3,9,1,9,0x7693a2,.12);
+        diamond(0,0,13,1.4,0xffda81);
+        for(const side of [-1,1]){
+            at(gateX+side*13*cos(turn),gateZ-side*13*sin(turn),turn-side*open*1.32);
+            for(let i=0;i<4;i++)
+                solid(-side*(1.6+3.2*i),0,3,3,2.1,33,i%2?0x54312a:0x77432c);
+            for(const h of [7,30])solid(-side*6,0,h,13,3,2,0x302834);
+            solid(-side*10,2,16,2,2,4,0xffbf5a);
+        }
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
         at();
         if(j.place==='驿站'){
+            if(beat===1)northPassage(...j.point,still);
             traveller(112,104,false,t,still);
             if(beat===11)traveller(145,95,true,t,still);
         }
@@ -319,14 +368,20 @@ function createRoom(canvas) {
         if(!j.point) return;
         const [x,z]=j.point;
         const lift=still?0:sin(t*.16)*1.8;
-        const h=(j.speaker||beat===11?42:31)+lift;
+        // Lift the doorway marker clear of both the lintel and a player
+        // standing in the threshold. A ready exit changes shape and hue.
+        const gate=beat===1, ready=nearPoint();
+        const h=(gate?91:j.speaker||beat===11?42:31)+lift;
+        if(gate)at(-9,0);
         for(const q of [-1,1]){
             filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
         }
-        diamond(x,z,h+6,1.9,0xffe4a3);
+        diamond(x,z,h+6,1.9,ready?mint:0xffe4a3);
+        if(ready)filament([[x-4,z,h-1],[x,z,h-5],[x+4,z,h-1]],1.3,0x193b40,mint);
+        at();
         if(!j.speaker&&beat!==11)for(const a of [0,Math.PI])
             ring(x,z,.44,12,1,gold,a-.84,1.68,14,.48);
-        if(!nearPoint()){
+        if(!ready){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
             for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
         }
@@ -335,12 +390,14 @@ function createRoom(canvas) {
     let fixed=0, locationKey;
     function backdrop(){
         // The wharf, bridge and unlit tower do not change on a kill.
-        const key=chapter ? current().place : -1;
+        // Widen the inn framing on the reply, even though the backdrop
+        // itself hasn't changed. The east threshold must fit in portrait.
+        const key=chapter ? (beat===1?'departure':current().place) : -1;
         if(key===locationKey)return;
         locationKey=key;
         n=0;
         at();
-        if(chapter) return landscape(key);
+        if(chapter) return landscape(current().place);
         crypt();
         fixed=n/6;
         gl.bindBuffer(gl.ARRAY_BUFFER,stone);
@@ -979,7 +1036,7 @@ function createRoom(canvas) {
         backdrop();
         // A closer view for the quiet conversation. Move both layers
         // together. Combat always shows the entire arena and both threats.
-        if(chapter && current().place==='驿站'){
+        if(chapter && current().place==='驿站' && beat!==1){
             const pan=Math.max(-20,Math.min(20,(160-scene[1])*140/(eye*2)));
             if(follow!==pan) $('field').style.setProperty('--follow',pan+'%');
             follow=pan;
