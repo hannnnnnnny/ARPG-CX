@@ -366,8 +366,13 @@ void hero_update(World *w, Profile *p)
 #ifdef PRACTICE_TOUCH
         int period = touch_weapon(w)->interval;
         bool rolling = hero_dodge_update(w);
-        if (w->chapter)
+        if (w->chapter) {
             lamp_update(w, p, rolling);
+            /* Rolling bypasses touch_control, including the landing step.
+             * Spend only a fresh potion command, never a delayed retry. */
+            if (rolling && w->cmd.potion)
+                hero_drink_potion(w, true);
+        }
         if (!rolling)
             touch_control(w, p, period);
         else if (!h->dodge_t)

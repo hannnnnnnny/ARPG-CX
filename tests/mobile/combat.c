@@ -500,8 +500,34 @@ static void crowded_blades(void)
     puts("PASS overlapping sabre circles hold both centres while winding up");
 }
 
+static void roll_recovery(void)
+{
+    /* Count the start and the last movement step, both of which bypass
+     * touch_control. Drinking may not shorten the roll or spend twice. */
+    fx end = 0;
+    for (int drink = -1; drink < DODGE_TICKS; ++drink) {
+        setup(80, 0);
+        w->chapter = true;
+        w->h.hp = w->st.max_hp * .8;
+        for (int t = 0; t < DODGE_TICKS; ++t) {
+            input_feed(&input, BTN_LEFT | (t == 0 ? BTN_DODGE : 0) | (t == drink ? BTN_POTION : 0));
+            practice_tick(&game, &input);
+            assert(w->h.dodge_t == DODGE_TICKS - t - 1);
+            assert(w->h.potions == (drink < 0 || t < drink));
+            if (t == drink) {
+                assert(w->h.hp == w->st.max_hp);
+                assert(sounds & (1u << SND_POTION));
+            }
+        }
+        if (drink == -1) end = w->h.x;
+        else assert(w->h.x == end);
+    }
+    puts("PASS recovery on every dodge tick without slowing the roll");
+}
+
 int main(void)
 {
+    roll_recovery();
     crowded_blades();
     blade_circle();
     lantern_test();
