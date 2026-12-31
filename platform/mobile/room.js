@@ -190,13 +190,31 @@ function createRoom(canvas) {
             edge(i,.04,trim);edge(i,.12,trim);edge(i+1,.07,trim);
         }
     }
+    function seat(x,z){
+        at(x,z);
+        shadow(9);
+        for(const q of [-1,1])for(const k of [-1,1])
+            link(5*q,4*k,.4,4*q,3*k,7,1.1,1.5,0x774123);
+        solid(0,0,6,14,12,2.2,0x9a582b,1,8);
+        solid(0,0,8,13,11,1.2,0xc9874b,.9,8);
+    }
     function traveller(x,z,child,t,still){
-        at(x,z,child?-.65:-1.15);
+        const seated=beat===11;
+        if(seated)seat(x,z);
+        at(x,z,seated?Math.atan2(160-x,81-z):child?-.65:-1.15);
         const coat=child?0x516635:0x823239;
         const h=(child?13:20)+(still?0:.52*sin(t*.12));
-        shadow(14);
-        solid(0,0,.4,17,14,h*.63,coat,.48,10);
-        solid(0,0,1.4,17,14,1.1,0xc48245,.94,10);
+        if(seated){
+            for(const q of [-1,1]){
+                link(q*2,0,10,q*3,7,9,3,2.4,coat);
+                link(q*3,7,9,q*3,8,2,2,1.6,0x542f24);
+                solid(q*3,9,1,4,6,2,0x392429);
+            }
+        }else{
+            shadow(14);
+            solid(0,0,.4,17,14,h*.63,coat,.48,10);
+            solid(0,0,1.4,17,14,1.1,0xc48245,.94,10);
+        }
         solid(0,0,h*.51,8,7,h*.49,coat,1.48,8);
         solid(0,0,h*.55,10,9,2,0x503323,.93,8);
         solid(0,0,h-4,16,11,5,0xba774a,.55,10);
@@ -212,7 +230,7 @@ function createRoom(canvas) {
             solid(q*1.7,5.7,h+2,1,1,1.1,0x472021);
             solid(q*4,3,h-4,2.2,2,9,0x4b2521,1,6);
         }
-        if(!child) lantern(-8,5,h-14);
+        if(!child) lantern(-8,seated?-1:5,h-14);
         at();
     }
     // Black premultiplied contact penumbra. The red sentinel selects
@@ -344,6 +362,7 @@ function createRoom(canvas) {
         if(j.place==='驿站'){
             if(beat===1)northPassage(...j.point,still);
             if(beat===11){
+                seat(...j.point);
                 supper(t,still);
                 traveller(154,60,false,t,still);
                 traveller(182,81,true,t,still);
