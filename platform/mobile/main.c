@@ -15,6 +15,9 @@ static Input in;
 
 static int sounds;
 static int release_tick[MAX_MON];
+/* Feedback lives only in the active chapter room. No input is queued. */
+enum { DRANK = 1, FULL_LIFE, EMPTY_FLASK };
+static int flask_result, flask_until;
 static bool reduced;
 
 /* A short trail over actual health removed. Keep slot history in the
@@ -48,6 +51,7 @@ API(boot)(void)
 API(start)(int heavy)
 {
     trial_room = false;
+    flask_result = flask_until = 0;
     memset(chip, 0, sizeof chip);
     memset(release_tick, 0, sizeof release_tick);
     memset(&gait, 0, sizeof gait);
@@ -202,7 +206,7 @@ API(tick)(int buttons, int x, int y)
     sounds = 0;
     World *w = &g.s.w;
     int old_x = w->cmd.mx, old_y = w->cmd.my;
-    int roll = w->h.dodge_t, tick = w->tick;
+    int roll = w->h.dodge_t, tick = w->tick, potions = w->h.potions;
     fx ox = w->h.x, oy = w->h.y;
     w->stick_x = CLAMP(x, -100, 100);
     w->stick_y = CLAMP(y, -100, 100);
@@ -213,6 +217,11 @@ API(tick)(int buttons, int x, int y)
         chip[i].before = w->mon[i].hp;
     }
     practice_tick(&g, &in);
+    if (w->chapter && w->tick != tick && w->cmd.potion) {
+        flask_result = w->h.potions < potions ? DRANK :
+                       w->h.potions ? FULL_LIFE : EMPTY_FLASK;
+        flask_until = w->tick + 24;
+    }
     for (int i = 0; i < w->nmon; ++i) {
         const Monster *m = &w->mon[i];
         if (w->chapter && m->alive && chip[i].before > m->hp) {
@@ -474,6 +483,7 @@ API(readout)(int key)
     case 83: return BREAK_REACH;
     case 84: return !w->weapon_heavy && touch_next_links(w)
                     ? (TWIN_WINDOW - (w->tick - w->last_contact)) * 360 / TWIN_WINDOW : 0;
+    case 85: return w->tick < flask_until ? flask_result : 0;
     default: return 0;
     }
 }

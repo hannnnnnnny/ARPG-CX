@@ -112,6 +112,8 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
 #use:disabled{opacity:.72}
 #roll{right:39%;top:17%;width:15%;max-width:70px;--edge:#b4cfda;--wash:#344856}
 #heal{right:13%;top:15%;width:16%;height:44px;--edge:#b27a68;--wash:#703029;font-size:12px;border-radius:44%}
+#heal.drank{--edge:#a9f5d9;--wash:#206354;color:#edfff8}
+#hp.drank{background:linear-gradient(#e1ffe4,#5ae8bf 45%,#228b76)}
 .weave{width:15%;max-width:64px}
 .weave svg{width:21px;height:21px}
 #throw{right:49%;top:50%;--wash:#195a60;--edge:#90cebf;color:#d0fff0}

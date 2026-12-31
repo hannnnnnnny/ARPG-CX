@@ -219,7 +219,7 @@ function chapterControls() {
         const el=$(id),cool=read(key);
         el.classList.toggle('cool',!!cool);
         el.classList.toggle('armed',id==='pulse'&&!!linked&&!cool);
-        label(el.lastElementChild,cool?(cool/30).toFixed(1)+'s':text);
+        label(el.lastElementChild,cool?cooldownText(cool):text);
     }
     const links=read(34), loaded=links===(heavy?1:2);
     label($('atk').lastElementChild, heavy ? (loaded?'震退':'横扫') : (loaded?'环斩':links?'再斩':'连斩'));
