@@ -15,7 +15,7 @@ const journey = [
     {place:'北塔', goal:'给灯座换上旧灯芯', point:[160,68], verb:'点灯'},
     {place:'北塔', goal:'灯亮了！找小满交谈', point:[229,111], verb:'交谈',
         speaker:'送信人 · 小满', line:'我看见灯了！刚才我把灯芯分给了山下的人。<br>你看，桥那头也有人给我们点灯。', reply:'一起回驿站'},
-    {place:'驿站', goal:'回到炉火旁', point:[112,104], verb:'围坐'}
+    {place:'驿站', goal:'到炉边的空凳旁', point:[138,88], verb:'围坐'}
 ];
 const chapter = !new URLSearchParams(location.search).has('practice');
 document.body.classList.toggle('chapter',chapter);
