@@ -525,10 +525,13 @@ function createRoom(canvas) {
             const active=heavy||q===hand;
             const out=active?extent:0;
             // Both gloves follow the same haft, four units apart.
-            const idle=heavy?(rest?-.38:.23):rest?-.38*q:q*.37;
+            const idle=heavy?(rest?-.38:.23):q*(rest?.46:.37);
             const angle=idle*(1-out)+(active?arc:0);
             const grip=heavy?2*(1-out):q*(8-7*out);
-            const d=(heavy?9:5)+out*7-(heavy&&q<0?4:0);
+            // Trail the short blades beside the hips, alternating with
+            // the opposite boot rather than crossing at the speaker.
+            const carry=rest?1.5-q*m.sway*3:5;
+            const d=(heavy?9:carry)+out*7-(heavy&&q<0?4:0);
             const h=17+rise+(heavy?ready*7:ready*2)+out*.5-m.dodge*2;
             arm(q,m,rise,grip*cos(angle)+d*sin(angle),d*cos(angle)-grip*sin(angle),h);
             if(heavy&&q<0)continue;
