@@ -423,6 +423,14 @@ static void coverage_test(void)
     Monster *m = &w->mon[0];
     Lamp *l = &w->lamp;
     assert(lamp_covers(w,m));
+    m->windup = MAX(1,l->lift) + PULSE_WIND;
+    assert(lamp_counter(w,m));
+    --m->windup;
+    assert(!lamp_counter(w,m));
+    ++m->windup;
+    w->h.dodge_t = 1;
+    assert(!lamp_counter(w,m));
+    w->h.dodge_t = 0;
     ++m->x;
     assert(!lamp_covers(w,m));
     l->x = m->x - FX(50);
@@ -430,6 +438,13 @@ static void coverage_test(void)
     l->wide = true;
     l->lift = 3;
     assert(lamp_covers(w,m));
+    m->windup = 4;
+    assert(!lamp_counter(w,m));
+    m->windup = 5;
+    assert(lamp_counter(w,m));
+    l->pending = LAMP_PULSE;
+    assert(!lamp_counter(w,m));
+    l->pending = 0;
     ++m->x;
     assert(!lamp_covers(w,m));
     --m->x;

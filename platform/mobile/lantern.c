@@ -61,6 +61,16 @@ bool lamp_covers(const World *w, const Monster *m)
     return in_field(w, m, w->h.x, w->h.y, LAMP_RADIUS);
 }
 
+/* The hero acts before the sentinel, so a tie interrupts. A live
+ * roll can change the origin; never promise a hit at its current point. */
+bool lamp_counter(const World *w, const Monster *m)
+{
+    const Lamp *l = &w->lamp;
+    return !w->h.dodge_t && !m->freeze && !l->wind && !l->pending &&
+           !l->pulse_cd && !l->travel && m->windup >= MAX(1, l->lift) + PULSE_WIND &&
+           lamp_covers(w,m);
+}
+
 static void resolve(World *w, Profile *p, bool pulse)
 {
     Lamp *l = &w->lamp;
@@ -160,7 +170,7 @@ void lamp_update(World *w, Profile *p, bool rolling)
             }
             l->from_x = w->h.x;
             l->from_y = w->h.y;
-            l->wind = 2;
+            l->wind = PULSE_WIND;
             l->pulse_cd = 42;
             l->pending = 0;
         }

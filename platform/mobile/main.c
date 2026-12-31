@@ -485,7 +485,7 @@ API(readout)(int key)
                     ? (TWIN_WINDOW - (w->tick - w->last_contact)) * 360 / TWIN_WINDOW : 0;
     case 85: return w->tick < flask_until ? flask_result : 0;
     case 86: return sentinel_inside(w);
-    case 87: return w->tower && lamp_covers(w, &w->mon[1]);
+    case 87: return w->tower && lamp_counter(w, &w->mon[1]);
     default: return 0;
     }
 }
