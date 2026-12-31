@@ -70,13 +70,10 @@ static void monster_act(World *w, Profile *p, Monster *m)
     /* Commit to the marked circle. Walking out is enough to avoid the blow. */
     if (w->practice && (m->type == MT_SKELETON || m->type == MT_GOLEM)) {
         int radius = practice_reach(m);
-        bool inside = dist <= radius;
-        if (m->type == MT_GOLEM) {
-            /* The normal octagonal distance can hit outside a diagonal
-             * edge of the circular warning. Measure the actual radius. */
-            int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
-            inside = dx * dx + dy * dy <= (int64_t)FX_FROM_INT(radius) * FX_FROM_INT(radius);
-        }
+        /* Every circular warning uses the exact fixed-point boundary,
+         * including the smaller sabre circle at diagonal escape angles. */
+        int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
+        bool inside = dx * dx + dy * dy <= (int64_t)FX_FROM_INT(radius) * FX_FROM_INT(radius);
 #ifdef PRACTICE_TOUCH
         if (w->tower && m->type == MT_GOLEM && sentinel_lane(w, m, &inside))
             return;
@@ -111,6 +108,12 @@ static void monster_act(World *w, Profile *p, Monster *m)
         }
         if (inside && m->atk_cd <= 0) {
             m->windup = practice_windup(m);
+            return;
+        }
+        /* The campaign melee check below uses an octagon. In its corners
+         * it could bypass the warning entirely with a basic attack. */
+        if (!inside && dist <= reach) {
+            if (!m->immob) monster_move(w, m, speed);
             return;
         }
     }
@@ -149,10 +152,19 @@ static void separate(World *w)
             if (ABS(dx) < FX(9) && ABS(dy) < FX(9)) {
                 fx px = dx >= 0 ? FX(0.4) : -FX(0.4), py = dy >= 0 ? FX(0.4) : -FX(0.4);
 #ifdef GFX_HD
-                /* Never slide a committed slam out from under its warning. */
+                /* Preserve the sentinel pair spacing throughout a slam. */
                 if (w->practice && (a->type == MT_GOLEM || b->type == MT_GOLEM)
                     && (a->windup || b->windup || a->freeze || b->freeze))
                     continue;
+                /* Crowd separation must not drag a sabre circle across a
+                 * stationary player. A free neighbour can still move away. */
+                if (w->practice && (a->windup || b->windup || a->freeze || b->freeze)) {
+                    if (!a->windup && !a->freeze)
+                        move_body(w, &a->x, &a->y, px, py, MON_HALF);
+                    if (!b->windup && !b->freeze)
+                        move_body(w, &b->x, &b->y, -px, -py, MON_HALF);
+                    continue;
+                }
 #endif
                 move_body(w, &a->x, &a->y, px, py, MON_HALF);
                 move_body(w, &b->x, &b->y, -px, -py, MON_HALF);

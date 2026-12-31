@@ -33,26 +33,32 @@ static bool in_sweep(const World *w, const Monster *m, int angle, bool finisher)
     return dot >= 0 && ABS(side) * isin(16 - weapon->half_arc) <= dot * isin(weapon->half_arc);
 }
 
+/* Evaluate only after the weapon's visibility and aim checks. */
+static bool touch_break_ready(const World *w, const Monster *m)
+{
+    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
+    return w->technique == TOUCH_BREAK && !w->rune_cd && m->alive &&
+           dx * dx + dy * dy <= (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH);
+}
+
 /* Prefer an enemy ahead of the stick, but allow strafing away from a
  * solitary foe without losing aim. Never translate the hero to attack. */
-int touch_target(const World *w)
+static int select_target(const World *w, int links)
 {
     int best = -1, score = 1000, i;
     for (i = 0; i < w->nmon; i++) {
         const Monster *m = &w->mon[i];
         if (reachable(w, m)) {
-            bool finish = touch_links(w) == (w->weapon_heavy ? 1 : 2);
+            bool finish = links == (w->weapon_heavy ? 1 : 2);
             if (w->aimed && !in_sweep(w, m, w->aim, finish))
                 continue;
             int d = dist_px(w->h.x, w->h.y, m->x, m->y);
             if ((m->x - w->h.x) * w->cmd.mx + (m->y - w->h.y) * w->cmd.my < 0)
                 d += 12;
-            /* Prefer a breakable warning over the other foe's body. */
-            if (w->technique == TOUCH_BREAK && !w->rune_cd && m->windup) {
-                int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
-                if (dx * dx + dy * dy <= (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH))
-                    d -= 60;
-            }
+            /* Retreating must not lose a ready Break to a distant body.
+             * A committed warning wins even over a closer idle foe. */
+            if (touch_break_ready(w, m))
+                d -= m->windup ? 120 : 60;
             if (d < score) {
                 best = i;
                 score = d;
@@ -62,12 +68,59 @@ int touch_target(const World *w)
     return best;
 }
 
+int touch_target(const World *w)
+{
+    return select_target(w, touch_links(w));
+}
+
+int touch_preview(const World *w)
+{
+    return select_target(w, touch_next_links(w));
+}
+
+int touch_guard_hint(const World *w)
+{
+    if (w->technique != TOUCH_BREAK || w->rune_cd || w->h.dodge_t) return GUARD_NONE;
+    int i = touch_preview(w);
+    if (i < 0) return GUARD_NONE;
+    const Monster *m = &w->mon[i];
+    if (!touch_break_ready(w, m)) return GUARD_APPROACH;
+    if (!m->windup) return GUARD_CLOSE;
+    /* Heroes update before monsters. An equal timer wins. Empty swings
+     * can connect immediately on entry, even with cooldown remaining. */
+    if (!m->freeze && w->swing_face && w->h.atk_cd > m->windup)
+        return GUARD_LATE;
+    return GUARD_COUNTER;
+}
+
+static int strike_angle(const World *w, int dx, int dy)
+{
+    if (!dx && !dy) dx = w->h.face;
+    return w->aimed ? w->aim : (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
+}
+
+bool touch_secondary(const World *w, int primary, int other)
+{
+    if (primary < 0 || primary == other || !reachable(w, &w->mon[other])) return false;
+    const Monster *m = &w->mon[primary];
+    int angle = strike_angle(w, m->x - w->h.x, m->y - w->h.y);
+    return in_sweep(w, &w->mon[other], angle,
+                    touch_next_links(w) == (w->weapon_heavy ? 1 : 2));
+}
+
 /* Twins can roll or circle for 0.9 s between contacts. The cleaver
  * can carry a charge until the next hit anywhere in the encounter.
  * Neither timer nor button release ever generates an attack. */
 int touch_links(const World *w)
 {
-    return !w->chapter || (!w->weapon_heavy && w->tick - w->last_contact > 27) ? 0 : w->links;
+    return !w->chapter || (!w->weapon_heavy && w->tick - w->last_contact > TWIN_WINDOW) ? 0 : w->links;
+}
+
+/* world_tick increments before the next input can land. */
+int touch_next_links(const World *w)
+{
+    if (!w->weapon_heavy && w->tick - w->last_contact >= TWIN_WINDOW) return 0;
+    return touch_links(w);
 }
 
 /* Resolve after rune/technique contact so a timed Break still earns a
@@ -142,8 +195,7 @@ void touch_control(World *w, Profile *p, int period)
  * warning additionally protects the player from the other attacker. */
 static void break_guard(World *w, Monster *m)
 {
-    int64_t dx = m->x - w->h.x, dy = m->y - w->h.y;
-    if (!m->alive || w->rune_cd || dx * dx + dy * dy > (int64_t)FX(BREAK_REACH) * FX(BREAK_REACH))
+    if (!touch_break_ready(w, m))
         return;
     if (m->windup) {
         w->counters++;
@@ -247,7 +299,7 @@ void touch_strike(World *w, Profile *p, int period)
         dx = h->face;
     if (dx)
         h->face = dx > 0 ? 1 : -1;
-    w->sweep = w->aimed ? w->aim : (int)lround(atan2(dy, dx) * (32.0 / 3.141592653589793));
+    w->sweep = strike_angle(w, dx, dy);
     w->swing_face = 0;
     w->finisher = false;
     if (m && cast_skill(w, p, skill, &w->st.b.skill[skill], m)) {

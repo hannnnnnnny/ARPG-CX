@@ -17,6 +17,14 @@ static int sounds;
 static int release_tick[MAX_MON];
 static bool reduced;
 
+/* A short trail over actual health removed. Keep slot history in the
+ * simulation clock so pause, skipped frames and a dead neighbour are safe. */
+enum { CHIP_HOLD = 3, CHIP_FADE = 5 };
+static struct {
+    double before, lost;
+    int tick;
+} chip[MAX_MON];
+
 /* Presentation odometer. Only integrate collision-resolved ground steps.
  * It never enters a profile, world snapshot, checkpoint or input decision. */
 static struct {
@@ -40,6 +48,7 @@ API(boot)(void)
 API(start)(int heavy)
 {
     trial_room = false;
+    memset(chip, 0, sizeof chip);
     memset(release_tick, 0, sizeof release_tick);
     memset(&gait, 0, sizeof gait);
     memset(&g, 0, sizeof g);
@@ -199,11 +208,17 @@ API(tick)(int buttons, int x, int y)
     w->stick_y = CLAMP(y, -100, 100);
     input_feed(&in, buttons);
     bool finishing[MAX_MON] = {false};
-    for (int i = 0; i < w->nmon; ++i)
+    for (int i = 0; i < w->nmon; ++i) {
         finishing[i] = w->mon[i].alive && w->mon[i].windup == 1;
+        chip[i].before = w->mon[i].hp;
+    }
     practice_tick(&g, &in);
     for (int i = 0; i < w->nmon; ++i) {
         const Monster *m = &w->mon[i];
+        if (w->chapter && m->alive && chip[i].before > m->hp) {
+            chip[i].lost = (chip[i].before - m->hp) / m->max_hp;
+            chip[i].tick = w->tick;
+        }
         if (finishing[i] && m->alive && !m->windup && m->atk_cd == mon_defs[m->type].atk_ticks)
             release_tick[i] = w->tick;
     }
@@ -257,7 +272,7 @@ API(motion)(int quiet)
 
 /* Positions are ground-plane coordinates. The view owns height, meshes
  * and camera only. Each record is sixteen floats and ends at kind zero. */
-static float scene[16 * (2 + MAX_MON + MAX_PROJ + MAX_FX)];
+static float scene[16 * (2 + 2 * MAX_MON + MAX_PROJ + MAX_FX)];
 static float position(fx prev, fx now, int alpha)
 {
     return (prev + (now - prev) * (alpha / 256.f)) / FX_ONE;
@@ -268,7 +283,7 @@ API(frame)(int alpha)
     const World *w = &g.s.w;
     const HeroRT *h = &w->h;
     float *v = scene;
-    int target = touch_target(w);
+    int target = touch_preview(w);
     alpha = CLAMP(alpha, 0, 256);
     v[0] = 1;
     v[1] = position(h->px, h->x, alpha);
@@ -302,7 +317,9 @@ API(frame)(int alpha)
         v[6] = practice_windup(m);
         v[7] = m->freeze;
         v[8] = m->weak_t;
-        v[9] = i == target;
+        /* Gold diamonds identify the primary. A notch marks other bodies
+         * in that exact sweep, never targets behind an obstruction. */
+        v[9] = i == target ? 1 : w->chapter && touch_secondary(w, target, i) ? 2 : 0;
         v[10] = m->recoil_x * m->recoil_t / 3.f;
         v[11] = m->recoil_y * m->recoil_t / 3.f;
         v[12] = m->x != m->px || m->y != m->py;
@@ -311,6 +328,20 @@ API(frame)(int alpha)
          * only after the previous step of this warning actually released. */
         v[14] = release_tick[i] > 0 ? CLAMP(5 + release_tick[i] - w->tick, 0, 5) : 0;
         v[15] = m->recoil_t;
+        v += 16;
+    }
+    /* Append trails after the contiguous roster, referencing only live
+     * records. The renderer uses the same projected bar as the actor. */
+    int offset = 0;
+    for (int i = 0; i < w->nmon; ++i) {
+        if (!w->mon[i].alive) continue;
+        offset += 16;
+        int age = w->tick - chip[i].tick;
+        if (chip[i].lost <= 0 || age >= CHIP_HOLD + CHIP_FADE) continue;
+        v[0] = 11;
+        v[1] = offset;
+        v[2] = chip[i].lost;
+        v[3] = CLAMP((CHIP_HOLD + CHIP_FADE - age) / (float)CHIP_FADE, 0, 1);
         v += 16;
     }
     for (int i = 0; i < MAX_PROJ; i++) {
@@ -341,6 +372,8 @@ API(frame)(int alpha)
         v[3] = e->r;
         v[4] = e->t;
         v[5] = e->dur;
+        v[6] = e->x2;
+        v[7] = e->y2;
         v += 16;
     }
     v[0] = 0;
@@ -388,7 +421,7 @@ API(readout)(int key)
     case 31: return touch_weapon(w)->half_arc;
     case 32: return touch_weapon(w)->interval;
     case 33: return touch_weapon(w)->pose;
-    case 34: return touch_links(w);
+    case 34: return touch_next_links(w);
     case 35: return w->finisher && w->h.attack_t ? (w->weapon_heavy ? 2 : 1) : 0;
     case 36: return wick_radius(w);
     case 37: return WICK_X;
@@ -437,6 +470,10 @@ API(readout)(int key)
     case 79: return gait.dx;
     case 80: return gait.dy;
     case 81: return gait.weight;
+    case 82: return touch_guard_hint(w);
+    case 83: return BREAK_REACH;
+    case 84: return !w->weapon_heavy && touch_next_links(w)
+                    ? (TWIN_WINDOW - (w->tick - w->last_contact)) * 360 / TWIN_WINDOW : 0;
     default: return 0;
     }
 }

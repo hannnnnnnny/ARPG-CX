@@ -39,6 +39,33 @@ static void swing(bool hit)
 
 static void breaker(void)
 {
+    setup(-26, 0);
+    w->technique = TOUCH_BREAK;
+    w->mon[1] = w->mon[0];
+    w->nmon = 2;
+    w->mon[1].x = w->h.x + FX(27);
+    w->cmd.mx = 100;
+    assert(touch_target(w) == 0);
+    w->rune_cd = 1;
+    assert(touch_target(w) == 1);
+    w->rune_cd = 0;
+    w->aimed = true;
+    assert(touch_target(w) == 1);
+    w->aimed = false;
+    w->mon[1].x = w->h.x + FX(14);
+    w->mon[0].windup = 2;
+    assert(touch_target(w) == 0);
+    w->h.atk_cd = 3;
+    assert(touch_guard_hint(w) == GUARD_COUNTER);
+    w->swing_face = -1;
+    assert(touch_guard_hint(w) == GUARD_LATE);
+    w->h.atk_cd = 2;
+    assert(touch_guard_hint(w) == GUARD_COUNTER);
+    w->mon[0].x--;
+    assert(touch_target(w) == 1);
+    assert(touch_guard_hint(w) == GUARD_CLOSE);
+    w->h.dodge_t = 1;
+    assert(touch_guard_hint(w) == GUARD_NONE);
     setup(27, 0);
     w->technique = TOUCH_BREAK;
     swing(true);
@@ -152,17 +179,23 @@ static void chapter_finishers(void)
     w->nmon = 2;
     w->mon[1] = w->mon[0];
     w->mon[1].x = w->h.x - FX(28);
+    assert(!touch_secondary(w, touch_preview(w), 1));
     swing(true);
     release_for(6);
     swing(true);
     assert(touch_links(w) == 2 && w->mon[1].hp == 400);
+    assert(touch_secondary(w, touch_preview(w), 1));
     release_for(20);
     swing(true);
     assert(w->finisher && !touch_links(w) && w->mon[1].hp < 400);
     release_for(6);
     swing(true);
     assert(touch_links(w) == 1);
-    release_for(28);
+    release_for(26);
+    assert(touch_next_links(w) == 1);
+    release_for(1);
+    assert(touch_links(w) == 1 && !touch_next_links(w));
+    release_for(1);
     assert(!touch_links(w));
 
     /* Same contact count, but the rear target is behind a wall. */
@@ -173,6 +206,7 @@ static void chapter_finishers(void)
     w->mon[1] = w->mon[0];
     w->mon[1].x = w->h.x + FX(36);
     w->cell[6][8] = CELL_WALL;
+    assert(!touch_secondary(w, touch_preview(w), 1));
     swing(true);
     assert(w->finisher && w->mon[1].hp == w->mon[1].max_hp);
 
@@ -184,6 +218,7 @@ static void chapter_finishers(void)
     m->stun = 100;
     swing(true);
     release_for(45);
+    assert(touch_next_links(w) == 1);
     assert(touch_links(w) == 1);
     m->x = w->h.x + FX(50);
     input_feed(&input, BTN_SKILL1);
@@ -416,8 +451,59 @@ static void lane_test(void)
     puts("PASS  lane contact, sidestep, roll, frozen clock, instant interrupt and one recovery");
 }
 
+static void blade_circle(void)
+{
+    /* A 12 by 12 diagonal is outside 16 even when dist_px returns 16. */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        for (int n = 0; n < 4; ++n) {
+            setup(0, 0);
+            game.arena = ARENA_FIGHT;
+            Monster *m = &w->mon[0];
+            m->x += sign * (n < 2 ? FX(16) + n : FX(12));
+            m->y += n < 2 ? 0 : sign * (n == 2 ? FX(12) : FX(10));
+            m->aggro = m->windup = 1;
+            double hp = w->h.hp;
+            input_feed(&input, 0);
+            practice_tick(&game, &input);
+            assert(!m->windup && m->atk_cd);
+            assert((w->h.hp < hp) == (n == 0 || n == 3));
+        }
+    }
+    setup(-12, -12);
+    game.arena = ARENA_FIGHT;
+    w->mon[0].atk_cd = 0;
+    for (int i = 0; i < 5 && !w->mon[0].windup; ++i) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+        assert(w->h.hp == w->st.max_hp);
+    }
+    assert(w->mon[0].windup == 18);
+    puts("PASS sabre boundary, subpixel escape and mirrored diagonals");
+}
+
+static void crowded_blades(void)
+{
+    setup(14, 0);
+    game.arena = ARENA_FIGHT;
+    w->nmon = 2;
+    Monster *a = w->mon, *b = a + 1;
+    a->windup = 12;
+    *b = *a;
+    b->y += FX(4);
+    fx x = a->x, y = a->y;
+    for (int i = 0; i < 6; ++i) {
+        input_feed(&input, 0);
+        practice_tick(&game, &input);
+        assert(a->x == x && a->y == y && b->x == x && b->y == y + FX(4));
+    }
+    assert(a->windup == 6 && b->windup == 6);
+    puts("PASS overlapping sabre circles hold both centres while winding up");
+}
+
 int main(void)
 {
+    crowded_blades();
+    blade_circle();
     lantern_test();
     lane_test();
     chapter_finishers();

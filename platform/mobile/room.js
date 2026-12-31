@@ -584,6 +584,23 @@ function createRoom(canvas) {
         }
     }
 
+    function barHeight(big) {
+        return big ? (chapter&&beat===8?57:46) : 36;
+    }
+    // Project the bar onto the same vertical axis as the camera. When a
+    // foreground enemy overlaps the knight, park its whole label to one
+    // side. Use roster order to avoid flipping sides as the hero crosses.
+    const labelSides=[];
+    function labelOffset(s,i) {
+        if(!chapter) return 0;
+        const dx=s[i+1]-s[1], y=.8*(s[i+2]-s[2])-.6*barHeight(s[i]===3);
+        if(y < -27 || y > 7 || Math.abs(dx)>=21){
+            labelSides[i]=0;
+            return 0;
+        }
+        const side=labelSides[i] ||= Math.abs(dx)>9?Math.sign(dx):i===16?-1:1;
+        return side*21-dx;
+    }
     function foe(s,i,t,still) {
         const big=s[i]===3,x=s[i+1],z=s[i+2],wind=s[i+4],r=s[i+5];
         const frozen=s[i+7], weak=s[i+8],target=s[i+9];
@@ -682,12 +699,23 @@ function createRoom(canvas) {
                 solid(q*2,5,22,3,2,2.6,0x291a24,.7,6);
                 solid(q*2,6,22,1.6,1,1.3,0xff6246);
             }
-            const h=12+progress*8-stagger*3;
-            const pivot=still?0:progress*9;
-            link(5,1,18,6+pivot*.45,4,h,1.6,1.3,bone);
-            filament([[6+pivot*.45,4,h],[6+pivot,14+release*5-pivot,h],
-                [4+pivot,20+release*6-2*pivot,h+2+pivot]],1.3,rim,wind?0xff773a:0xedc99d);
-            solid(6+pivot*.45,6,h,6,2,2,rim);
+            // Draw back past the shoulder, cut across the body and recover.
+            // Only a resolved strike supplies release, never an interruption.
+            const cut=frozen?0:release;
+            const draw=still?0:progress;
+            const hx=6+draw*4-cut*8, hz=4+cut*5, h=12+progress*8-stagger*3-cut*3;
+            const elbow=[8+draw*3-cut*4,1+cut*4,13+draw*4];
+            link(5,1,18,...elbow,1.7,1.4,bone);
+            link(...elbow,hx,hz,h,1.4,1.1,bone);
+            solid(hx,hz,h-1,3,3,3,slate,1,6);
+            solid(hx,hz+1,h,6,2,2,rim);
+            const edge=[hx+draw*6-cut*6,hz+10-draw*10,h+draw*6];
+            const tip=[hx-2+draw*6-cut*8,hz+16-draw*20,h+2+draw*12];
+            filament([[hx,hz,h],edge,tip],1.3,rim,wind?0xff773a:0xedc99d);
+            if(cut>.4){
+                const sweep=[[14,0,31],[14,11,26],[8,19,19],tip];
+                filament(sweep.slice(3-Math.round(cut*3)),cut*1.35,0xbd432c,0xffd18b);
+            }
             solid(-7,5,7,9,3,10,0x833437,.82,7);
             solid(-7,6,11,5,3,3,rim,.7,6);
         }
@@ -695,9 +723,15 @@ function createRoom(canvas) {
         if(!still&&s[i+13]&&!frozen){
             ring(0,0,1,big?12:9,1.6,0xffdfac,0,tau,8);
         }
-        const bar=sentinel?57:big?46:36, color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const bar=barHeight(big), color=frozen?0x8ae2ff:weak?gold:0xff6555;
+        const offset=labelOffset(s,i);
+        if(offset){
+            link(0,0,bar-3,offset,0,bar,.55,.55,0xcc9b74);
+            at(x+offset,z);
+        }
         solid(0,0,bar,19,4,.45,ink);
         solid(-8+8*s[i+3],0,bar+.5,16*s[i+3],2.15,.5,color);
+        at(x,z);
         if(frozen){
             for(const q of [-1,1]){
                 solid(q*(big?12:8),3,.5,6,7,16,0x659eff,.03,5,1.5);
@@ -712,10 +746,22 @@ function createRoom(canvas) {
                 ring(0,0,1,13,1.6,gold,q*Math.PI/2+.22,2.7,10);
             }
         }
-        if(target) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
+        at(x+offset,z);
+        if(target===1) for(const q of [-1,1]) diamond(11*q,0,bar+.3,1.8,gold);
+        if(target===2) for(const q of [-1,1])
+            filament([[13*q,0,bar-2],[10*q,0,bar+1],[13*q,0,bar+4]],.82,0x258e8d,mint);
         if(wind && !frozen) {
-            solid(0,0,bar+6,2.6,2.6,7,0xff762f,1.25);
-            diamond(0,0,bar+4,1.6,0xffde6d);
+            // Two jaws close above the health bar even when another actor
+            // hides the floor. Use simulation ticks so pause holds the cue.
+            const closing=wind<=5, tip=closing?0xfff4ce:0xffb45e;
+            const gap=8*(1-progress);
+            solid(0,0,bar+4,19,3,1.4,ink);
+            for(const q of [-1,1]){
+                const width=9-gap;
+                solid(q*(gap+width/2),0,bar+5,width,2,1.3,closing?0xff7843:0xe28932);
+                diamond(q*gap,0,bar+6,1.5,tip);
+            }
+            if(closing) filament([[-3,0,bar+11],[0,0,bar+7],[3,0,bar+11]],1.1,0xff532a,tip);
         }
     }
     // Camera-facing strips with a coloured sheath and a narrower bright core.
@@ -800,7 +846,12 @@ function createRoom(canvas) {
         const kind=s[i],age=s[i+5]?s[i+4]/s[i+5]:0,r=s[i+3];
         const x=s[i+1],z=s[i+2];
         at(x,z);
-        if(kind===4) {
+        if(kind===11){
+            const actor=s[i+1],hp=s[actor+3],loss=s[i+2];
+            const width=16*Math.min(1-hp,loss)*(still?1:s[i+3]);
+            at(s[actor+1]+labelOffset(s,actor),s[actor+2]);
+            solid(-8+16*hp+width/2,0,barHeight(s[actor]===3)+.5,width,2.15,.5,0xffe7ab);
+        } else if(kind===4) {
             const c=r?mint:0xc57cff;
             const dx=s[i+4],dz=s[i+5];
             if(!still)filament([[-dx*2,-dz*2,11],[-dx,-dz,11],[0,0,11]],1.6,c,0xfff1ff);
@@ -812,12 +863,20 @@ function createRoom(canvas) {
             }
         } else if(kind===5) {
             if(still || age>.8) return;
-            const c=read(27)?0xffa245:mint;
-            for(let k=0;k<4;k++){
-                const a=k*Math.PI/2+.51+age*.23;
-                const d=4+age*9, e=d+(1-age)*8;
-                filament([[cos(a)*d,7+sin(a)*d,16],[cos(a)*e,7+sin(a)*e,16]],1.34-1.21*age,c,0xffedd1);
+            // A shallow fan for twins, a broader shower for the cleaver.
+            // Work in world axes: filament supplies its own view-facing normal.
+            const heavy=read(27),critical=r===10, c=critical?gold:heavy?0xffa245:mint;
+            const axis=Math.atan2(s[i+7],s[i+6]), life=1-age;
+            const count=heavy?7:5;
+            for(let k=0;k<count;k++){
+                const side=k-(count-1)*.5, a=axis+side*(heavy?.65:.58);
+                const d=2+age*(heavy?16:12), e=d+life*(critical?14:heavy?11:8);
+                const rise=(k%2?9:-4)+side, h=16+rise*age-10*age*age;
+                filament([[cos(a)*d,5+sin(a)*d,h],
+                    [cos(a)*e,5+sin(a)*e,h+life*rise*.52]],
+                    (heavy?1.65:1.22)*life,c,0xfff4dc);
             }
+            if(critical)diamond(0,7,18,4*life,0xfff5c2);
         } else if(kind===6) lightning(s,i,age,still);
         else if(kind===7){
             const radius=still?r:r*Math.min(1,.23+age*1.3);
@@ -876,6 +935,15 @@ function createRoom(canvas) {
                 vertex(0,reach-2,.93,mint);
                 vertex(4*side,reach-5,.93,mint);
             }
+        }
+        // Interrupted attacks give a shield only inside the inner band.
+        // Leave gaps so an enemy's red warning stays legible.
+        const guard=read(82);
+        if(guard){
+            at(s[1],s[2]);
+            const radius=read(83),shade=guard===1?0xd0aa77:guard===2?gold:guard===3?mint:0xff8661;
+            for(let k=0;k<8;k++)
+                ring(0,0,.69,radius,guard===1?1:1.9,shade,k*tau/8-.21,.42,5);
         }
         const lift=read(50),life=read(51),wind=read(52),after=read(53);
         if(!(lift||life||wind||after))return;

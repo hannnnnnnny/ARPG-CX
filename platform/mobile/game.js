@@ -76,8 +76,10 @@ function hud() {
     $('hp').style.width = h / m * 100 + '%';
     label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
     if (!chapter) label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
+    const guard = style === 1 ? read(82) : 0;
+    const ready = ['就绪','再近些','可破防','可夺盾','先闪避'][guard];
     label($('rune'), trial&&read(75)?'广灯':(chapter ? beat >= 3 : wave) ? buildName() + (style || read(6) ?
-        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · 就绪') : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
+        (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · ' + ready) : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
     label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
     label($('heal'), '药水 ' + read(5));
