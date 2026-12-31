@@ -98,7 +98,17 @@ function hud() {
 function activate(id, fn) {
     const b = $(id);
     let down = null, epoch;
-    b.onpointerdown = e => { down = e.pointerId; epoch = inputEpoch; };
+    b.onpointerdown = e => {
+        // Touch releases can replace the entire panel before the browser
+        // sends its compatibility mousedown. Do not focus the new button
+        // underneath (e.g. the overwrite option after leaving the tower).
+        if (e.pointerType === 'touch') {
+            e.preventDefault();
+            b.focus({preventScroll:true});
+        }
+        down = e.pointerId;
+        epoch = inputEpoch;
+    };
     b.onpointercancel = () => down = null;
     b.onpointerup = e => {
         if (room && epoch === inputEpoch && down === e.pointerId) {

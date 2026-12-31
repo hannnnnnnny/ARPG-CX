@@ -240,6 +240,7 @@ async function run(browser,url,width,height,leap) {
     await page.keyboard.press('p');
     await tap('back');
     assert.equal((await tick()).mode,'start');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'', 'tower exit must not focus overwrite');
     const button=async (mask,axes=[0,0,0,0])=>page.evaluate(({mask,axes})=>{
         const gp={mapping:'standard',axes,buttons:Array.from({length:16},(_,i)=>({pressed:!!(mask&1<<i)}))};
         Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[gp]});
