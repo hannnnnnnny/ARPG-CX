@@ -265,10 +265,11 @@ function createRoom(canvas) {
             }
         }
     }
-    function northPassage(x,z) {
+    function northPassage(x,z,still) {
         // The lit threshold sits behind the interaction point. Leave the
         // walking lane clear so the post never covers an arriving hero.
-        at(x-5,z-23,-.22);
+        const gateX=x-9,gateZ=z-23,turn=-.34;
+        at(gateX,gateZ,turn);
         shadow(22);
         solid(0,0,.3,40,12,3,0x372b27,.91);
         solid(0,5,1,29,8,1.3,0x85634c);
@@ -286,6 +287,18 @@ function createRoom(canvas) {
         solid(0,0,42,42,13,1.3,0xae7d50);
         solid(0,0,43,42,13,5,0x353342,.64);
         solid(0,0,48,32,6,2,0x98694b,.83);
+        // Swing both leaves away from the hero. Keep the entrance open
+        // throughout interaction range without advancing the journey.
+        const distance=Math.hypot(x-read(8),z-read(9));
+        const open=still?Number(nearPoint()):Math.max(0,Math.min(1,(65-distance)/34));
+        solid(0,-5,2,27,1,34,nearPoint()?0x6f9caa:0x243847);
+        for(const side of [-1,1]){
+            at(gateX+side*13*cos(turn),gateZ-side*13*sin(turn),turn-side*open*1.32);
+            for(let i=0;i<4;i++)
+                solid(-side*(1.6+3.2*i),0,3,3,2.1,33,i%2?0x54312a:0x77432c);
+            for(const h of [7,30])solid(-side*6,0,h,13,3,2,0x302834);
+            solid(-side*10,2,16,2,2,4,0xffbf5a);
+        }
         at();
     }
     function objective(t,still) {
@@ -293,7 +306,7 @@ function createRoom(canvas) {
         if(!j) return;
         at();
         if(j.place==='驿站'){
-            if(beat===1)northPassage(...j.point);
+            if(beat===1)northPassage(...j.point,still);
             traveller(112,104,false,t,still);
             if(beat===11)traveller(145,95,true,t,still);
         }
