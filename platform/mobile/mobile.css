@@ -178,3 +178,9 @@ body.supper .hud{display:none}
 @media(orientation:portrait){
  body.supper #field.interior{transform:scale(1.55)}
 }
+
+/* A break in the two brackets distinguishes a live counter from the
+   outer gold timer for the thrown lamp. Neither changes the hit area. */
+#pulse.counter{--wash:#0b6b65;--edge:#a6fff2;color:#edfffc;box-shadow:0 0 12px #41fee484}
+#pulse.counter::before{content:"";position:absolute;inset:-8px;border:3px solid #94ffdf;
+ border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;pointer-events:none}

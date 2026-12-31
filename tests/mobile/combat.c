@@ -417,8 +417,64 @@ static void lantern_test(void)
     puts("PASS buffered throw keeps its own aim while living aim is released or turned");
 }
 
+static void coverage_test(void)
+{
+    setup(36,0);
+    Monster *m = &w->mon[0];
+    Lamp *l = &w->lamp;
+    assert(lamp_covers(w,m));
+    m->windup = MAX(1,l->lift) + PULSE_WIND;
+    assert(lamp_counter(w,m));
+    --m->windup;
+    assert(!lamp_counter(w,m));
+    ++m->windup;
+    w->h.dodge_t = 1;
+    assert(!lamp_counter(w,m));
+    w->h.dodge_t = 0;
+    ++m->x;
+    assert(!lamp_covers(w,m));
+    l->x = m->x - FX(50);
+    l->y = m->y;
+    l->wide = true;
+    l->lift = 3;
+    assert(lamp_covers(w,m));
+    m->windup = 4;
+    assert(!lamp_counter(w,m));
+    m->windup = 5;
+    assert(lamp_counter(w,m));
+    l->pending = LAMP_PULSE;
+    assert(!lamp_counter(w,m));
+    l->pending = 0;
+    ++m->x;
+    assert(!lamp_covers(w,m));
+    --m->x;
+    l->lift = 0;
+    l->life = 2;
+    assert(lamp_covers(w,m));
+    l->life = 1;
+    assert(!lamp_covers(w,m));
+    puts("PASS local and linked pulse boundaries, flight, wide field and last life");
+}
+
 static void lane_test(void)
 {
+    setup(30,0);
+    w->lane = 1;
+    w->lane_x = w->h.x;
+    w->lane_y = w->h.y;
+    w->lane_dx = FX(60);
+    w->lane_dy = 0;
+    w->h.y += FX(LANE_HALF);
+    assert(sentinel_inside(w));
+    ++w->h.y;
+    assert(!sentinel_inside(w));
+    --w->h.y;
+    w->h.x += FX(60);
+    assert(sentinel_inside(w));
+    ++w->h.x;
+    assert(!sentinel_inside(w));
+    w->h.x = w->lane_x-1;
+    assert(!sentinel_inside(w));
     for(int sidestep=0; sidestep<2; ++sidestep){
         setup(38,0);
         w->chapter = w->tower = true;
@@ -435,6 +491,7 @@ static void lane_test(void)
         }
         command(0,0);
         assert(w->lane == 2 && !m->windup && w->lane_end > w->tick);
+        assert(!sentinel_inside(w));
         assert((w->lane_open_until > w->tick) == sidestep);
         if(sidestep) assert(w->h.hp == hp && !w->tower_impact && m->stun == LANE_OPEN);
         else assert(w->h.hp < hp && w->tower_impact == w->tick);
@@ -551,6 +608,7 @@ int main(void)
     crowded_blades();
     blade_circle();
     lantern_test();
+    coverage_test();
     lane_test();
     chapter_finishers();
     weapons(false);

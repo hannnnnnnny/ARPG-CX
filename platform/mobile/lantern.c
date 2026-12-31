@@ -46,6 +46,31 @@ static void launch(World *w)
     l->throw_cd = 66;
 }
 
+static bool in_field(const World *w, const Monster *m, fx x, fx y, int radius)
+{
+    return m->alive && within(m->x-x, m->y-y, radius) &&
+           body_line_clear(w, x, y, m->x, m->y, 1);
+}
+
+/* The next pulse arms after lamp_update advances flight and life.
+ * At life=1 it will instead be a normal close-range cast. */
+bool lamp_covers(const World *w, const Monster *m)
+{
+    const Lamp *l = &w->lamp;
+    if (l->lift || l->life > 1) return in_field(w, m, l->x, l->y, lamp_radius(l));
+    return in_field(w, m, w->h.x, w->h.y, LAMP_RADIUS);
+}
+
+/* The hero acts before the sentinel, so a tie interrupts. A live
+ * roll can change the origin; never promise a hit at its current point. */
+bool lamp_counter(const World *w, const Monster *m)
+{
+    const Lamp *l = &w->lamp;
+    return !w->h.dodge_t && !m->freeze && !l->wind && !l->pending &&
+           !l->pulse_cd && !l->travel && m->windup >= MAX(1, l->lift) + PULSE_WIND &&
+           lamp_covers(w,m);
+}
+
 static void resolve(World *w, Profile *p, bool pulse)
 {
     Lamp *l = &w->lamp;
@@ -54,8 +79,7 @@ static void resolve(World *w, Profile *p, bool pulse)
     l->hit_count = 0;
     for (int i = 0; i < w->nmon; ++i) {
         Monster *m = &w->mon[i];
-        if (!m->alive || !within(m->x-l->x, m->y-l->y, lamp_radius(l)) ||
-            !body_line_clear(w, l->x, l->y, m->x, m->y, 1))
+        if (!in_field(w, m, l->x, l->y, lamp_radius(l)))
             continue;
         ++l->hit_count;
         deal_damage(w, p, i, &hit);
@@ -146,7 +170,7 @@ void lamp_update(World *w, Profile *p, bool rolling)
             }
             l->from_x = w->h.x;
             l->from_y = w->h.y;
-            l->wind = 2;
+            l->wind = PULSE_WIND;
             l->pulse_cd = 42;
             l->pending = 0;
         }
@@ -159,6 +183,18 @@ void sentinel_open(World *w, Monster *m)
     w->lane = 2;
     w->lane_open_until = w->tick + LANE_OPEN;
     m->stun = MAX(m->stun, LANE_OPEN);
+}
+
+/* Preview and impact use the same closed strip, down to the last
+ * fixed-point unit. Keep the painted warning locked after a sidestep. */
+bool sentinel_inside(const World *w)
+{
+    if (w->lane != 1) return false;
+    int64_t dx = FX_TO_INT(w->lane_dx), dy = FX_TO_INT(w->lane_dy);
+    int64_t x = w->h.x - w->lane_x, y = w->h.y - w->lane_y;
+    int64_t length2 = dx*dx + dy*dy, forward = x*dx + y*dy, across = x*dy - y*dx;
+    return forward >= 0 && forward <= length2*FX_ONE &&
+          across*across <= length2*FX(LANE_HALF)*FX(LANE_HALF);
 }
 
 /* Once, at 60% life, commit to a straight strip. Capture the endpoints in
@@ -183,11 +219,7 @@ bool sentinel_lane(World *w, Monster *m, bool *inside)
     if (!m->windup) {
         w->lane = 2; /* cancelled, no release */
     } else if (m->windup == 1) {
-        int64_t dx = FX_TO_INT(w->lane_dx), dy = FX_TO_INT(w->lane_dy);
-        int64_t x = w->h.x - w->lane_x, y = w->h.y - w->lane_y;
-        int64_t length2 = dx*dx + dy*dy, forward = x*dx + y*dy, across = x*dy - y*dx;
-        *inside = forward >= 0 && forward <= length2*FX_ONE &&
-                  across*across <= length2*FX(LANE_HALF)*FX(LANE_HALF);
+        *inside = sentinel_inside(w);
         w->lane = 2;
         w->lane_end = w->tick + 6;
     }
