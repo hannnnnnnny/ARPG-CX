@@ -10,7 +10,7 @@ body,main{margin:0;height:100dvh;overflow:hidden;background:#0b1015;color:#f6e9c
 main{position:relative;isolation:isolate}
 button{display:grid;place-items:center;align-content:center;cursor:pointer;color:inherit;background:none;
  font:inherit;outline-offset:2px;border:0;padding:0;min-height:42px;text-shadow:0 2px 4px #000}
-button:focus-visible{outline:2px solid #ffe39d}
+button:focus-visible,.pad-nav button:focus{outline:2px solid #ffe39d}
 button:active,.on{filter:brightness(1.55)}
 button:disabled{opacity:.52}
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

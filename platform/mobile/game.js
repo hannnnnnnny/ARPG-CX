@@ -98,7 +98,17 @@ function hud() {
 function activate(id, fn) {
     const b = $(id);
     let down = null, epoch;
-    b.onpointerdown = e => { down = e.pointerId; epoch = inputEpoch; };
+    b.onpointerdown = e => {
+        // Touch releases can replace the entire panel before the browser
+        // sends its compatibility mousedown. Do not focus the new button
+        // underneath (e.g. the overwrite option after leaving the tower).
+        if (e.pointerType === 'touch') {
+            e.preventDefault();
+            b.focus({preventScroll:true});
+        }
+        down = e.pointerId;
+        epoch = inputEpoch;
+    };
     b.onpointercancel = () => down = null;
     b.onpointerup = e => {
         if (room && epoch === inputEpoch && down === e.pointerId) {
@@ -214,7 +224,6 @@ function choose(id) {
 
 function pauseMenu() {
     show('pause');
-    nav = Array.from($('modal').querySelectorAll('button')).indexOf($('guide'));
     $('guide').focus({preventScroll:true});
 }
 
@@ -223,6 +232,8 @@ function pause() {
 }
 
 activate('use', interact);
+// Hand the next Space back to movement/combat after a header tap.
+$('mute').addEventListener('click', () => $('mute').blur());
 $('pause').onclick = pause;
 for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
     const b = $(name);
@@ -280,9 +291,18 @@ pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => {
 };
 
 onkeydown = e => {
-    if (!room || e.repeat) return;
+    if (!room) return;
+    // A focused header control owns its activation. A keyboard press on
+    // 音效 must never double as a weapon selection or a dialogue reply.
+    if ((e.code === 'Enter' || e.code === 'Space') &&
+        (document.activeElement === $('mute') || document.activeElement === $('pause'))) {
+        e.preventDefault();
+        if (!e.repeat) document.activeElement.click();
+        return;
+    }
     const bit = keys[e.code];
     if (bit || e.code === 'Enter') e.preventDefault();
+    if (e.repeat) return;
     if (mode!=='play' && (e.code === 'Enter' || e.code === 'Space')
         && $('modal').contains(document.activeElement) && document.activeElement.matches('button')) {
         document.activeElement.click();

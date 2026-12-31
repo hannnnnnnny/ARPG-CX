@@ -117,7 +117,9 @@ function saveStop() {
 function offerResume() {
     const stop = readStop();
     const modal = $('modal');
-    modal.querySelector('p').outerHTML='<button id=trial>北塔试招　›</button>';
+    // Keep tab order and the controller's first action in visual order.
+    modal.querySelector('p').remove();
+    modal.insertAdjacentHTML('beforeend','<button id=trial>北塔试招　›</button>');
     activate('trial',()=>show('duel'));
     modal.insertAdjacentHTML('beforeend', '<div class=saves>' +
         (stop ? '<button id=resume></button>' : '') +

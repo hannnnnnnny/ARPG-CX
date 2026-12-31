@@ -240,12 +240,15 @@ async function run(browser,url,width,height,leap) {
     await page.keyboard.press('p');
     await tap('back');
     assert.equal((await tick()).mode,'start');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'', 'tower exit must not focus overwrite');
     const button=async (mask,axes=[0,0,0,0])=>page.evaluate(({mask,axes})=>{
         const gp={mapping:'standard',axes,buttons:Array.from({length:16},(_,i)=>({pressed:!!(mask&1<<i)}))};
         Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[gp]});
         window.step();
         return mode;
     },{mask,axes});
+    await button(0);
+    await button(1<<13); // move down from the weapon row to 北塔试招
     await button(0);
     assert.equal(await button(1),'duel');
     assert.equal(await button(1),'duel'); // opening press cannot toggle the cord
