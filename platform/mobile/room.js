@@ -489,6 +489,10 @@ function createRoom(canvas) {
     // Blade sections meet along a steel spine. The tip never grows to
     // fake range. The short glint beyond it depicts the shock edge.
     function blade(x,z,h,length,slope,wide,hot){
+        // Pitch the blade around the guard in its own plane. A shear
+        // would stretch a sheathed-length knife into a sword at rest.
+        const reach=length-2, scale=1/Math.hypot(reach,slope);
+        const forward=reach*scale, up=slope*scale;
         const r=wide?4.6:1.75;
         const edge=hot?(wide?0xffd693:0xc9fff9):0xe4edf2;
         link(x,z-5,h,x,z+3,h,1,1,0x683828);
@@ -496,7 +500,8 @@ function createRoom(canvas) {
         solid(x,z-5,h-1,3,3,2,gold,.86,6);
         for(const q of [-1,1]){
             const c=q===1?edge:0x75889c;
-            const point=(w,v,y,tint)=>vertex(x+w,z+2+v*(length-2),h+y+slope*v,tint);
+            const point=(w,v,y,tint)=>vertex(x+w,
+                z+2+v*reach*forward-y*up,h+v*reach*up+y*forward,tint);
             const tip=wide?-r*.85:0;
             const w=wide&&q<0?1.29:.84;
             point(0,0,1.2,c);point(q*r*.64,0,0,c);point(q*r*w,.79,0,c);
