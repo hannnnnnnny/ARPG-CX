@@ -3,13 +3,12 @@
 const skillTouches=new Map();
 let pointerAim=null, lastAim=null, order=0, arrowAim=0;
 const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
-let controller=null, padButtons=0, blockPad=false, nav=-1;
+let controller=null, padButtons=0, blockPad=false;
 function resetIntent(){
     pointerAim=lastAim=null;
     skillTouches.clear();
     $('atk').removeAttribute('data-direction');
     order=arrowAim=0;
-    nav=-1;
     blockPad=true;
     if(w)w.lamp(-1,0);
 }
@@ -81,12 +80,16 @@ function pollController(){
     if(mode!=='play'){
         const menu=$('modal').querySelectorAll('button:not(:disabled)');
         if(!menu.length)return;
+        // A tap or Tab key can change the selection between controller
+        // samples. Confirm the actual focused button, never a stale index.
+        const selected=Array.prototype.indexOf.call(menu,document.activeElement);
+        let index=Math.max(0,selected);
         if(edge&0xf000){
             const delta=edge&0x5000?-1:1;
-            nav=(Math.max(0,nav)+delta+menu.length)%menu.length;
-            menu[nav].focus({preventScroll:true});
+            index=(index+delta+menu.length)%menu.length;
+            menu[index].focus({preventScroll:true});
         }
-        if(edge&1)menu[Math.max(0,nav)]?.click();
+        if(edge&1)menu[index].click();
         return;
     }
     if(edge&512){pause();return;}

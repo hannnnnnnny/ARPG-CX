@@ -214,7 +214,6 @@ function choose(id) {
 
 function pauseMenu() {
     show('pause');
-    nav = Array.from($('modal').querySelectorAll('button')).indexOf($('guide'));
     $('guide').focus({preventScroll:true});
 }
 
