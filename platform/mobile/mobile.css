@@ -166,3 +166,15 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
  .arms small,.option small{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#hp{transition:none}}
+
+/* Keep the meal visible beside the result and replay actions. */
+body.supper .hud{display:none}
+@media(orientation:landscape){
+ body.supper #deck{width:50%;left:auto;right:0}
+ body.supper #modal{padding:16px;background:linear-gradient(90deg,transparent,#070d16ef 12%,#060a11)}
+ body.supper #field{transform:translateX(-23%) scale(1.35)}
+ body.supper h2{font-size:18px}
+}
+@media(orientation:portrait){
+ body.supper #field.interior{transform:scale(1.55)}
+}

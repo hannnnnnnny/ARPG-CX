@@ -190,13 +190,31 @@ function createRoom(canvas) {
             edge(i,.04,trim);edge(i,.12,trim);edge(i+1,.07,trim);
         }
     }
+    function seat(x,z){
+        at(x,z);
+        shadow(9);
+        for(const q of [-1,1])for(const k of [-1,1])
+            link(5*q,4*k,.4,4*q,3*k,7,1.1,1.5,0x774123);
+        solid(0,0,6,14,12,2.2,0x9a582b,1,8);
+        solid(0,0,8,13,11,1.2,0xc9874b,.9,8);
+    }
     function traveller(x,z,child,t,still){
-        at(x,z,child?-.65:-1.15);
+        const seated=beat===11;
+        if(seated)seat(x,z);
+        at(x,z,seated?Math.atan2(160-x,81-z):child?-.65:-1.15);
         const coat=child?0x516635:0x823239;
         const h=(child?13:20)+(still?0:.52*sin(t*.12));
-        shadow(14);
-        solid(0,0,.4,17,14,h*.63,coat,.48,10);
-        solid(0,0,1.4,17,14,1.1,0xc48245,.94,10);
+        if(seated){
+            for(const q of [-1,1]){
+                link(q*2,0,10,q*3,7,9,3,2.4,coat);
+                link(q*3,7,9,q*3,8,2,2,1.6,0x542f24);
+                solid(q*3,9,1,4,6,2,0x392429);
+            }
+        }else{
+            shadow(14);
+            solid(0,0,.4,17,14,h*.63,coat,.48,10);
+            solid(0,0,1.4,17,14,1.1,0xc48245,.94,10);
+        }
         solid(0,0,h*.51,8,7,h*.49,coat,1.48,8);
         solid(0,0,h*.55,10,9,2,0x503323,.93,8);
         solid(0,0,h-4,16,11,5,0xba774a,.55,10);
@@ -212,7 +230,7 @@ function createRoom(canvas) {
             solid(q*1.7,5.7,h+2,1,1,1.1,0x472021);
             solid(q*4,3,h-4,2.2,2,9,0x4b2521,1,6);
         }
-        if(!child) lantern(-8,5,h-14);
+        if(!child) lantern(-8,seated?-1:5,h-14);
         at();
     }
     // Black premultiplied contact penumbra. The red sentinel selects
@@ -313,14 +331,42 @@ function createRoom(canvas) {
         }
         at();
     }
+    function supper(t,still){
+        at(160,81);
+        shadow(20);
+        for(const q of [-1,1]){
+            for(const k of [-1,1])solid(9*q,k*7,0,4,4,10,0x693921,1.2,6);
+            link(9*q,-7,4,9*q,7,4,1,1,0x9a572f);
+        }
+        solid(0,0,9,36,31,2,0x763921,1,12);
+        solid(0,0,11,36,31,1.5,0xb77239,.96,12);
+        ring(0,0,12.6,14,1.1,0x6c3723,0,tau,12);
+        // The letter at the wharf mentions cold soup. The last bowl
+        // appears only when the courier accepts the empty seat.
+        for(const [x,z] of [[-4,-7],[10,1],[-9,4]]){
+            if(x===-9&&mode!=='win')continue;
+            solid(x,z,12.7,4,4,2.6,0xd8bf90,1.9,9);
+            solid(x,z,15.3,6.3,6.3,.3,0xe88e36,1,9);
+            diamond(x+1,z,15.7,1.2,0x7e963a);
+            if(!still)for(let k=0;k<3;k++){
+                const u=(t*.017+k/3)%1;
+                diamond(x+sin(u*6+t*.06),z,16+u*9,.86*(1-u),0xffedc6);
+            }
+        }
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
         at();
         if(j.place==='驿站'){
             if(beat===1)northPassage(...j.point,still);
-            traveller(112,104,false,t,still);
-            if(beat===11)traveller(145,95,true,t,still);
+            if(beat===11){
+                seat(...j.point);
+                supper(t,still);
+                traveller(154,60,false,t,still);
+                traveller(182,81,true,t,still);
+            }else traveller(112,104,false,t,still);
         }
         if(beat===3||beat===4) {
             at(227,76,-.27);
@@ -365,7 +411,7 @@ function createRoom(canvas) {
                 traveller(229,111,true,t,still);
             }
         }
-        if(!j.point) return;
+        if(!j.point||beat===11&&mode==='win') return;
         const [x,z]=j.point;
         const lift=still?0:sin(t*.16)*1.8;
         // Lift the doorway marker clear of both the lintel and a player
@@ -544,6 +590,21 @@ function createRoom(canvas) {
             blade(grip,d,h,length,pitch,heavy,hot&&active);
             at(x,z,m.yaw);
         }
+    }
+    // A still ending pose, independent of the last gait or dodge. Do
+    // not move the simulated hero or retain an attack animation.
+    function sitDown(){
+        const [x,z]=current().point;
+        at(x,z,Math.atan2(160-x,81-z));
+        const seated={lean:2,sway:0,weight:0,dodge:0};
+        for(const q of [-1,1]){
+            link(3*q,0,12,4*q,8,10,3,2.4,0x3d4150);
+            link(4*q,8,10,4*q,9,2,2.4,1.8,0x634238);
+            solid(4*q,10,0,4.4,7,2.6,0x342526,.8,7);
+            arm(q,seated,-6,4*q,11,15);
+        }
+        harness(seated,-6,0,false);
+        at();
     }
     const pose=courierMotion();
     function knight(s,t,alpha,still) {
@@ -1056,7 +1117,8 @@ function createRoom(canvas) {
         }
         n=0;
         if(chapter&&!exploring())groundSigns(scene,alpha,still);
-        knight(scene,t,alpha,still);
+        if(chapter&&beat===11&&mode==='win')sitDown();
+        else knight(scene,t,alpha,still);
         for(let i=16;scene[i];i+=16){
             if(scene[i]<=3) foe(scene,i,t,still);
             else effect(scene,i,t,still);

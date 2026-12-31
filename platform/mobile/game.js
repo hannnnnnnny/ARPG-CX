@@ -151,6 +151,7 @@ function show(s) {
     presentedTick = -1;
     acc = 0;
     document.body.dataset.stage = s;
+    document.body.classList.toggle('supper', chapter && beat === 11 && s === 'win');
     $('controls').hidden = s !== 'play';
     $('modal').hidden = s === 'play';
     $('pause').disabled = s !== 'play';
