@@ -161,6 +161,18 @@ void sentinel_open(World *w, Monster *m)
     m->stun = MAX(m->stun, LANE_OPEN);
 }
 
+/* Preview and impact use the same closed strip, down to the last
+ * fixed-point unit. Keep the painted warning locked after a sidestep. */
+bool sentinel_inside(const World *w)
+{
+    if (w->lane != 1) return false;
+    int64_t dx = FX_TO_INT(w->lane_dx), dy = FX_TO_INT(w->lane_dy);
+    int64_t x = w->h.x - w->lane_x, y = w->h.y - w->lane_y;
+    int64_t length2 = dx*dx + dy*dy, forward = x*dx + y*dy, across = x*dy - y*dx;
+    return forward >= 0 && forward <= length2*FX_ONE &&
+          across*across <= length2*FX(LANE_HALF)*FX(LANE_HALF);
+}
+
 /* Once, at 60% life, commit to a straight strip. Capture the endpoints in
  * whole ground pixels so the projected rectangle is exactly the test area.
  * The standard windup handles stuns, freezing, interrupts and damage. */
@@ -183,11 +195,7 @@ bool sentinel_lane(World *w, Monster *m, bool *inside)
     if (!m->windup) {
         w->lane = 2; /* cancelled, no release */
     } else if (m->windup == 1) {
-        int64_t dx = FX_TO_INT(w->lane_dx), dy = FX_TO_INT(w->lane_dy);
-        int64_t x = w->h.x - w->lane_x, y = w->h.y - w->lane_y;
-        int64_t length2 = dx*dx + dy*dy, forward = x*dx + y*dy, across = x*dy - y*dx;
-        *inside = forward >= 0 && forward <= length2*FX_ONE &&
-                  across*across <= length2*FX(LANE_HALF)*FX(LANE_HALF);
+        *inside = sentinel_inside(w);
         w->lane = 2;
         w->lane_end = w->tick + 6;
     }

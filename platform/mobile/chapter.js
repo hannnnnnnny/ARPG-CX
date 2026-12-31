@@ -241,6 +241,7 @@ function chapterControls() {
     if (beat===8) {
         if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
         if (read(76)) return label($('hint'),'守卫露出破绽 · 趁青环反击');
+        if (read(63)&&!read(86)) return label($('hint'),'已离开裂地红线 · 等落击再反攻');
         if (read(63)) return label($('hint'),read(49)?'裂地 · 侧移出红线':'裂地 · 侧移出红线，或用第二招打断');
         if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
         if (read(39)) return label($('hint'),read(77)?'裂地命中 · 拉开距离':'重击落地 · 趁机反击');

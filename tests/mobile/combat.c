@@ -419,6 +419,23 @@ static void lantern_test(void)
 
 static void lane_test(void)
 {
+    setup(30,0);
+    w->lane = 1;
+    w->lane_x = w->h.x;
+    w->lane_y = w->h.y;
+    w->lane_dx = FX(60);
+    w->lane_dy = 0;
+    w->h.y += FX(LANE_HALF);
+    assert(sentinel_inside(w));
+    ++w->h.y;
+    assert(!sentinel_inside(w));
+    --w->h.y;
+    w->h.x += FX(60);
+    assert(sentinel_inside(w));
+    ++w->h.x;
+    assert(!sentinel_inside(w));
+    w->h.x = w->lane_x-1;
+    assert(!sentinel_inside(w));
     for(int sidestep=0; sidestep<2; ++sidestep){
         setup(38,0);
         w->chapter = w->tower = true;
@@ -435,6 +452,7 @@ static void lane_test(void)
         }
         command(0,0);
         assert(w->lane == 2 && !m->windup && w->lane_end > w->tick);
+        assert(!sentinel_inside(w));
         assert((w->lane_open_until > w->tick) == sidestep);
         if(sidestep) assert(w->h.hp == hp && !w->tower_impact && m->stun == LANE_OPEN);
         else assert(w->h.hp < hp && w->tower_impact == w->tick);

@@ -483,6 +483,7 @@ API(readout)(int key)
     case 83: return BREAK_REACH;
     case 84: return !w->weapon_heavy && touch_next_links(w)
                     ? (TWIN_WINDOW - (w->tick - w->last_contact)) * 360 / TWIN_WINDOW : 0;
+    case 86: return sentinel_inside(w);
     case 85: return w->tick < flask_until ? flask_result : 0;
     default: return 0;
     }
