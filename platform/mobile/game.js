@@ -82,8 +82,11 @@ function hud() {
         (cd ? ' ' + (cd / 30).toFixed(1) + 's' : ' · ' + ready) : '') : mode === 'start' && !chapter ? '' : weapons[heavy]);
     label($('roll').lastElementChild, d ? (d / 30).toFixed(1) + 's' : '闪避');
     $('roll').style.opacity = d ? .54 : 1;
-    label($('heal'), '药水 ' + read(5));
-    $('heal').style.opacity = read(5) ? 1 : .4;
+    const flask=read(85);
+    label($('heal'), ['药水 '+read(5),'已回血','已满血','已用尽'][flask]);
+    $('heal').style.opacity = flask || read(5) ? 1 : .4;
+    $('heal').classList.toggle('drank',flask===1);
+    $('hp').classList.toggle('drank',flask===1);
     if (chapter) return chapterControls();
     if (mode !== 'play') return;
     const hints = ['金标可命中 · 离开红圈再反击', '贴近破势 · 打断红圈可得护盾', '对齐敌人 · 横移改变回刃路线'];
