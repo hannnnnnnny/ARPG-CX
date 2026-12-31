@@ -9,6 +9,7 @@ function resetIntent(){
     skillTouches.clear();
     $('atk').removeAttribute('data-direction');
     order=arrowAim=0;
+    $('modal').classList.remove('pad-nav');
     blockPad=true;
     if(w)w.lamp(-1,0);
 }
@@ -83,6 +84,7 @@ function menuNeighbour(menu,from,edge){
     }
     return best;
 }
+$('modal').addEventListener('pointerdown',()=>$('modal').classList.remove('pad-nav'));
 function pollController(){
     controller=null;
     if(!chapter||!room||!navigator.getGamepads)return;
@@ -109,6 +111,8 @@ function pollController(){
         if(edge&0xf000){
             selected=menuNeighbour(menu,selected,edge);
             selected.focus({preventScroll:true});
+            // A preceding tap can suppress :focus-visible in Chromium.
+            $('modal').classList.add('pad-nav');
         }
         if(edge&1)selected.click();
         return;
