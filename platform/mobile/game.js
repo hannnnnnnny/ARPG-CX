@@ -47,7 +47,7 @@ window.addEventListener('resize', () => {
     landscape=innerWidth>innerHeight;
     // A captured contact still uses the old button origin after rotation.
     // Ignore mere toolbar resizes and require fresh touches on a new layout.
-    if(turned&&chapter&&(stick!==null||held.size||skillTouches.size||lastAim))
+    if(turned&&chapter&&(stick!==null||held.size||skillTouches.size||lastAim||cursor||firing!==null))
         clearControls();
     if (room && read) { room.resize(); paint(); }
 });
@@ -154,6 +154,7 @@ function show(s) {
         panel(walk?'沿途互动':'战斗操作',
             (walk ? '靠近金标，点右侧互动键' :
                 '按住普攻，拖动瞄准 · 投灯后接'+(stepMode?'跃灯冲向灯心':'收索拉近敌人'))+
+            (!walk&&desktopControls.matches?'<br><strong>鼠标</strong>　移动瞄准 · 按住左键连续攻击':'')+
             '<br><strong>键盘</strong>　WASD 移动 · Shift 闪避'+
             (walk?' · 空格互动':'<br>空格攻击 · IJKL 瞄准 · Q 药水 · E 投灯 → R')+
             '<br><strong>手柄</strong>　左杆移动 · B 闪避'+
@@ -337,7 +338,7 @@ function loop(now) {
         pollController();
         if (mode !== 'play') continue;
         direct();
-        let raw = keyboard | taps | (controller?.attack||0);
+        let raw = keyboard | taps | (firing!==null?A:0) | (controller?.attack||0);
         for (const b of held.values()) raw |= b;
         // One fresh roll press can land up to two updates early. Never
         // buffer a basic attack or auto-repeat a held roll.
@@ -443,7 +444,7 @@ function loop(now) {
         requestAnimationFrame(loop);
     } catch (e) {
         $('modal').textContent = room ? '游戏未能加载，请重新打开。'
-            : '此浏览器无法启动 WebGL 3D，请用支持 WebGL 的 Safari 打开。';
+            : '此浏览器无法启动 WebGL 3D，请检查显卡驱动和 WebGL 支持。';
         console.error(e);
     }
 })();
