@@ -1,14 +1,14 @@
 // Directions are expressed in ground units. Screen Y is foreshortened by
 // the fixed camera. Tapping keeps the original assisted targeting.
 const skillTouches=new Map();
-let pointerAim=null, lastAim=null, order=0, arrowAim=0;
+let pointerAim=null, lastAim=null, order=0, arrowAim=0, releasedAim=0;
 const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
 let controller=null, padButtons=0, blockPad=false;
 function resetIntent(){
     pointerAim=lastAim=null;
     skillTouches.clear();
     $('atk').removeAttribute('data-direction');
-    order=arrowAim=0;
+    order=arrowAim=releasedAim=0;
     $('modal').classList.remove('pad-nav');
     blockPad=true;
     if(w)w.lamp(-1,0);
@@ -127,7 +127,11 @@ function pollController(){
 }
 function direct(){
     const a=pointerAim||lastAim;
-    const dx=((arrowAim>>1&1)-(arrowAim&1))*100,dy=((arrowAim>>3&1)-(arrowAim>>2&1))*100;
+    // Preserve only the pending press. A new live direction supersedes
+    // the release, and the next tick returns to normal aim immediately.
+    const aim=arrowAim||((taps&A)||(order&1)?releasedAim:0);
+    releasedAim=0;
+    const dx=((aim>>1&1)-(aim&1))*100,dy=((aim>>3&1)-(aim>>2&1))*100;
     const manual=a&&(a.dx||a.dy)?a:dx||dy?{dx,dy}:controller;
     if(chapter){
         const active=!exploring();
