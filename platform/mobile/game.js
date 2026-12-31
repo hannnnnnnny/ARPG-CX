@@ -365,7 +365,7 @@ onkeyup = e => {
     if (direction && (arrowAim&direction)) {
         // Keyup can arrive after Space/E but before the 30 Hz sample.
         // Keep both axes of a diagonal when the keys lift together.
-        if (!releasedAim && (pendingStrike()||(order&1))) releasedAim=arrowAim;
+        if (!releasedAim && (pendingStrike()||pendingThrow())) releasedAim=arrowAim;
         arrowAim &= ~direction;
     }
 };
