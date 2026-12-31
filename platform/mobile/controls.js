@@ -1,12 +1,17 @@
 // Directions are expressed in ground units. Screen Y is foreshortened by
 // the fixed camera. Tapping keeps the original assisted targeting.
 const skillTouches=new Map();
+// Each skill allows one live pointer. Keep its unsampled request
+// separate from completed taps, keypresses and controller edges.
+let touchOrder=0;
+function pendingThrow(){return (order|touchOrder)&1;}
 let pointerAim=null, lastAim=null, order=0, arrowAim=0, releasedAim=0;
 const directionKeys={KeyJ:1,KeyL:2,KeyI:4,KeyK:8};
 let controller=null, padButtons=0, blockPad=false;
 function resetIntent(){
     pointerAim=lastAim=null;
     skillTouches.clear();
+    touchOrder=0;
     $('atk').removeAttribute('data-direction');
     order=arrowAim=releasedAim=0;
     $('modal').classList.remove('pad-nav');
@@ -36,7 +41,7 @@ function aimRelease(e,cancel){
     $('atk').removeAttribute('data-direction');
     // The aiming thumb can lift just after a second finger throws,
     // several ticks after the original attack press was consumed.
-    if(!cancel && ((taps&A)||(order&1)))lastAim=pointerAim;
+    if(!cancel && (pendingStrike()||pendingThrow()))lastAim=pointerAim;
     pointerAim=null;
 }
 function skillButton(id,code){
@@ -46,12 +51,13 @@ function skillButton(id,code){
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
         skillTouches.set(code,e.pointerId);
-        order|=code;
+        touchOrder|=code;
         b.classList.add('on');
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
         if(e.pointerId!==skillTouches.get(code))return;
-        if(e.type!=='pointerup')order&=~code;
+        if(e.type==='pointerup')order|=touchOrder&code;
+        touchOrder&=~code;
         skillTouches.delete(code);
         b.classList.remove('on');
     };
@@ -128,7 +134,9 @@ function pollController(){
     controller={mx,my,dx,dy,attack:buttons&4?A:0};
 }
 function direct(){
-    const pending=(taps&A)||(order&1);
+    order|=touchOrder;
+    touchOrder=0;
+    const pending=pendingStrike()||pendingThrow();
     const a=pointerAim||(pending?lastAim:null);
     // Preserve only the pending press. A new live direction supersedes
     // the release, and the next tick returns to normal aim immediately.

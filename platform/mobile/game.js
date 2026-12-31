@@ -4,6 +4,15 @@ let w, read, mode = 'boot', stick = null, x = 0, y = 0;
 let taps = 0, keyboard = 0, prev = 0, acc = 0, earlyRoll = false;
 const held = new Map(), A = 4096, D = 4194304, H = 262144;
 const pressedKeys = new Set();
+// Until sampled or released, each pointer owns only its own press.
+// Completed taps and keyboard presses survive cancellation of another finger.
+const freshTouches = new Map();
+const rollTouches = new Set();
+function pendingStrike() {
+    if (taps & A) return true;
+    for (const bit of freshTouches.values()) if (bit === A) return true;
+    return false;
+}
 const keys = {
     KeyW: 4, KeyS: 8, KeyA: 1, KeyD: 2, ArrowUp: 4, ArrowDown: 8,
     ArrowLeft: 1, ArrowRight: 2, Space: A, Digit1: A, ShiftLeft: D, ShiftRight: D, KeyQ: H
@@ -23,6 +32,8 @@ function clearControls() {
     earlyRoll = false;
     clearPad();
     held.clear();
+    rollTouches.clear();
+    freshTouches.clear();
     document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
 }
 
@@ -253,7 +264,7 @@ for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
         held.set(e.pointerId, bit);
-        taps |= bit;
+        freshTouches.set(e.pointerId, bit);
         b.classList.add('on');
     };
     function finish(e, cancelled) {
@@ -261,13 +272,9 @@ for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
         // sub-tick tap, but never replay a cancelled or stolen pointer.
         if(bit===A)aimRelease(e,cancelled);
         if (!held.delete(e.pointerId)) return;
-        if (![...held.values()].includes(bit)) {
-            if (cancelled && !(keyboard & bit)) {
-                taps &= ~bit;
-                if (bit === D) earlyRoll = false;
-            }
-            b.classList.remove('on');
-        }
+        if (freshTouches.delete(e.pointerId) && !cancelled) taps |= bit;
+        if (rollTouches.delete(e.pointerId) && !cancelled) earlyRoll = true;
+        if (![...held.values()].includes(bit)) b.classList.remove('on');
     }
     b.onpointerup = e => finish(e, false);
     b.onpointercancel = b.onlostpointercapture = e => finish(e, true);
@@ -356,7 +363,7 @@ onkeyup = e => {
     if (direction && (arrowAim&direction)) {
         // Keyup can arrive after Space/E but before the 30 Hz sample.
         // Keep both axes of a diagonal when the keys lift together.
-        if (!releasedAim && ((taps&A)||(order&1))) releasedAim=arrowAim;
+        if (!releasedAim && (pendingStrike()||pendingThrow())) releasedAim=arrowAim;
         arrowAim &= ~direction;
     }
 };
@@ -380,10 +387,18 @@ function loop(now) {
         // One fresh roll press can land up to two updates early. Never
         // buffer a basic attack or auto-repeat a held roll.
         const cd = read(4);
-        if ((taps & D) && cd > 1 && cd <= 3) earlyRoll = true;
-        if (earlyRoll) {
+        if (cd > 1 && cd <= 3) {
+            if (taps & D) earlyRoll = true;
+            for (const [id, bit] of freshTouches) if (bit === D) rollTouches.add(id);
+        }
+        freshTouches.clear();
+        if (earlyRoll || rollTouches.size) {
             if (cd > 1) raw &= ~D;
-            else { raw |= D; earlyRoll = false; }
+            else {
+                raw |= D;
+                earlyRoll = false;
+                rollTouches.clear();
+            }
         }
         taps = 0;
         if (exploring()) raw &= ~(A | H);
