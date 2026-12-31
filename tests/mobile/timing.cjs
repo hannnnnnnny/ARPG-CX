@@ -123,6 +123,27 @@ async function test(browser, url, width, height) {
         assert.equal(released.attack, 0);
         console.log(width, 'stick cancel, two-tick roll grace and no release follow-up PASS');
     }
+    // An uncommitted early roll can still be withdrawn. A completed
+    // press in the same grace window remains valid after another cancel.
+    if (!baseline) for (const source of ['touch','key','cancel','pause']) {
+        await p.reload();
+        await p.locator('#go').tap();
+        await p.keyboard.press('Shift');
+        const firstRoll = await frame(2);
+        assert.equal(firstRoll.roll, 8);
+        assert.equal((await frame(2*(firstRoll.cd-3))).cd, 3);
+        if (source === 'touch') await p.tap('#roll');
+        if (source === 'key' || source === 'pause') await p.keyboard.press('Shift');
+        await dispatch('Start', dodge);
+        assert.equal((await frame(2)).cd, 2);
+        await dispatch('Cancel');
+        if (source === 'pause') {
+            await p.keyboard.press('Escape');
+            await p.keyboard.press('Escape');
+        }
+        assert.equal((await frame(2)).roll, 0);
+        assert.equal((await frame(2)).roll, source==='key'||source==='touch'?8:0, source);
+    }
     // A fresh run isolates shallow input and forward movement across
     // contact. Include frames between logic ticks.
     await p.reload();
