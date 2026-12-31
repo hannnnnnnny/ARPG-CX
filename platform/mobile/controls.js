@@ -36,7 +36,7 @@ function aimRelease(e,cancel){
     $('atk').removeAttribute('data-direction');
     // The aiming thumb can lift just after a second finger throws,
     // several ticks after the original attack press was consumed.
-    if(!cancel && ((taps&A)||(order&1)))lastAim=pointerAim;
+    if(!cancel && (pendingStrike()||(order&1)))lastAim=pointerAim;
     pointerAim=null;
 }
 function skillButton(id,code){
