@@ -7,6 +7,7 @@ const pressedKeys = new Set();
 // Until sampled or released, each pointer owns only its own press.
 // Completed taps and keyboard presses survive cancellation of another finger.
 const freshTouches = new Map();
+const rollTouches = new Set();
 function pendingStrike() {
     if (taps & A) return true;
     for (const bit of freshTouches.values()) if (bit === A) return true;
@@ -31,6 +32,7 @@ function clearControls() {
     earlyRoll = false;
     clearPad();
     held.clear();
+    rollTouches.clear();
     freshTouches.clear();
     document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
 }
@@ -271,12 +273,8 @@ for (const [name, bit] of [['atk', A], ['roll', D], ['heal', H]]) {
         if(bit===A)aimRelease(e,cancelled);
         if (!held.delete(e.pointerId)) return;
         if (freshTouches.delete(e.pointerId) && !cancelled) taps |= bit;
-        if (![...held.values()].includes(bit)) {
-            if (cancelled && !(keyboard & bit)) {
-                if (bit === D) earlyRoll = false;
-            }
-            b.classList.remove('on');
-        }
+        if (rollTouches.delete(e.pointerId) && !cancelled) earlyRoll = true;
+        if (![...held.values()].includes(bit)) b.classList.remove('on');
     }
     b.onpointerup = e => finish(e, false);
     b.onpointercancel = b.onlostpointercapture = e => finish(e, true);
@@ -383,18 +381,24 @@ function loop(now) {
         acc -= step;
         pollController();
         if (mode !== 'play') continue;
-        for (const bit of freshTouches.values()) taps |= bit;
-        freshTouches.clear();
         direct();
         let raw = keyboard | taps | (controller?.attack||0);
         for (const b of held.values()) raw |= b;
         // One fresh roll press can land up to two updates early. Never
         // buffer a basic attack or auto-repeat a held roll.
         const cd = read(4);
-        if ((taps & D) && cd > 1 && cd <= 3) earlyRoll = true;
-        if (earlyRoll) {
+        if (cd > 1 && cd <= 3) {
+            if (taps & D) earlyRoll = true;
+            for (const [id, bit] of freshTouches) if (bit === D) rollTouches.add(id);
+        }
+        freshTouches.clear();
+        if (earlyRoll || rollTouches.size) {
             if (cd > 1) raw &= ~D;
-            else { raw |= D; earlyRoll = false; }
+            else {
+                raw |= D;
+                earlyRoll = false;
+                rollTouches.clear();
+            }
         }
         taps = 0;
         if (exploring()) raw &= ~(A | H);

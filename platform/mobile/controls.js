@@ -136,7 +136,7 @@ function pollController(){
 function direct(){
     order|=touchOrder;
     touchOrder=0;
-    const pending=(taps&A)||(order&1);
+    const pending=pendingStrike()||pendingThrow();
     const a=pointerAim||(pending?lastAim:null);
     // Preserve only the pending press. A new live direction supersedes
     // the release, and the next tick returns to normal aim immediately.
