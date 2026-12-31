@@ -23,8 +23,8 @@ async function launch(name){
     await page.addInitScript(()=>{
         let queue=[],now=.01;
         window.requestAnimationFrame=f=>queue.push(f);
-        window.advance=()=>{
-            now+=96;
+        window.advance=(dt=96)=>{
+            now+=dt;
             queue.splice(0).forEach(f=>f(now));
         };
         window.cues=[];
@@ -89,8 +89,41 @@ async function fight(stage){
         // Lose after selecting a rune through the actual first encounter.
         const checkpoint=await page.evaluate(()=>localStorage.getItem(saveKey));
         assert.equal(JSON.parse(checkpoint).rune,7);
-        await press('Space');
-        await page.evaluate(()=>{for(let i=0;i<500&&mode==='play';i++)advance();});
+        // The desktop HUD and the targeted attack must work together in the
+        // real journey, without loading a fixture or setting combat state.
+        const field=await page.locator('canvas').boundingBox();
+        const [east,south]=await page.evaluate(()=>[sceneView[17],sceneView[18]]);
+        await page.mouse.move(field.x+field.width*(.5+(east-160)/232),
+            field.y+field.height*(.5+((south-104)*.8+6)/145));
+        await page.mouse.down();
+        await page.keyboard.down('d');
+        const contact=await page.evaluate(()=>{
+            for(let i=0;i<80&&!read(29);i++)advance(1000/30);
+            const chips=[];
+            for(let i=16;sceneView[i];i+=16)
+                if(sceneView[i]===11)chips.push(sceneView[i+3]);
+            const ring=getComputedStyle($('atk').lastElementChild,'::before');
+            return [surface.hasPointerCapture(firing),!!read(45),read(29),read(84),
+                ring.backgroundImage.includes('conic-gradient'),chips.includes(1),
+                canvas.getContext('webgl').getError()];
+        });
+        await page.keyboard.up('d');
+        await page.mouse.up();
+        assert.deepEqual(contact,[true,true,1,360,true,true,0]);
+        const danger=await page.evaluate(()=>{
+            let warned=false,cut=false;
+            for(let i=0;i<500&&mode==='play';i++){
+                advance();
+                for(let j=16;sceneView[j];j+=16){
+                    if(sceneView[j]>3)continue;
+                    if(sceneView[j+4]>0)warned=true;
+                    if(warned&&sceneView[j+14]>0)cut=true;
+                }
+            }
+            return [warned,cut];
+        });
+        assert.deepEqual(danger,[true,true]);
+        console.log('Wharf mouse hit, chain ring, HP chip and enemy warning/release PASS');
         assert.deepEqual(await state(),['loss',3]);
         await press('2');
         assert.deepEqual(await state(),['loss',3]);

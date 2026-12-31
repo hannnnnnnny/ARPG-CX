@@ -75,3 +75,14 @@ transferred ZIP against the original SHA-256 before extraction.
   bytes. Finish the chapter, close and reopen with a separate test profile.
 - Run `node tests/mobile/field-guide.cjs` for the touch and standard pad
   equivalents, including simultaneous shoulder buttons and menu resume.
+
+## Wharf feedback on desktop
+
+The mobile contact fixtures alone cannot tell whether a desktop player can
+land a directed hit with the mouse while walking through the chapter. In
+the offline chapter test, take lightning at the slope, then hold D and
+aim at the first sabre's feet. The first hit must keep pointer capture,
+start the combo ring and supply the lost-health segment without a WebGL
+error. Stop attacking and observe windup and release before defeat. Retry
+and verify the same save. Also run `node tests/mobile/contact.cjs` for
+frame-by-frame paired warnings, a successful retreat and both weapons.
