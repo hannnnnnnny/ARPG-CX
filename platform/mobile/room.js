@@ -524,7 +524,8 @@ function createRoom(canvas) {
         for(const q of [-1,1]){
             const active=heavy||q===hand;
             const out=active?extent:0;
-            const idle=rest?-.38*q:heavy?.23:q*.37;
+            // Both gloves follow the same haft, four units apart.
+            const idle=heavy?(rest?-.38:.23):rest?-.38*q:q*.37;
             const angle=idle*(1-out)+(active?arc:0);
             const grip=heavy?2*(1-out):q*(8-7*out);
             const d=(heavy?9:5)+out*7-(heavy&&q<0?4:0);
