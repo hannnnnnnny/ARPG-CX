@@ -490,9 +490,11 @@ function createRoom(canvas) {
     // fake range. The short glint beyond it depicts the shock edge.
     function blade(x,z,h,length,slope,wide,hot){
         // Pitch the blade around the guard in its own plane. A shear
-        // would stretch a sheathed-length knife into a sword at rest.
+        // would stretch a short knife into a sword at rest.
         const reach=length-2, scale=1/Math.hypot(reach,slope);
-        const forward=reach*scale, up=slope*scale;
+        // Even a fallen courier keeps the tip clear of the floor.
+        const up=Math.max((2-h)/reach,slope*scale);
+        const forward=Math.sqrt(1-up*up);
         const r=wide?4.6:1.75;
         const edge=hot?(wide?0xffd693:0xc9fff9):0xe4edf2;
         link(x,z-5,h,x,z+3,h,1,1,0x683828);
@@ -532,12 +534,14 @@ function createRoom(canvas) {
             // the opposite boot rather than crossing at the speaker.
             const carry=rest?1.5-q*m.sway*3:5;
             const d=(heavy?9:carry)+out*7-(heavy&&q<0?4:0);
-            const h=17+rise+(heavy?ready*7:ready*2)+out*.5-m.dodge*2;
+            const h=Math.max(3,17+rise+(heavy?ready*7:ready*2)+out*.5-m.dodge*2);
             arm(q,m,rise,grip*cos(angle)+d*sin(angle),d*cos(angle)-grip*sin(angle),h);
             if(heavy&&q<0)continue;
             at(x,z,m.yaw+angle);
             const length=heavy?20:13;
-            blade(grip,d,h,length,rest?-13:(1-out)*(heavy?6:3)+ready*5-m.dodge*4,heavy,hot&&active);
+            // Raise the edge as the courier ducks into the roll.
+            const pitch=rest?-13+16*m.dodge:(1-out)*(heavy?6:3)+ready*5-m.dodge*4;
+            blade(grip,d,h,length,pitch,heavy,hot&&active);
             at(x,z,m.yaw);
         }
     }
