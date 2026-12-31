@@ -313,14 +313,41 @@ function createRoom(canvas) {
         }
         at();
     }
+    function supper(t,still){
+        at(160,81);
+        shadow(20);
+        for(const q of [-1,1]){
+            for(const k of [-1,1])solid(9*q,k*7,0,4,4,10,0x693921,1.2,6);
+            link(9*q,-7,4,9*q,7,4,1,1,0x9a572f);
+        }
+        solid(0,0,9,36,31,2,0x763921,1,12);
+        solid(0,0,11,36,31,1.5,0xb77239,.96,12);
+        ring(0,0,12.6,14,1.1,0x6c3723,0,tau,12);
+        // The letter at the wharf mentions cold soup. The last bowl
+        // appears only when the courier accepts the empty seat.
+        for(const [x,z] of [[-4,-7],[10,1],[-9,4]]){
+            if(x===-9&&mode!=='win')continue;
+            solid(x,z,12.7,4,4,2.6,0xd8bf90,1.9,9);
+            solid(x,z,15.3,6.3,6.3,.3,0xe88e36,1,9);
+            diamond(x+1,z,15.7,1.2,0x7e963a);
+            if(!still)for(let k=0;k<3;k++){
+                const u=(t*.017+k/3)%1;
+                diamond(x+sin(u*6+t*.06),z,16+u*9,.86*(1-u),0xffedc6);
+            }
+        }
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
         at();
         if(j.place==='驿站'){
             if(beat===1)northPassage(...j.point,still);
-            traveller(112,104,false,t,still);
-            if(beat===11)traveller(145,95,true,t,still);
+            if(beat===11){
+                supper(t,still);
+                traveller(154,60,false,t,still);
+                traveller(182,81,true,t,still);
+            }else traveller(112,104,false,t,still);
         }
         if(beat===3||beat===4) {
             at(227,76,-.27);
