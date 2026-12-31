@@ -13,10 +13,10 @@ static void launch(World *w)
     Lamp *l = &w->lamp;
     HeroRT *h = &w->h;
     fx dx = FX_FROM_INT(h->face * LAMP_RANGE), dy = 0;
-    if (w->aimed) {
+    if (l->directed) {
         /* Normalise the quantised direction so even an oblique throw
          * respects the range cap. Assist instead stops at the target. */
-        step_toward(0, 0, FX_FROM_INT(2 * isin(w->aim + 16)), FX_FROM_INT(2 * isin(w->aim)),
+        step_toward(0, 0, FX_FROM_INT(2 * isin(l->cast_aim + 16)), FX_FROM_INT(2 * isin(l->cast_aim)),
                     FX_FROM_INT(LAMP_RANGE), &dx, &dy);
     } else {
         int64_t best = INT64_MAX;
@@ -122,6 +122,13 @@ void lamp_update(World *w, Profile *p, bool rolling)
     if (order == LAMP_PULSE && (l->pending & LAMP_CAST) && l->throw_cd < l->grace) {
         l->pending = LAMP_PAIR;
     } else if (order) {
+        /* Lock only the throw's direction, not its origin. A buffered
+         * command leaves from the actual landing position after a roll.
+         * Joining a pulse above must not turn the previous throw. */
+        if (order & LAMP_CAST) {
+            l->directed = w->aimed;
+            l->cast_aim = w->aim;
+        }
         l->pending = order;
         l->grace = 4;
     }
