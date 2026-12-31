@@ -265,11 +265,35 @@ function createRoom(canvas) {
             }
         }
     }
+    function northPassage(x,z) {
+        // The lit threshold sits behind the interaction point. Leave the
+        // walking lane clear so the post never covers an arriving hero.
+        at(x-5,z-23,-.22);
+        shadow(22);
+        solid(0,0,.3,40,12,3,0x372b27,.91);
+        solid(0,5,1,29,8,1.3,0x85634c);
+        for(const side of [-1,1]){
+            const p=side*16;
+            solid(p,0,1,10,11,7,0x443b38,.8);
+            solid(p,0,7,6,7,32,0x694032,.86);
+            for(const h of [8,32,37])solid(p,0,h,7,8,1.5,0xbd8352,.94);
+            link(p,1,25,side*6,1,37,2,2,0x895138);
+            solid(p,4,17,3,2,10,0x902d21,.85);
+            diamond(p,5,24,1.9,0xffc878);
+            lantern(p,5,8);
+        }
+        solid(0,0,38,42,11,4,0x473332,.94);
+        solid(0,0,42,42,13,1.3,0xae7d50);
+        solid(0,0,43,42,13,5,0x353342,.64);
+        solid(0,0,48,32,6,2,0x98694b,.83);
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
         at();
         if(j.place==='驿站'){
+            if(beat===1)northPassage(...j.point);
             traveller(112,104,false,t,still);
             if(beat===11)traveller(145,95,true,t,still);
         }
