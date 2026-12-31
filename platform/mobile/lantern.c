@@ -46,6 +46,21 @@ static void launch(World *w)
     l->throw_cd = 66;
 }
 
+static bool in_field(const World *w, const Monster *m, fx x, fx y, int radius)
+{
+    return m->alive && within(m->x-x, m->y-y, radius) &&
+           body_line_clear(w, x, y, m->x, m->y, 1);
+}
+
+/* The next pulse arms after lamp_update advances flight and life.
+ * At life=1 it will instead be a normal close-range cast. */
+bool lamp_covers(const World *w, const Monster *m)
+{
+    const Lamp *l = &w->lamp;
+    if (l->lift || l->life > 1) return in_field(w, m, l->x, l->y, lamp_radius(l));
+    return in_field(w, m, w->h.x, w->h.y, LAMP_RADIUS);
+}
+
 static void resolve(World *w, Profile *p, bool pulse)
 {
     Lamp *l = &w->lamp;
@@ -54,8 +69,7 @@ static void resolve(World *w, Profile *p, bool pulse)
     l->hit_count = 0;
     for (int i = 0; i < w->nmon; ++i) {
         Monster *m = &w->mon[i];
-        if (!m->alive || !within(m->x-l->x, m->y-l->y, lamp_radius(l)) ||
-            !body_line_clear(w, l->x, l->y, m->x, m->y, 1))
+        if (!in_field(w, m, l->x, l->y, lamp_radius(l)))
             continue;
         ++l->hit_count;
         deal_damage(w, p, i, &hit);

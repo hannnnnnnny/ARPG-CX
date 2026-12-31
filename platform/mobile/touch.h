@@ -11,6 +11,7 @@ static inline int lamp_radius(const Lamp *l)
     /* Only the linked field grows. Unlinked interrupts stay close range. */
     return l->wide && (l->lift || l->life || l->linked) ? 50 : LAMP_RADIUS;
 }
+bool lamp_covers(const World *w, const Monster *m);
 void lamp_update(World *w, Profile *p, bool rolling);
 enum { LANE_TICKS = 27, LANE_HALF = 12, LANE_OPEN = 18 };
 void sentinel_open(World *w, Monster *m);

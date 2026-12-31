@@ -417,6 +417,30 @@ static void lantern_test(void)
     puts("PASS buffered throw keeps its own aim while living aim is released or turned");
 }
 
+static void coverage_test(void)
+{
+    setup(36,0);
+    Monster *m = &w->mon[0];
+    Lamp *l = &w->lamp;
+    assert(lamp_covers(w,m));
+    ++m->x;
+    assert(!lamp_covers(w,m));
+    l->x = m->x - FX(50);
+    l->y = m->y;
+    l->wide = true;
+    l->lift = 3;
+    assert(lamp_covers(w,m));
+    ++m->x;
+    assert(!lamp_covers(w,m));
+    --m->x;
+    l->lift = 0;
+    l->life = 2;
+    assert(lamp_covers(w,m));
+    l->life = 1;
+    assert(!lamp_covers(w,m));
+    puts("PASS local and linked pulse boundaries, flight, wide field and last life");
+}
+
 static void lane_test(void)
 {
     setup(30,0);
@@ -569,6 +593,7 @@ int main(void)
     crowded_blades();
     blade_circle();
     lantern_test();
+    coverage_test();
     lane_test();
     chapter_finishers();
     weapons(false);
