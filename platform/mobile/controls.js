@@ -61,6 +61,28 @@ function axis(x,y){
     const scale=100/Math.max(1,length);
     return [Math.round(x*scale),Math.round(y*scale)];
 }
+// Rows are laid out by CSS (the two-column choice grid, single-column
+// dialogue actions and save buttons). Read layout only on D-pad edges.
+function menuNeighbour(menu,from,edge){
+    const vertical=!!(edge&0x3000), sign=edge&0x5000?-1:1;
+    const origin=from.getBoundingClientRect();
+    let best=from, distance=Infinity, drift=Infinity;
+    for(const candidate of menu){
+        const box=candidate.getBoundingClientRect();
+        if(!box.width || !box.height)continue;
+        const dx=box.left+box.width/2-origin.left-origin.width/2;
+        const dy=box.top+box.height/2-origin.top-origin.height/2;
+        const advance=sign*(vertical?dy:dx);
+        const offset=Math.abs(vertical?dx:dy);
+        if(advance<1 || (!vertical && offset>=Math.min(box.height,origin.height)/2))continue;
+        if(advance<distance-1 || (Math.abs(advance-distance)<1 && offset<drift)){
+            best=candidate;
+            distance=advance;
+            drift=offset;
+        }
+    }
+    return best;
+}
 function pollController(){
     controller=null;
     if(!chapter||!room||!navigator.getGamepads)return;
@@ -78,18 +100,17 @@ function pollController(){
     }
     if(mode==='pause'&&(edge&512))return show('play');
     if(mode!=='play'){
+        if(!(edge&0xf001))return;
         const menu=$('modal').querySelectorAll('button:not(:disabled)');
         if(!menu.length)return;
         // A tap or Tab key can change the selection between controller
         // samples. Confirm the actual focused button, never a stale index.
-        const selected=Array.prototype.indexOf.call(menu,document.activeElement);
-        let index=Math.max(0,selected);
+        let selected=Array.from(menu).find(b=>b===document.activeElement)||menu[0];
         if(edge&0xf000){
-            const delta=edge&0x5000?-1:1;
-            index=(index+delta+menu.length)%menu.length;
-            menu[index].focus({preventScroll:true});
+            selected=menuNeighbour(menu,selected,edge);
+            selected.focus({preventScroll:true});
         }
-        if(edge&1)menu[index].click();
+        if(edge&1)selected.click();
         return;
     }
     if(edge&512){pause();return;}

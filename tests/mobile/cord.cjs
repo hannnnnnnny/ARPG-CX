@@ -247,6 +247,8 @@ async function run(browser,url,width,height,leap) {
         return mode;
     },{mask,axes});
     await button(0);
+    await button(1<<13); // move down from the weapon row to 北塔试招
+    await button(0);
     assert.equal(await button(1),'duel');
     assert.equal(await button(1),'duel'); // opening press cannot toggle the cord
     await button(0);
