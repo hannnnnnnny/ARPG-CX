@@ -174,8 +174,11 @@ function offerResume() {
     activate('remember', () => update($('remember').getAttribute('aria-pressed') !== 'true'));
     if (!stop) return;
     const path = stop.rune === 5 ? '霜冻' : stop.rune === 7 ? '雷击' : paths[stop.style];
-    label($('resume'), '继续 · ' + journey[stop.beat].place + ' · ' + weapons[stop.heavy] +
-        (stop.beat >= 3 ? ' ' + path : ''));
+    const next=journey[stop.beat], details=document.createElement('small');
+    label($('resume'),'继续 · '+next.place+' · '+(next.verb||'战斗'));
+    label(details,weapons[stop.heavy]+(stop.beat>=3?' · '+path:'')+
+        ' · '+(stop.step?'跃灯':'收索'));
+    $('resume').append(details);
     activate('resume', () => resumeStop(stop));
 }
 

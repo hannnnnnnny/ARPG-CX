@@ -88,6 +88,8 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
 .saves{display:flex;gap:8px;justify-content:center;order:3}
 .saves button{padding:0 5px;color:#decdb6;font-size:13px}
 #remember[aria-pressed=true],#resume{color:#a4f5eb}
+#resume{gap:2px;white-space:nowrap}
+#resume small{font-size:11px;color:#ebd7b5}
 #plain,#swap,#back{padding:0 16px;color:#f1d09d}
 .action,#wide,#cord{width:100%;min-height:46px;font-size:15px}
 .run{order:0}
