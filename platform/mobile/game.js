@@ -186,9 +186,15 @@ function show(s) {
             (trial?'<button id=back>返回第一章</button>':'<button id=leave>返回标题</button>')+'</div>');
         activate('guide',()=>show('guide'));
         if(trial)activate('back',backHome);
-        else activate('leave',()=>show('leave'));
+        else {
+            activate('leave',()=>show('leave'));
+            if(current().fight&&!exploring()){
+                $('leave').insertAdjacentHTML('beforebegin','<button id=retry>重试本战</button>');
+                activate('retry',()=>show('retry'));
+            }
+        }
     }
-    if (s === 'leave') return exitPanel();
+    if (s === 'leave'||s === 'retry') return exitPanel(s==='retry');
     if (s === 'guide') {
         const walk = exploring();
         panel(walk?'沿途互动':'战斗操作',

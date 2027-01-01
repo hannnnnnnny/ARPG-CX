@@ -162,10 +162,15 @@ function exitNote() {
     const j=journey[stop.beat];
     return '已记录至'+j.place+' · '+(j.verb||'战斗')+'，不保留当前战况。';
 }
-function exitPanel() {
-    panel('返回标题？',exitNote(),'留在本局',()=>show('pause'));
-    $('modal').insertAdjacentHTML('beforeend','<button id=confirm>退出本局</button>');
-    activate('confirm',backHome);
+function exitPanel(retry) {
+    const note=current().place+' · 保留武器和战法，满血重新开始这场战斗。';
+    panel(retry?'重试本战？':'返回标题？',retry?note:exitNote(),'留在本局',()=>show('pause'));
+    $('modal').insertAdjacentHTML('beforeend','<button id=confirm>'+(retry?'重试本战':'退出本局')+'</button>');
+    activate('confirm',retry?()=>{
+        // The same encounter, without a new checkpoint or a write to storage.
+        w.travel(current().fight,0);
+        show('play');
+    }:backHome);
     $('go').focus({preventScroll:true});
 }
 
