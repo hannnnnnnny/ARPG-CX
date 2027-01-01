@@ -128,6 +128,13 @@ function saveStop() {
         saveFailed = true;
     }
 }
+// A title can stay open while another tab clears a fight. Rebuild
+// its buttons and retire any pointer captured on an older offer.
+window.addEventListener('storage',e=>{
+    if(!chapter || mode!=='start' || (e.key!==saveKey && e.key!==null))return;
+    if(e.storageArea===localStorage && slotVersion!==localStorage.getItem(saveKey))
+        show('start');
+});
 function offerResume() {
     const stop = readStop(true);
     const modal = $('modal');
