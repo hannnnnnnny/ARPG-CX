@@ -296,7 +296,8 @@ function chapterControls() {
         if (read(63)&&!read(86)) return label($('hint'),'已离开裂地红线 · 落地后反攻');
         if (read(63)) return label($('hint'),!counter?'裂地 · 侧移出红线':
             '裂地 · 侧移或按「'+(linked?(stepMode?'跃灯':'收索'):'震断')+'」打断');
-        if (read(42)) return label($('hint'),'守卫蓄力 · 走出大红圈再反击');
+        if (read(42)) return label($('hint'),read(94)&2?'守卫蓄力 · 走出大红圈再反击':
+            '已离开大红圈 · 落地后反击');
         if (read(39)) return label($('hint'),read(77)?'裂地命中 · 拉开距离':'重击落地 · 趁机反击');
         if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
         if (trial&&read(14)<40&&!read(48)) return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
