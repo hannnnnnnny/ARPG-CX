@@ -67,9 +67,10 @@ const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const weapons = ['双刃','重刃'];
 let heavy = 0;
 function insignia(id) {
-    const path = id ? 'M5 28 16 17 M9 15 17 23 M13 16 23 3 29 5 27 13 18 20 Z M18 17 26 9'
-        : 'M5 28 22 4 27 3 25 9 9 24 M5 18 13 24 M27 28 10 4 5 3 7 9 23 24 M27 18 19 24';
-    return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="' + path + '"/></svg>';
+    const short='<path fill="currentColor" stroke="none" d="M6 2L13 6L23 21L20 23L9 10Z M17 22L25 17L26 20L18 25Z M22 24L24 22L29 28L27 30Z"/>';
+    return '<svg viewBox="0 0 32 32" aria-hidden="true">'+(id?
+        '<path fill="currentColor" stroke="none" d="M4 27L11 20L8 16L10 15L13 17L23 3L30 1L28 10L21 18L18 17L16 20L19 23L17 25L13 22L7 30Z"/><path stroke="#38505b" d="M14 18L26 5"/>':
+        short+'<g transform="translate(32) scale(-1 1)">'+short+'</g>')+'</svg>';
 }
 const paths = ['普攻', '破势', '回刃'];
 const waves = ['初战', '夹击', '纵列'];

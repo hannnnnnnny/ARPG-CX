@@ -193,3 +193,77 @@ body.supper .hud{display:none}
 /* Keep the familiar guide directly below the lamp option. Equal side
    targets leave retry and exit one deliberate horizontal press away. */
 body[data-stage=pause] .saves button{min-width:72px}
+
+/* Rainbreak. Keep the exposed portions of the mountain plate ungraded.
+   The chart and the controls each provide their own local contrast. */
+.portrait{display:none}
+.chapter main:after{background:none}
+.chapter #stage{height:100dvh;top:50%;width:100%;mask-image:none}
+.chapter #stage img{object-fit:fill}
+.chapter #field.interior #stage{height:100dvh;width:100%}
+.chapter #field{overflow:hidden}
+.chapter .hud{pointer-events:none;--seal:clamp(46px,14vw,62px);top:var(--top);padding:6px 0 0 calc(var(--seal) + 6px);
+ width:min(352px,calc(100% - var(--left) - var(--right) - 102px));font-size:12px;text-shadow:0 1px 3px #081518,0 1px 6px #101822}
+.chapter .hud::before{content:'';position:absolute;inset:0 -8px -5px 24px;z-index:-1;
+ background:linear-gradient(100deg,#0a1b23e8,#122932b5 68%,#1d333d00);clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
+.chapter .portrait{display:block;position:absolute;top:0;left:0;width:var(--seal);aspect-ratio:1;
+ border:1px solid #eadbb2;box-shadow:0 1px 5px #09191e96,inset 0 0 0 2px #2a3a40;border-radius:50%;padding:2px;background:#75908a}
+.portrait img{width:100%;border-radius:50%}
+.portrait::after{content:'';position:absolute;bottom:0;right:9%;width:12%;aspect-ratio:1;background:#bce2d7;
+ border:2px solid #344952;transform:rotate(45deg)}
+.chapter .bar{color:#fffcf0;white-space:nowrap;flex-wrap:wrap;column-gap:4px}
+.chapter #track{margin:4px 0;background:#1b2c36;box-shadow:inset 0 0 0 1px #b6c9b8;padding:2px 3px}
+.chapter #hp:not(.drank){height:7px;background:linear-gradient(95deg,#a72f30,#ef6852 90%,#ffe1b1)}
+.chapter #rune{color:#def8ed}.chapter #kills{letter-spacing:.04em;color:#f9edcd;font-size:13px}
+.chapter header .buttons{gap:6px!important}
+.chapter header button{background:#102631a6;box-shadow:inset 0 0 0 1px #d3e9e77d;border-radius:50%;color:#fafff2}
+.chapter #hint{top:auto;bottom:calc(var(--bottom) + clamp(158px,26dvh,224px) + 8px);
+ padding:9px 14px;background:linear-gradient(90deg,transparent,#0c2533cc 17% 83%,transparent);
+ color:#fffae6;font:500 14px var(--poem);text-shadow:0 1px 2px #081920}
+.chapter #pad{border-color:#dff5ef8a;background:radial-gradient(circle,#10252a33 44%,#172c3644 45%,#e3efd932 46%,#13283169 47%);
+ box-shadow:inset 0 0 0 5px #e8f8fa19,0 3px 10px #01172230;color:#f2edda}
+.chapter #thumb{width:42%;height:42%;border-color:#effad7;
+ background:radial-gradient(ellipse at 40% 0%,#92aba1,#354f55 68%,#24373e);
+ box-shadow:0 2px 6px #03122288,inset 0 0 0 3px #2a474c}
+#thumb::after{content:'';position:absolute;inset:32%;transform:rotate(45deg);border:1px solid #e6efd2;border-radius:3px}
+.chapter .round{--edge:#b3d8cf;--wash:#44696b;color:#fffcee;
+ background:radial-gradient(ellipse at 50% 100%,var(--wash),#152b35e6 85%);border:1px solid var(--edge);
+ box-shadow:inset 0 0 0 2px #172f3b,inset 0 0 0 3px #f5fffa40,0 2px 7px #10182161}
+.chapter .round svg{stroke-width:1.8px}
+.chapter #atk{--edge:#fff4cf;--wash:#b34c37;color:#ffe9b9}
+.chapter #atk svg{width:39%;height:auto}
+.chapter #heal{--edge:#ffbc98;--wash:#ae3930;border-radius:16px}
+.chapter #pulse{--edge:#c0cfee;--wash:#53679e}
+.chapter #throw,.chapter #use{--edge:#cdffeb;--wash:#197979}
+.chapter #roll{--wash:#556c78}
+.chapter #atk.charged,.chapter #pulse.armed{--edge:#fff7ac;--wash:#d67f2e}
+.chapter:is([data-stage=start],[data-stage=duel]) #cover:after{
+ background:linear-gradient(180deg,#0e253260,transparent 24% 47%,#11253280 68%,#0c202def 92%)}
+.chapter[data-stage=start] h1{font:500 min(8.65vw,58px) Georgia,serif;color:#fffbe9;
+ text-shadow:0 1px 6px #182a35b0,0 2px 18px #00142069;letter-spacing:.12em;text-transform:uppercase}
+.chapter[data-stage=start] h1:after{color:#fff8d8;font-size:15px;letter-spacing:.22em}
+.chapter[data-stage=start] #modal{gap:7px;padding-bottom:calc(var(--bottom) + 5px)}
+.chapter[data-stage=start] h2,.chapter #trial{color:#fff9db}
+.chapter .arms button,.chapter #modal .action,.chapter #cord,.chapter #wide{
+ color:#f7f4dd;border:1px solid #c2d2c290;border-radius:6px;background:linear-gradient(120deg,#375d63f7,#1d3841ec);
+ box-shadow:inset 0 1px 0 #f9f7cb33,0 3px 10px #07141c36}
+.chapter #cleaver,.chapter #blade{background:linear-gradient(120deg,#874738f2,#412629e8);border-color:#f7caa782}
+.chapter .arms small{color:#f1ede0}
+.chapter:not([data-stage=start],[data-stage=duel]) #modal{background:linear-gradient(transparent,#0c232fe8 16%,#0c232ff2 86%,#0c232fff)}
+@media(max-width:360px){
+ .chapter .hud{font-size:10px;padding-left:50px}
+ .chapter #kills,.chapter #hint{font-size:12px}
+ .chapter #ward{font-size:10px}
+ .chapter #atk svg{width:34%}
+}
+@media(orientation:landscape){
+ .chapter #stage img{object-fit:fill}
+ .chapter .hud{--seal:45px;width:min(40vw,290px);font-size:11px;padding-top:3px}
+ .chapter .hud #kills{font-size:12px}
+ .chapter #hint{bottom:var(--bottom);font-size:13px}
+ .chapter[data-stage=start] h1{font-size:min(4.6vw,8dvh)}
+ .chapter[data-stage=start] h1:after{font-size:12px}
+ .chapter[data-stage=start] #modal{gap:3px}
+ .chapter:is([data-stage=start],[data-stage=duel]) #cover:after{background:linear-gradient(90deg,#132c3dea,#19383f91 44%,transparent 69%)}
+ .chapter:not([data-stage=start],[data-stage=duel]) #modal{border-radius:8px;background:#0b2231e8}
+}
