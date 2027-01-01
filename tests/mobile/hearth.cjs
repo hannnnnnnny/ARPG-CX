@@ -53,13 +53,22 @@ async function finish(browser,url,width,height){
     assert.equal(await page.evaluate(()=>bowls),3);
     const panel=await page.locator('#modal').boundingBox();
     assert(width>height?panel.x>=width*.49:panel.y>height*.46);
-    for(const id of ['#go','#swap']){
+    for(const id of ['#go','#swap','#leave']){
         const r=await page.locator(id).boundingBox();
         assert(r.y>=0&&r.y+r.height<=height&&r.x>=0&&r.x+r.width<=width);
     }
     assert.deepEqual(await page.evaluate(()=>[mode,beat,localStorage.getItem(saveKey),
         canvas.getContext('webgl').getError()]),['win',11,save,0]);
     assert.match(await page.innerText('#modal'),/第三只碗/);
+    if(width===568){
+        await page.tap('#leave');
+        assert.deepEqual(await page.evaluate(()=>[mode,localStorage.getItem(saveKey)]),['start',save]);
+        await page.tap('#resume');
+        await page.keyboard.down('d');
+        await page.evaluate(()=>{for(let i=0;i<50&&!nearPoint();i++)walk()});
+        await page.keyboard.up('d');
+        await page.tap('#use');
+    }
     await page.tap('#go');
     assert.deepEqual(await page.evaluate(()=>[mode,beat,read(27),localStorage.getItem(saveKey)]),
         ['play',0,+(width>height),save]);
