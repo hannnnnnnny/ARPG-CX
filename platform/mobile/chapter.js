@@ -251,7 +251,7 @@ function chapterControls() {
         if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
         if (trial&&read(14)<40&&!read(48)) return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
         if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');
-        if (read(24)) return label($('hint'),'灯芯护盾 · 靠近守卫连续攻击');
+        if (read(24)) return label($('hint'),read(89)?'双盾叠加 · 趁机追击':'护盾生效 · 靠近守卫连续攻击');
     }
     if (linked&&!read(49)) return label($('hint'),stepMode?'跃灯 · 冲向灯心并打断':'收索 · 拉近灯圈中的敌人');
     if (beat===2&&!read(29))return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
