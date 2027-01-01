@@ -22,6 +22,12 @@ document.body.classList.toggle('chapter',chapter);
 let beat = 0, checkpoint = 0, stepMode = false, trial = false;
 function changeCord(){
     stepMode=!stepMode;
+    // Only change the cord option on the last named checkpoint. At
+    // beat zero the new run has not earned its first checkpoint yet.
+    if(mode==='pause' && remember && beat && !trial) {
+        saveStop(true);
+        label($('saveStatus'),saveStatus());
+    }
     label($('cord'),stepMode?'跃灯 · 人冲到灯边 ⇄':'收索 · 拉敌到身前 ⇄');
 }
 function cordButton(){
@@ -110,17 +116,23 @@ function readStop(observe=false) {
         return null;
     }
 }
-function saveStop() {
-    if (!chapter || !remember || !stops.includes(beat)) return;
+function saveStatus(){
+    return saveFailed==='changed' ? '记录已更新，本局继续但不再覆盖' :
+        saveFailed ? '本机无法保存，可继续本局' : remember ? '本机续玩已开启' : '';
+}
+function saveStop(optionOnly=false) {
+    if (!chapter || !remember || (!optionOnly&&!stops.includes(beat))) return;
     try {
         if(localStorage.getItem(saveKey)!==slotVersion){
             remember=false;
             saveFailed='changed';
             return;
         }
-        const next=JSON.stringify({
-            version:1, beat, heavy, style:read(18), rune:read(6), ...(stepMode?{step:true}:{})
-        });
+        const data=optionOnly ? JSON.parse(slotVersion) :
+            {version:1, beat, heavy, style:read(18), rune:read(6)};
+        if(stepMode)data.step=true;
+        else delete data.step;
+        const next=JSON.stringify(data);
         localStorage.setItem(saveKey,next);
         slotVersion=next;
     } catch {
@@ -132,8 +144,10 @@ function saveStop() {
 // its buttons and retire any pointer captured on an older offer.
 window.addEventListener('storage',e=>{
     if(!chapter || mode!=='start' || (e.key!==saveKey && e.key!==null))return;
-    if(e.storageArea===localStorage && slotVersion!==localStorage.getItem(saveKey))
-        show('start');
+    try{
+        if(e.storageArea!==localStorage || slotVersion===localStorage.getItem(saveKey))return;
+    }catch{ /* Refresh the title without offering a now-inaccessible slot. */ }
+    show('start');
 });
 function offerResume() {
     const stop = readStop(true);
