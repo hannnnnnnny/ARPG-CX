@@ -77,7 +77,7 @@ function trialResult(win){
         evade:'避开裂地 · 下次试用第二招打断',
         hit:'裂地命中你 · 下次横移出红线',
     }[trialLane] || (read(43)?'拾取灯盾 · 试试投灯后接第二招':
-        '击退 '+read(3)+' 名敌人 · 向右踏入青环可得盾');
+        '击退 '+read(3)+' 名敌人 · 下次开场向右取灯盾');
     panel(win?'北塔已解围':'重整旗鼓',weapons[heavy]+' · '+(stepMode?'跃灯':'收索')+' · '+
         (read(75)?'广灯 · ':'')+((trialFinish||read(14))/30).toFixed(1)+' 秒<br><strong>'+note+'</strong>',
         win?'普通再战':'原装备重试',()=>towerRun(heavy,win?0:2));
@@ -214,13 +214,17 @@ function nearPoint() {
 const earnedPath = () => chapter && beat === 2 && read(3) === 1;
 const exploring = () => !!current()?.point || earnedPath();
 
+function bearing(x,y) {
+    const dx=x-read(8),dy=y-read(9);
+    const horizontal=Math.abs(dx)*2>Math.abs(dy)?(dx>0?'右':'左'):'';
+    const vertical=Math.abs(dy)*2>Math.abs(dx)?(dy>0?'下':'上'):'';
+    return horizontal+vertical;
+}
+
 function journeyHint(j) {
     if(!j?.point)return j?.goal;
     if(nearPoint())return j.goal+' · 「'+j.verb+'」';
-    const dx=j.point[0]-read(8),dy=j.point[1]-read(9);
-    const horizontal=Math.abs(dx)*2>Math.abs(dy)?(dx>0?'右':'左'):'';
-    const vertical=Math.abs(dy)*2>Math.abs(dx)?(dy>0?'下':'上'):'';
-    return '向'+horizontal+vertical+'走 · '+j.goal;
+    return '向'+bearing(...j.point)+'走 · '+j.goal;
 }
 
 function interact() {
@@ -296,7 +300,7 @@ function chapterControls() {
         if (read(39)) return label($('hint'),read(77)?'裂地命中 · 拉开距离':'重击落地 · 趁机反击');
         if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
         if (trial&&read(14)<40&&!read(48)) return label($('hint'),'拖动普攻瞄准 · 投灯后接'+(stepMode?'跃灯':'收索'));
-        if (read(36)) return label($('hint'),'吞火守卫 · 向右踏入青环可得盾');
+        if (read(36)) return label($('hint'),'灯盾 · 向'+bearing(read(37),read(38))+'踏入青环');
         if (read(24)) return label($('hint'),read(89)?'双盾叠加 · 趁机追击':'护盾生效 · 靠近守卫连续攻击');
     }
     if (linked&&!read(49)) return label($('hint'),stepMode?'跃灯 · 冲向灯心并打断':'收索 · 拉近灯圈中的敌人');
