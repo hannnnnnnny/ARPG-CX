@@ -151,6 +151,24 @@ window.addEventListener('storage',e=>{
     }catch{ /* Refresh the title without offering a now-inaccessible slot. */ }
     show('start');
 });
+// Read-only at every prompt. Never adopt another tab's write permission.
+function exitNote() {
+    if(!remember||!beat)return '本局未保存，退出后本局进度会丢失。';
+    const stop=readStop();
+    try{
+        if(!stop||localStorage.getItem(saveKey)!==slotVersion)
+            return '本机记录已更改或不可用，本局未保存。';
+    }catch{return '无法读取记录，本局未保存。'}
+    const j=journey[stop.beat];
+    return '已记录至'+j.place+' · '+(j.verb||'战斗')+'，不保留当前战况。';
+}
+function exitPanel() {
+    panel('返回标题？',exitNote(),'留在本局',()=>show('pause'));
+    $('modal').insertAdjacentHTML('beforeend','<button id=confirm>退出本局</button>');
+    activate('confirm',backHome);
+    $('go').focus({preventScroll:true});
+}
+
 function offerResume() {
     const stop = readStop(true);
     const modal = $('modal');

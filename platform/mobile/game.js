@@ -183,10 +183,12 @@ function show(s) {
     if (s === 'pause'&&chapter) {
         cordButton();
         $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=guide>操作速查</button>'+
-            (trial?'<button id=back>返回第一章</button>':'')+'</div>');
+            (trial?'<button id=back>返回第一章</button>':'<button id=leave>返回标题</button>')+'</div>');
         activate('guide',()=>show('guide'));
         if(trial)activate('back',backHome);
+        else activate('leave',()=>show('leave'));
     }
+    if (s === 'leave') return exitPanel();
     if (s === 'guide') {
         const walk = exploring();
         panel(walk?'沿途互动':'战斗操作',
