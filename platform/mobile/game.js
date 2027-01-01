@@ -258,6 +258,9 @@ function choose(id) {
     sound(POTION);
 }
 
+function confirmingExit() {
+    return mode==='leave'||mode==='retry'||mode==='leaveLoss';
+}
 function pauseMenu() {
     show('pause');
     $('guide').focus({preventScroll:true});
@@ -340,6 +343,7 @@ onkeydown = e => {
         document.activeElement.click();
         return;
     }
+    if (confirmingExit() && (e.code==='Escape'||e.code==='KeyP')) return $('go').click();
     if (mode === 'guide' && (e.code === 'Escape' || e.code === 'KeyP')) return pauseMenu();
     if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) return show('play');
     if (mode === 'play') {
