@@ -368,14 +368,23 @@ function createRoom(canvas) {
                 traveller(182,81,true,t,still);
             }else traveller(112,104,false,t,still);
         }
-        if(beat===3||beat===4) {
+        if(beat>=3&&beat<=5) {
             at(227,76,-.27);
             shadow(13);
             solid(0,0,.2,15,10,7,0x9b5839,.84,7);
-            solid(0,0,7,14,9,1.6,0xb97b46,.86,7);
-            for(const q of [-1,1])solid(4*q,0,1,1.6,10,8,0x4c3327,.88);
-            solid(0,0,8.6,8,6,.7,0xf1d8a3);
-            diamond(0,0,9.4,1.8,0x9d2a21);
+            if(beat===5){
+                // Fold the lid back. The seal and letter have gone with
+                // the traveller, while the empty bag stays beside the quay.
+                solid(0,-5,6,14,2,6,0xca885d,.8);
+                solid(0,0,7,11,7,.3,0x382321,.96,7);
+                for(const q of [-1,1])solid(4*q,0,1,1.6,11,6,0x4c3327,.88);
+                solid(0,5,3,3,1,2,0xe5ad69);
+            }else{
+                solid(0,0,7,14,9,1.6,0xb97b46,.86,7);
+                for(const q of [-1,1])solid(4*q,0,1,1.6,10,8,0x4c3327,.88);
+                solid(0,0,8.6,8,6,.7,0xf1d8a3);
+                diamond(0,0,9.4,1.8,0x9d2a21);
+            }
             at();
         }
         if(j.place==='北塔'){
