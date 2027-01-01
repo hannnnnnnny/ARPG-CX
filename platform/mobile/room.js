@@ -355,6 +355,29 @@ function createRoom(canvas) {
         }
         at();
     }
+    function landing(x,z,ready){
+        // Extend the wharf all the way out of frame. The last playable
+        // ground remains level and the mooring lamps flank the approach.
+        at(x-4,z);
+        for(let i=0;i<8;i++){
+            const a=6+5*i;
+            solid(a,0,-2,4.6,32,2, i%2?0x744731:0x87583b);
+            for(const q of [-1,1]){
+                solid(a,q*13,.02,1.4,1.4,.45,0x9a6948,.7,6);
+                solid(a,q*16,-1,5,2,2,0x452e28);
+            }
+        }
+        for(const side of [-1,1]){
+            const edge=side*17;
+            for(const a of [9,29]){
+                solid(a,edge,0,5,5,12,0x523831,.85,7);
+                for(const h of [3,10])solid(a,edge,h,5.5,5.5,1.5,0xb78753,.97,7);
+                if(a===9)lantern(a,edge,12,ready);
+            }
+            filament([[9,edge,9],[18,edge,6],[29,edge,9],[40,edge,7]],1.2,0x523b32,0xc39463);
+        }
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
@@ -426,7 +449,8 @@ function createRoom(canvas) {
         // Lift the doorway marker clear of both the lintel and a player
         // standing in the threshold. A ready exit changes shape and hue.
         const gate=beat===1, ready=nearPoint();
-        const h=(gate?91:j.speaker||beat===11?42:31)+lift;
+        if(beat===5)landing(x,z,ready);
+        const h=(gate?91:beat===5?55:j.speaker||beat===11?42:31)+lift;
         if(gate)at(-9,0);
         for(const q of [-1,1]){
             filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
