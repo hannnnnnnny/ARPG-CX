@@ -417,7 +417,7 @@ API(readout)(int key)
     case 21: return w->outward_hits;
     case 22: return w->return_hits;
     case 23: return w->nmon;
-    case 24: return (int)w->h.barrier;
+    case 24: return (int)ceil(w->h.barrier);
     case 25:
         for (int i = 0; i < w->nmon; i++)
             if (w->mon[i].alive && w->mon[i].weak_t) return 1;
@@ -486,6 +486,11 @@ API(readout)(int key)
     case 85: return w->tick < flask_until ? flask_result : 0;
     case 86: return sentinel_inside(w);
     case 87: return w->tower && lamp_counter(w, &w->mon[1]);
+    /* Only display a layer timer while that layer still has strength. */
+    case 88: return w->h.barrier <= 0 ? 0 :
+                    w->ward_split_t && w->h.barrier > w->ward_cap ? w->ward_split_t : w->h.barrier_t;
+    case 89: return w->ward_split_t && w->h.barrier > w->ward_cap ?
+                    (int)ceil(w->ward_cap) : 0;
     default: return 0;
     }
 }
