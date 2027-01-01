@@ -70,10 +70,7 @@ static void monster_act(World *w, Profile *p, Monster *m)
     /* Commit to the marked circle. Walking out is enough to avoid the blow. */
     if (w->practice && (m->type == MT_SKELETON || m->type == MT_GOLEM)) {
         int radius = practice_reach(m);
-        /* Every circular warning uses the exact fixed-point boundary,
-         * including the smaller sabre circle at diagonal escape angles. */
-        int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
-        bool inside = dx * dx + dy * dy <= (int64_t)FX_FROM_INT(radius) * FX_FROM_INT(radius);
+        bool inside = practice_inside_circle(w, m);
 #ifdef PRACTICE_TOUCH
         if (w->tower && m->type == MT_GOLEM && sentinel_lane(w, m, &inside))
             return;

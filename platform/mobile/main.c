@@ -505,6 +505,19 @@ API(readout)(int key)
     case 91: return w->ward_broken;
     case 92: return w->ward_dx;
     case 93: return w->ward_dy;
+    case 94: {
+        /* Overlapping attacks are independent. Never report the sentinel
+         * strip as a circular threat or let a dead neighbour hold a bit. */
+        int danger = 0;
+        for (int i = 0; i < w->nmon; ++i) {
+            const Monster *m = &w->mon[i];
+            if (!m->alive || !m->windup || m->freeze) continue;
+            if (w->tower && w->lane == 1 && m->type == MT_GOLEM) continue;
+            if (practice_inside_circle(w, m))
+                danger |= m->type == MT_GOLEM ? 2 : 1;
+        }
+        return danger;
+    }
     default: return 0;
     }
 }

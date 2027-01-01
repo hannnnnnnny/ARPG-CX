@@ -34,6 +34,14 @@ bool smooth_waypoint(const World *w, const int16_t field[MAP_H][MAP_W], fx x, fx
 #define GOLEM_WINDUP 46
 #define GOLEM_REACH 28
 static inline int practice_reach(const Monster *m) { return m->type == MT_GOLEM ? GOLEM_REACH : SKELETON_REACH; }
+/* Query the exact closed circle used at contact, without rounding either
+ * actor to the cell or display pixel. Straight lanes have their own test. */
+static inline bool practice_inside_circle(const World *w, const Monster *m)
+{
+    int64_t dx = w->h.x - m->x, dy = w->h.y - m->y;
+    int64_t r = FX_FROM_INT(practice_reach(m));
+    return dx * dx + dy * dy <= r * r;
+}
 static inline int practice_windup(const Monster *m) { return m->type == MT_GOLEM ? GOLEM_WINDUP : SKELETON_WINDUP; }
 #endif
 #define SLAM_WINDUP 24             /* 0.8 s to get out */
