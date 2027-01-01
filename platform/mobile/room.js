@@ -774,6 +774,13 @@ function createRoom(canvas) {
                 diamond((r-2)*cos(a),(r-2)*sin(a),.6,progress>.72?2.5:1.6,0xffce6b);
             }
         }
+        // On the threatened side, reinforce each live boundary with a
+        // split ivory arc. Keep the full red outline visible after exit.
+        if(chapter&&beat===8&&wind&&!lane&&!frozen&&(read(94)&(big?2:1))){
+            const bearing=Math.atan2(s[2]-z,s[1]-x);
+            for(const q of [-1,1])
+                ring(0,0,1.24,r,2.4,0xfff1cb,bearing+q*.32-.23,.46,7);
+        }
         // Close the four notches on the same radius and clock as the blow.
         if(sentinel&&wind&&!lane&&!frozen){
             for(let q=0;q<4;q++){
