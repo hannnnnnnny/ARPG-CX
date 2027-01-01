@@ -203,7 +203,7 @@ body[data-stage=pause] .saves button{min-width:72px}
 .chapter #field.interior #stage{height:100dvh;width:100%}
 .chapter #field{overflow:hidden}
 .chapter .hud{pointer-events:none;--seal:clamp(46px,14vw,62px);top:var(--top);padding:6px 0 0 calc(var(--seal) + 6px);
- width:min(352px,calc(100% - 115px));font-size:12px;text-shadow:0 1px 3px #081518,0 1px 6px #101822}
+ width:min(352px,calc(100% - var(--left) - var(--right) - 102px));font-size:12px;text-shadow:0 1px 3px #081518,0 1px 6px #101822}
 .chapter .hud::before{content:'';position:absolute;inset:0 -8px -5px 24px;z-index:-1;
  background:linear-gradient(100deg,#0a1b23e8,#122932b5 68%,#1d333d00);clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
 .chapter .portrait{display:block;position:absolute;top:0;left:0;width:var(--seal);aspect-ratio:1;
@@ -211,7 +211,7 @@ body[data-stage=pause] .saves button{min-width:72px}
 .portrait img{width:100%;border-radius:50%}
 .portrait::after{content:'';position:absolute;bottom:0;right:9%;width:12%;aspect-ratio:1;background:#bce2d7;
  border:2px solid #344952;transform:rotate(45deg)}
-.chapter .bar{color:#fffcf0;white-space:nowrap}
+.chapter .bar{color:#fffcf0;white-space:nowrap;flex-wrap:wrap;column-gap:4px}
 .chapter #track{margin:4px 0;background:#1b2c36;box-shadow:inset 0 0 0 1px #b6c9b8;padding:2px 3px}
 .chapter #hp:not(.drank){height:7px;background:linear-gradient(95deg,#a72f30,#ef6852 90%,#ffe1b1)}
 .chapter #rune{color:#def8ed}.chapter #kills{letter-spacing:.04em;color:#f9edcd;font-size:13px}
@@ -251,7 +251,7 @@ body[data-stage=pause] .saves button{min-width:72px}
 .chapter .arms small{color:#f1ede0}
 .chapter:not([data-stage=start],[data-stage=duel]) #modal{background:linear-gradient(transparent,#0c232fe8 16%,#0c232ff2 86%,#0c232fff)}
 @media(max-width:360px){
- .chapter .hud{font-size:10px;width:calc(100% - 107px);padding-left:50px}
+ .chapter .hud{font-size:10px;padding-left:50px}
  .chapter #kills,.chapter #hint{font-size:12px}
  .chapter #ward{font-size:10px}
  .chapter #atk svg{width:34%}

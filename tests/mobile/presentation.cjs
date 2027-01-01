@@ -36,6 +36,12 @@ async function check(browser,url,width,height){
                     if(document.querySelector('.hud').getClientRects().length)failures.push('life on title');
                     if(document.querySelector('#cover img').naturalWidth<800)failures.push('cover');
                 }else if(mode==='play'){
+                    const menu=document.getElementById('mute').getBoundingClientRect();
+                    for(const id of ['life','rune','track','ward']){
+                        const part=document.getElementById(id).getBoundingClientRect();
+                        if(part.bottom>menu.top&&part.top<menu.bottom&&part.right>menu.left)
+                            failures.push([id,'under audio control']);
+                    }
                     const layer=document.getElementById(document.getElementById('stage').dataset.place);
                     const box=layer.getBoundingClientRect();
                     if(getComputedStyle(layer).opacity!=='1'||!layer.naturalWidth||
