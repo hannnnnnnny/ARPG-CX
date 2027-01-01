@@ -75,6 +75,15 @@ async function run(browser,url){
     assert.equal(await stored(resumed),level);
     await resumed.tap('#go');
     assert.equal(await resumed.evaluate(()=>mode),'play');
+    const idle=await open();
+    await idle.tap('#remember');
+    const future=JSON.stringify({...JSON.parse(level),version:2,beat:11});
+    await old.evaluate(raw=>localStorage.setItem(saveKey,raw),future);
+    await idle.waitForSelector('#remember:disabled');
+    assert.equal(await idle.getAttribute('#remember','aria-pressed'),'false');
+    assert.equal(await idle.locator('#resume').count(),0);
+    await idle.tap('#go');await idle.tap('#use');await idle.tap('#go');
+    assert.equal(await stored(idle),future);
     console.log('PASS stale page cannot overwrite the new route, direct lamp save and restore');
     await context.close();
 }
