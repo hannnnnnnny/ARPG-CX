@@ -90,7 +90,7 @@ body[data-stage=start] h2{font:15px var(--poem);letter-spacing:.18em;text-shadow
 #remember[aria-pressed=true],#resume{color:#a4f5eb}
 #resume{gap:2px;white-space:nowrap}
 #resume small{font-size:11px;color:#ebd7b5}
-#plain,#swap,#back{padding:0 16px;color:#f1d09d}
+#plain,#swap,#back,#confirm,body:is([data-stage=win],[data-stage=loss]) #leave{padding:0 16px;color:#f1d09d}
 .action,#wide,#cord{width:100%;min-height:46px;font-size:15px}
 .run{order:0}
 @media(max-height:640px){

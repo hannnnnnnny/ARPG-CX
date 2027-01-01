@@ -162,9 +162,9 @@ function exitNote() {
     const j=journey[stop.beat];
     return '已记录至'+j.place+' · '+(j.verb||'战斗')+'，不保留当前战况。';
 }
-function exitPanel(retry) {
+function exitPanel(retry,fromLoss) {
     const note=current().place+' · 保留武器和战法，满血重新开始这场战斗。';
-    panel(retry?'重试本战？':'返回标题？',retry?note:exitNote(),'留在本局',()=>show('pause'));
+    panel(retry?'重试本战？':'返回标题？',retry?note:exitNote(),'留在本局',()=>show(fromLoss?'loss':'pause'));
     $('modal').insertAdjacentHTML('beforeend','<button id=confirm>'+(retry?'重试本战':'退出本局')+'</button>');
     activate('confirm',retry?()=>{
         // The same encounter, without a new checkpoint or a write to storage.
@@ -355,4 +355,8 @@ function chapterResult(win) {
     }
     $('modal').insertAdjacentHTML('beforeend', '<button id=swap>换' + weapons[1-heavy] + '从头开始</button>');
     activate('swap', () => begin(1-heavy));
+    $('modal').insertAdjacentHTML('beforeend','<button id=leave>返回标题</button>');
+    // A defeat can still have an unsaved retry point. A completed supper
+    // has no remaining live encounter to abandon.
+    activate('leave',win?backHome:()=>show('leaveLoss'));
 }

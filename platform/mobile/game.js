@@ -194,7 +194,7 @@ function show(s) {
             }
         }
     }
-    if (s === 'leave'||s === 'retry') return exitPanel(s==='retry');
+    if (s==='leave'||s==='retry'||s==='leaveLoss') return exitPanel(s==='retry',s==='leaveLoss');
     if (s === 'guide') {
         const walk = exploring();
         panel(walk?'沿途互动':'战斗操作',
