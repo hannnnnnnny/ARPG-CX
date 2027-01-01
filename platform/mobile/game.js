@@ -179,7 +179,7 @@ function show(s) {
     }
     if (s === 'duel') return towerMenu();
     if (s === 'pause') panel('已暂停', (journeyHint(current()) || '战场已冻结') +
-        (saveFailed ? '<br>本机无法保存，可继续本局' : remember ? '<br>本机续玩已开启' : ''), '继续', () => show('play'));
+        (chapter?'<br><span id=saveStatus>'+saveStatus()+'</span>':''), '继续', () => show('play'));
     if (s === 'pause'&&chapter) {
         cordButton();
         $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=guide>操作速查</button>'+

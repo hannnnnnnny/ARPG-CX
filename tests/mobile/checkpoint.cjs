@@ -97,6 +97,13 @@ async function check(browser,url,width,height) {
         function readStopFixture(){return {version:1,beat:8,heavy:1,rune:7,style:0};}
     });
     await open('reload');assert.equal(await hasStop(),0);
+    assert(await page.isDisabled('#remember'));
+    const invalid=await stored();
+    await tap('go');await tap('use');await tap('go');
+    assert.equal(await stored(),invalid);
+    // Quota denial on a verified empty slot is a separate failure mode.
+    await page.evaluate(()=>localStorage.removeItem(saveKey));
+    await open('reload');
     await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('quota');};});
     await tap('remember');await tap('go');await tap('use');await tap('go');
     assert.equal(await page.evaluate(()=>saveFailed&&beat===1),true);
@@ -104,8 +111,10 @@ async function check(browser,url,width,height) {
     await tap('go');
     await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('denied');}}));
     await open('reload');assert.equal(await hasStop(),0);
-    await tap('remember');await tap('go');await tap('use');await tap('go');
-    assert.equal(await page.evaluate(()=>mode==='play'&&saveFailed),true);
+    assert(await page.isDisabled('#remember'));
+    assert.match(await page.innerText('#remember'),/不覆盖/);
+    await tap('go');await tap('use');await tap('go');
+    assert.equal(await page.evaluate(()=>mode==='play'&&!remember&&beat===1),true);
     assert.deepEqual(errors,[]);
     console.log('PASS',width,height,'opt in, reload during attack, idle, loss, fresh start, practice, invalid, quota, denied');
     await page.close();

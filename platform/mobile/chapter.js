@@ -22,6 +22,12 @@ document.body.classList.toggle('chapter',chapter);
 let beat = 0, checkpoint = 0, stepMode = false, trial = false;
 function changeCord(){
     stepMode=!stepMode;
+    // Only change the cord option on the last named checkpoint. At
+    // beat zero the new run has not earned its first checkpoint yet.
+    if(mode==='pause' && remember && beat && !trial) {
+        saveStop(true);
+        label($('saveStatus'),saveStatus());
+    }
     label($('cord'),stepMode?'跃灯 · 人冲到灯边 ⇄':'收索 · 拉敌到身前 ⇄');
 }
 function cordButton(){
@@ -86,36 +92,67 @@ function trialResult(win){
 }
 const current = () => chapter ? journey[beat] : null;
 // Checkpoints contain only named journey boundaries. An uninterrupted clear
-// never touches synchronous storage. Save at a reply, exit or explicit retry
-// only for opted-in runs. The beat encodes the linear story and inventory.
+// never touches synchronous storage. Only opted-in runs save at a boundary
+// or update the lamp option on a deliberate pause-menu change.
 const saveKey = 'draemvorn.chapter1.v1';
 const stops = [1,2,3,5,6,8,10,11];
 let remember = false, saveFailed = false;
-function readStop() {
+// Compare the original bytes, including fields written by a newer build.
+// Only a checked, valid slot or a known empty origin can be written.
+let slotVersion;
+function readStop(observe=false) {
     if (!chapter) return null;
+    if(observe)slotVersion=undefined;
     try {
         const raw = localStorage.getItem(saveKey);
+        if(raw===null && observe)slotVersion=null;
         if (!raw || raw.length > 160) return null;
         const s = JSON.parse(raw);
         if (s?.version !== 1 || (s.step!==undefined && s.step!==true) || !stops.includes(s.beat) || ![0,1].includes(s.heavy)
             || ![0,1,2].includes(s.style) || ![0,5,7].includes(s.rune)
             || (s.rune && s.style) || (s.beat < 3 && (s.rune || s.style))) return null;
+        if(observe)slotVersion=raw;
         return s;
-    } catch { return null; }
+    } catch {
+        return null;
+    }
 }
-function saveStop() {
-    if (!chapter || !remember || !stops.includes(beat)) return;
+function saveStatus(){
+    return saveFailed==='changed' ? '记录已更新，本局继续但不再覆盖' :
+        saveFailed ? '本机无法保存，可继续本局' : remember ? '本机续玩已开启' : '';
+}
+function saveStop(optionOnly=false) {
+    if (!chapter || !remember || (!optionOnly&&!stops.includes(beat))) return;
     try {
-        localStorage.setItem(saveKey, JSON.stringify({
-            version:1, beat, heavy, style:read(18), rune:read(6), ...(stepMode?{step:true}:{})
-        }));
+        if(slotVersion===undefined)throw Error('Unknown save slot');
+        if(localStorage.getItem(saveKey)!==slotVersion){
+            remember=false;
+            saveFailed='changed';
+            return;
+        }
+        const data=optionOnly ? JSON.parse(slotVersion) :
+            {version:1, beat, heavy, style:read(18), rune:read(6)};
+        if(stepMode)data.step=true;
+        else delete data.step;
+        const next=JSON.stringify(data);
+        localStorage.setItem(saveKey,next);
+        slotVersion=next;
     } catch {
         remember = false;
         saveFailed = true;
     }
 }
+// A title can stay open while another tab clears a fight. Rebuild
+// its buttons and retire any pointer captured on an older offer.
+window.addEventListener('storage',e=>{
+    if(!chapter || mode!=='start' || (e.key!==saveKey && e.key!==null))return;
+    try{
+        if(e.storageArea!==localStorage || slotVersion===localStorage.getItem(saveKey))return;
+    }catch{ /* Refresh the title without offering a now-inaccessible slot. */ }
+    show('start');
+});
 function offerResume() {
-    const stop = readStop();
+    const stop = readStop(true);
     const modal = $('modal');
     // Keep tab order and the controller's first action in visual order.
     modal.querySelector('p').remove();
@@ -124,6 +161,11 @@ function offerResume() {
     modal.insertAdjacentHTML('beforeend', '<div class=saves>' +
         (stop ? '<button id=resume></button>' : '') +
         '<button id=remember aria-pressed="false"></button></div>');
+    if(slotVersion===undefined){
+        $('remember').disabled=true;
+        label($('remember'),'记录不可用 · 本局不覆盖');
+        return;
+    }
     const update = on => {
         $('remember').setAttribute('aria-pressed', String(on));
         label($('remember'), (on ? '✓ ' : '○ ') + (stop ? '新局覆盖记录' : '本机记住章节进度'));
@@ -216,7 +258,7 @@ function chapterControls() {
     }
     label($('kills'), j.place + ' · ' + (reward ? '已解围' : j.fight ? '战斗' : nearPoint() ? j.verb : '寻路'));
     if (mode !== 'play') return;
-    if (saveFailed && read(14) < 45) label($('kills'), '未能保存');
+    if (saveFailed && read(14) < 45) label($('kills'), saveFailed==='changed'?'记录已更新 · 本局不覆盖':'未能保存');
     if (reward) return label($('hint'), '北坡已安全 · 点「选战法」前往渡口');
     if (explore) return label($('hint'),journeyHint(j));
     // Life decrements before input resolves. At one tick only a local pulse remains.
