@@ -378,6 +378,27 @@ function createRoom(canvas) {
         }
         at();
     }
+    function ascent(x,z,ready){
+        // Keep the approach flush with the bridge. Climb only on the
+        // western lip, where the remaining steps leave the viewport.
+        at(x+12,z);
+        for(let i=0;i<7;i++){
+            const a=-7-5*i,h=i<3?0:(i-2)*2.2;
+            solid(a,0,-3,5,32,3+h,0x444653);
+            solid(a+.5,0,h,4.2,31,.32,i%2?0x636e7b:0x768092);
+            for(const side of [-1,1])solid(a,side*16,h,5,2,2,0x98734f);
+        }
+        for(const side of [-1,1]){
+            const edge=side*18;
+            solid(-17,edge,0,9,9,3,iron,.8);
+            solid(-17,edge,3,6,6,14,0x545a6c,.87,6);
+            for(const h of [4,15])solid(-17,edge,h,7,7,1.4,0xc49257,.98,6);
+            solid(-17,edge,17,9,9,3,0x9f6a46,.56,6);
+            solid(-17,edge,20,5,5,ready?9:5,ready?mint:0xf0bd70,.05,5);
+            filament([[-17,edge,13],[-30,edge,23]],1.6,0x383442,0xd2a764);
+        }
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
@@ -450,7 +471,8 @@ function createRoom(canvas) {
         // standing in the threshold. A ready exit changes shape and hue.
         const gate=beat===1, ready=nearPoint();
         if(beat===5)landing(x,z,ready);
-        const h=(gate?91:beat===5?55:j.speaker||beat===11?42:31)+lift;
+        if(beat===7)ascent(x,z,ready);
+        const h=(gate?91:beat===5||beat===7?55:j.speaker||beat===11?42:31)+lift;
         if(gate)at(-9,0);
         for(const q of [-1,1]){
             filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
@@ -462,7 +484,13 @@ function createRoom(canvas) {
             ring(x,z,.44,12,1,gold,a-.84,1.68,14,.48);
         if(!ready){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
-            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
+            if(beat===5||beat===7){
+                // Point along the deck, even when approaching from behind.
+                at(read(8),read(9),Math.atan2(dx,dz));
+                for(let d=19;d<l-14;d+=16)
+                    filament([[-3,d-3,.62],[0,d,.62],[3,d-3,.62]],1.65,0x513422,0xffe3a5);
+                at();
+            }else for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
         }
     }
 
