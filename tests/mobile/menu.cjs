@@ -58,6 +58,10 @@ async function check(browser,url,width,height){
     assert.equal(confirm[4],false);
     assert.equal((await pad(down))[3],'guide');
     assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'solid');
+    assert.equal((await pad(left))[3],'retry');
+    assert.equal((await pad(right))[3],'guide');
+    assert.equal((await pad(right))[3],'leave');
+    assert.equal((await pad(left))[3],'guide');
     assert.equal((await pad(1))[0],'guide');
     assert.equal((await pad(1))[3],'guide');
     assert.equal((await pad(up))[3],'cord');

@@ -189,3 +189,7 @@ body.supper .hud{display:none}
 #pulse.counter{--wash:#0b6b65;--edge:#a6fff2;color:#edfffc;box-shadow:0 0 12px #41fee484}
 #pulse.counter::before{content:"";position:absolute;inset:-8px;border:3px solid #94ffdf;
  border-top-color:transparent;border-bottom-color:transparent;border-radius:50%;pointer-events:none}
+
+/* Keep the familiar guide directly below the lamp option. Equal side
+   targets leave retry and exit one deliberate horizontal press away. */
+body[data-stage=pause] .saves button{min-width:72px}

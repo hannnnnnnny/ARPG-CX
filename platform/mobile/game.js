@@ -189,7 +189,7 @@ function show(s) {
         else {
             activate('leave',()=>show('leave'));
             if(current().fight&&!exploring()){
-                $('leave').insertAdjacentHTML('beforebegin','<button id=retry>重试本战</button>');
+                $('guide').insertAdjacentHTML('beforebegin','<button id=retry>重试本战</button>');
                 activate('retry',()=>show('retry'));
             }
         }
