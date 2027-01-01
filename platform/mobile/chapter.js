@@ -145,12 +145,47 @@ function saveStop(optionOnly=false) {
 // A title can stay open while another tab clears a fight. Rebuild
 // its buttons and retire any pointer captured on an older offer.
 window.addEventListener('storage',e=>{
-    if(!chapter || mode!=='start' || (e.key!==saveKey && e.key!==null))return;
+    if(!chapter || (e.key!==saveKey && e.key!==null))return;
+    if(mode==='leave'||mode==='leaveLoss'){
+        // A changed checkpoint invalidates an already focused confirmation.
+        // Refresh only the prompt, without adopting the new slot's bytes.
+        if(remember&&beat)show(mode);
+        return;
+    }
+    if(mode!=='start')return;
     try{
         if(e.storageArea!==localStorage || slotVersion===localStorage.getItem(saveKey))return;
     }catch{ /* Refresh the title without offering a now-inaccessible slot. */ }
     show('start');
 });
+// Read-only at every prompt. Never adopt another tab's write permission.
+function exitNote() {
+    if(!remember||!beat)return '本局未保存，退出后本局进度会丢失。';
+    const stop=readStop();
+    try{
+        if(!stop||localStorage.getItem(saveKey)!==slotVersion)
+            return '本机记录已更改或不可用，本局未保存。';
+    }catch{return '无法读取记录，本局未保存。'}
+    const j=journey[stop.beat];
+    return '已记录至'+j.place+' · '+(j.verb||'战斗')+'，不保留当前战况。';
+}
+function exitPanel(retry,fromLoss) {
+    const note=current().place+' · 保留武器和战法，满血重新开始这场战斗。';
+    const summary=retry?note:exitNote();
+    panel(retry?'重试本战？':'返回标题？',summary,'留在本局',()=>show(fromLoss?'loss':'pause'));
+    $('modal').insertAdjacentHTML('beforeend','<button id=confirm>'+(retry?'重试本战':'退出本局')+'</button>');
+    activate('confirm',retry?()=>{
+        // The same encounter, without a new checkpoint or a write to storage.
+        w.travel(current().fight,0);
+        show('play');
+    }:()=>{
+        // The storage notification can arrive later than a button press.
+        if(exitNote()!==summary)return show(mode);
+        backHome();
+    });
+    $('go').focus({preventScroll:true});
+}
+
 function offerResume() {
     const stop = readStop(true);
     const modal = $('modal');
@@ -332,4 +367,8 @@ function chapterResult(win) {
     }
     $('modal').insertAdjacentHTML('beforeend', '<button id=swap>换' + weapons[1-heavy] + '从头开始</button>');
     activate('swap', () => begin(1-heavy));
+    $('modal').insertAdjacentHTML('beforeend','<button id=leave>返回标题</button>');
+    // A defeat can still have an unsaved retry point. A completed supper
+    // has no remaining live encounter to abandon.
+    activate('leave',win?backHome:()=>show('leaveLoss'));
 }

@@ -183,10 +183,18 @@ function show(s) {
     if (s === 'pause'&&chapter) {
         cordButton();
         $('modal').insertAdjacentHTML('beforeend','<div class=saves><button id=guide>操作速查</button>'+
-            (trial?'<button id=back>返回第一章</button>':'')+'</div>');
+            (trial?'<button id=back>返回第一章</button>':'<button id=leave>返回标题</button>')+'</div>');
         activate('guide',()=>show('guide'));
         if(trial)activate('back',backHome);
+        else {
+            activate('leave',()=>show('leave'));
+            if(current().fight&&!exploring()){
+                $('guide').insertAdjacentHTML('beforebegin','<button id=retry>重试本战</button>');
+                activate('retry',()=>show('retry'));
+            }
+        }
     }
+    if (s==='leave'||s==='retry'||s==='leaveLoss') return exitPanel(s==='retry',s==='leaveLoss');
     if (s === 'guide') {
         const walk = exploring();
         panel(walk?'沿途互动':'战斗操作',
@@ -250,6 +258,9 @@ function choose(id) {
     sound(POTION);
 }
 
+function confirmingExit() {
+    return mode==='leave'||mode==='retry'||mode==='leaveLoss';
+}
 function pauseMenu() {
     show('pause');
     $('guide').focus({preventScroll:true});
@@ -332,6 +343,7 @@ onkeydown = e => {
         document.activeElement.click();
         return;
     }
+    if (confirmingExit() && (e.code==='Escape'||e.code==='KeyP')) return $('go').click();
     if (mode === 'guide' && (e.code === 'Escape' || e.code === 'KeyP')) return pauseMenu();
     if (mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) return show('play');
     if (mode === 'play') {

@@ -108,6 +108,9 @@ function pollController(){
         if(!buttons&&!mx&&!my&&!dx&&!dy)blockPad=false;
         return;
     }
+    // Start/B always back out of an abandon prompt, even in a chord
+    // with A. Navigating and confirming require separate new presses.
+    if(confirmingExit()&&(edge&514))return $('go').click();
     if(mode==='pause'&&(edge&512))return show('play');
     if(mode!=='play'){
         if(!(edge&0xf001))return;
@@ -122,7 +125,7 @@ function pollController(){
             // A preceding tap can suppress :focus-visible in Chromium.
             $('modal').classList.add('pad-nav');
         }
-        if(edge&1)selected.click();
+        if((edge&1)&&!(confirmingExit()&&(edge&0xf000)))selected.click();
         return;
     }
     if(edge&512){pause();return;}
