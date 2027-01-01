@@ -355,6 +355,50 @@ function createRoom(canvas) {
         }
         at();
     }
+    function landing(x,z,ready){
+        // Extend the wharf all the way out of frame. The last playable
+        // ground remains level and the mooring lamps flank the approach.
+        at(x-4,z);
+        for(let i=0;i<8;i++){
+            const a=6+5*i;
+            solid(a,0,-2,4.6,32,2, i%2?0x744731:0x87583b);
+            for(const q of [-1,1]){
+                solid(a,q*13,.02,1.4,1.4,.45,0x9a6948,.7,6);
+                solid(a,q*16,-1,5,2,2,0x452e28);
+            }
+        }
+        for(const side of [-1,1]){
+            const edge=side*17;
+            for(const a of [9,29]){
+                solid(a,edge,0,5,5,12,0x523831,.85,7);
+                for(const h of [3,10])solid(a,edge,h,5.5,5.5,1.5,0xb78753,.97,7);
+                if(a===9)lantern(a,edge,12,ready);
+            }
+            filament([[9,edge,9],[18,edge,6],[29,edge,9],[40,edge,7]],1.2,0x523b32,0xc39463);
+        }
+        at();
+    }
+    function ascent(x,z,ready){
+        // Keep the approach flush with the bridge. Climb only on the
+        // western lip, where the remaining steps leave the viewport.
+        at(x+12,z);
+        for(let i=0;i<7;i++){
+            const a=-7-5*i,h=i<3?0:(i-2)*2.2;
+            solid(a,0,-3,5,32,3+h,0x444653);
+            solid(a+.5,0,h,4.2,31,.32,i%2?0x636e7b:0x768092);
+            for(const side of [-1,1])solid(a,side*16,h,5,2,2,0x98734f);
+        }
+        for(const side of [-1,1]){
+            const edge=side*18;
+            solid(-17,edge,0,9,9,3,iron,.8);
+            solid(-17,edge,3,6,6,14,0x545a6c,.87,6);
+            for(const h of [4,15])solid(-17,edge,h,7,7,1.4,0xc49257,.98,6);
+            solid(-17,edge,17,9,9,3,0x9f6a46,.56,6);
+            solid(-17,edge,20,5,5,ready?9:5,ready?mint:0xf0bd70,.05,5);
+            filament([[-17,edge,13],[-30,edge,23]],1.6,0x383442,0xd2a764);
+        }
+        at();
+    }
     function objective(t,still) {
         const j=current();
         if(!j) return;
@@ -368,14 +412,23 @@ function createRoom(canvas) {
                 traveller(182,81,true,t,still);
             }else traveller(112,104,false,t,still);
         }
-        if(beat===3||beat===4) {
+        if(beat>=3&&beat<=5) {
             at(227,76,-.27);
             shadow(13);
             solid(0,0,.2,15,10,7,0x9b5839,.84,7);
-            solid(0,0,7,14,9,1.6,0xb97b46,.86,7);
-            for(const q of [-1,1])solid(4*q,0,1,1.6,10,8,0x4c3327,.88);
-            solid(0,0,8.6,8,6,.7,0xf1d8a3);
-            diamond(0,0,9.4,1.8,0x9d2a21);
+            if(beat===5){
+                // Fold the lid back. The seal and letter have gone with
+                // the traveller, while the empty bag stays beside the quay.
+                solid(0,-5,6,14,2,6,0xca885d,.8);
+                solid(0,0,7,11,7,.3,0x382321,.96,7);
+                for(const q of [-1,1])solid(4*q,0,1,1.6,11,6,0x4c3327,.88);
+                solid(0,5,3,3,1,2,0xe5ad69);
+            }else{
+                solid(0,0,7,14,9,1.6,0xb97b46,.86,7);
+                for(const q of [-1,1])solid(4*q,0,1,1.6,10,8,0x4c3327,.88);
+                solid(0,0,8.6,8,6,.7,0xf1d8a3);
+                diamond(0,0,9.4,1.8,0x9d2a21);
+            }
             at();
         }
         if(j.place==='北塔'){
@@ -417,7 +470,9 @@ function createRoom(canvas) {
         // Lift the doorway marker clear of both the lintel and a player
         // standing in the threshold. A ready exit changes shape and hue.
         const gate=beat===1, ready=nearPoint();
-        const h=(gate?91:j.speaker||beat===11?42:31)+lift;
+        if(beat===5)landing(x,z,ready);
+        if(beat===7)ascent(x,z,ready);
+        const h=(gate?91:beat===5||beat===7?55:j.speaker||beat===11?42:31)+lift;
         if(gate)at(-9,0);
         for(const q of [-1,1]){
             filament([[x,z,h],[x+q*3,z,h+6],[x,z,h+12]],1.4,0x8c5326,0xffe9ae);
@@ -429,7 +484,13 @@ function createRoom(canvas) {
             ring(x,z,.44,12,1,gold,a-.84,1.68,14,.48);
         if(!ready){
             const dx=x-read(8),dz=z-read(9),l=Math.hypot(dx,dz);
-            for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
+            if(beat===5||beat===7){
+                // Point along the deck, even when approaching from behind.
+                at(read(8),read(9),Math.atan2(dx,dz));
+                for(let d=19;d<l-14;d+=16)
+                    filament([[-3,d-3,.62],[0,d,.62],[3,d-3,.62]],1.65,0x513422,0xffe3a5);
+                at();
+            }else for(let d=20;d<l-17;d+=12)diamond(read(8)+dx*d/l,read(9)+dz*d/l,.37,1.3,0xeabb77);
         }
     }
 
