@@ -8,12 +8,12 @@ const journey = [
     {place:'渡口', goal:'夺回邮袋', fight:2},
     {place:'渡口', goal:'检查邮袋', point:[227,76], verb:'翻找',
         speaker:'一封没封口的信', line:'「姐，灯芯我换好啦，旧的还够用一回。<br>别等我吃饭，汤凉了就不好喝了。」', reply:'带上旧灯芯'},
-    {place:'渡口', goal:'过桥去找小满', point:[244,134], verb:'过桥'},
+    {place:'渡口', goal:'过桥去找小满', landmark:1, point:[244,134], verb:'过桥'},
     {place:'风桥', goal:'突破桥上的石卫', fight:3},
     {place:'风桥', goal:'登上北塔', point:[66,104], verb:'登塔'},
     {place:'北塔', goal:'击退吞火守卫', fight:4},
     {place:'北塔', goal:'给灯座换上旧灯芯', point:[160,68], verb:'点灯'},
-    {place:'北塔', goal:'灯亮了！找小满交谈', point:[229,111], verb:'交谈',
+    {place:'北塔', goal:'灯亮了！找小满交谈', landmark:2, point:[229,111], verb:'交谈',
         speaker:'送信人 · 小满', line:'我看见灯了！刚才我把灯芯分给了山下的人。<br>你看，桥那头也有人给我们点灯。', reply:'一起回驿站'},
     {place:'驿站', goal:'到炉边的空凳旁', point:[138,88], verb:'围坐'}
 ];
@@ -181,7 +181,8 @@ function offerResume() {
 
 function resumeStop(s) {
     unlock();
-    if (!w.resume_room(s.heavy, journey[s.beat].fight || 0, s.style, s.rune)) return;
+    const place=journey[s.beat];
+    if (!w.resume_room(s.heavy, place.fight || 0, s.style, s.rune, place.landmark || 0)) return;
     beat = checkpoint = s.beat;
     heavy = s.heavy;
     stepMode=!!s.step;

@@ -111,9 +111,10 @@ API(travel)(int encounter, int stay)
 }
 
 /* Only load a fresh room. No serialized world, input, HP or combat clocks. */
-API(resume_room)(int heavy, int encounter, int technique, int rune)
+API(resume_room)(int heavy, int encounter, int technique, int rune, int landmark)
 {
     if ((heavy != 0 && heavy != 1) || encounter < 0 || encounter > 4 ||
+        landmark < 0 || landmark > 2 || (landmark && encounter) ||
         technique < TOUCH_PLAIN || technique > TOUCH_RETURN ||
         (rune != RN_NONE && rune != RN_FROST && rune != RN_THUNDER) ||
         (rune && technique) || (encounter == 1 && (rune || technique)))
@@ -121,7 +122,16 @@ API(resume_room)(int heavy, int encounter, int technique, int rune)
     start(heavy);
     g.sparring.rune_eff = rune;
     g.s.w.technique = technique;
-    return travel(encounter, 0);
+    if (!travel(encounter, 0)) return 0;
+    if (landmark) {
+        /* Approach positions inside the bag and beacon interaction
+         * circles. Saved data never supplies world coordinates. */
+        World *w = &g.s.w;
+        w->h.x = landmark == 1 ? FX(209) : FX(145);
+        w->h.y = FX(84);
+        world_snapshot_positions(w);
+    }
+    return 1;
 }
 
 static bool tower_won(void)
