@@ -565,6 +565,29 @@ static void lane_test(void)
     puts("PASS  lane contact, sidestep, roll, frozen clock, instant interrupt and one recovery");
 }
 
+static void slam_circle(void)
+{
+    /* Walk one fixed-point unit over the boundary on either side. The
+     * diagonal pair straddles radius 28 at (20,19) and (20,20). */
+    for (int sign = -1; sign <= 1; sign += 2) {
+        for (int n = 0; n < 4; ++n) {
+            setup(0, 0);
+            game.arena = ARENA_FIGHT;
+            Monster *m = &w->mon[0];
+            m->type = MT_GOLEM;
+            m->x += sign * (n < 2 ? FX(28) + n : FX(20));
+            m->y += n < 2 ? 0 : sign * (n == 2 ? FX(19) : FX(20));
+            m->aggro = m->windup = 1;
+            double hp = w->h.hp;
+            input_feed(&input, 0);
+            practice_tick(&game, &input);
+            assert(!m->windup && m->atk_cd);
+            assert((w->h.hp < hp) == (n == 0 || n == 2));
+        }
+    }
+    puts("PASS slam boundary, subpixel escape and mirrored diagonals");
+}
+
 static void blade_circle(void)
 {
     /* A 12 by 12 diagonal is outside 16 even when dist_px returns 16. */
@@ -643,6 +666,7 @@ int main(void)
 {
     roll_recovery();
     crowded_blades();
+    slam_circle();
     blade_circle();
     ward_test();
     lantern_test();
