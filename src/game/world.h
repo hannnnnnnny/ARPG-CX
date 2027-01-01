@@ -297,6 +297,9 @@ typedef struct {
 #ifdef PRACTICE_TOUCH
     bool chapter, finisher;
     bool tower, wick_taken;
+    int ward_hit_until;
+    fx ward_dx, ward_dy;
+    bool ward_broken;
     int ward_split_t; /* earlier expiry when two shields overlap */
     double ward_cap; /* surviving layer, never replenished on expiry */
     int lane_open_until; /* actual recovery after a missed or interrupted charge */

@@ -491,6 +491,10 @@ API(readout)(int key)
                     w->ward_split_t && w->h.barrier > w->ward_cap ? w->ward_split_t : w->h.barrier_t;
     case 89: return w->ward_split_t && w->h.barrier > w->ward_cap ?
                     (int)ceil(w->ward_cap) : 0;
+    case 90: return MAX(0, w->ward_hit_until - w->tick);
+    case 91: return w->ward_broken;
+    case 92: return w->ward_dx;
+    case 93: return w->ward_dy;
     default: return 0;
     }
 }

@@ -625,6 +625,19 @@ function createRoom(canvas) {
             ring(0,0,.26,9,9,ink,0,tau,16);
             ring(0,0,.32,10,1.25,mint);
         }
+        if(chapter&&read(90)){
+            const a=Math.atan2(read(93),read(92)),broken=read(91);
+            const drift=still?0:1-read(90)/8;
+            const c=broken?0xffb35a:0x90ffff;
+            // A shield that holds closes over the blow. A broken one
+            // splits into two pieces and leaves an open gap.
+            const gap=broken?.2+drift*.4:0;
+            for(const q of [-1,1]){
+                ring(0,0,12,16+drift*4,3-drift*2,c,a+q*gap+(q<0?-.68:0),.68,9);
+                const b=a+q*(gap+.68),r=16+drift*7;
+                diamond(r*cos(b),r*sin(b),12+drift*4,2.2-drift,c);
+            }
+        }
         if (read(24)) {
             ring(0,0,3,13,1.6,gold);
             for(const q of [-1,1]){
