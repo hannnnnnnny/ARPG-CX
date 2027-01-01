@@ -330,6 +330,10 @@ static void tick_hero_timers(World *w)
     if (h->haste_t > 0) h->haste_t--;
     for (b = 0; b < BUFF_COUNT; b++)
         if (h->buff_t[b] > 0) h->buff_t[b]--;
+#ifdef PRACTICE_TOUCH
+    if (w->ward_split_t > 0 && --w->ward_split_t == 0)
+        h->barrier = MIN(h->barrier, w->ward_cap);
+#endif
     if (h->barrier_t > 0 && --h->barrier_t == 0)
         h->barrier = 0;
     if (h->stacks_t > 0 && --h->stacks_t == 0)

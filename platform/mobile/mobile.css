@@ -47,6 +47,9 @@ header button{width:44px;height:44px;letter-spacing:.05em;font-size:13px;color:#
 #rune{color:#c3dfed}
 #track{margin:5px 0 7px;padding:1px 3px;background:#674938;clip-path:polygon(0 50%,4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%)}
 #hp{height:5px;background:linear-gradient(#ff9a75,#cb392f 45%,#941d23);transition:width 120ms}
+#ward{float:right;color:#aaf8ef;line-height:18px;white-space:nowrap}
+#ward.broken{color:#ffb35a}
+#ward.absorbed{color:#90ffff}
 #kills{font:14px var(--poem);color:#efc987;letter-spacing:.08em}
 #hint{pointer-events:none;left:50%;transform:translateX(-50%);top:63%;width:96%;text-align:center;font-size:14px;
  color:#fff0cc;letter-spacing:.05em;text-wrap:balance;text-shadow:0 1px 2px #000,0 0 6px #000,0 1px 14px #000}

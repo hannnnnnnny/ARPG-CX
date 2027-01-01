@@ -425,6 +425,15 @@ void hurt_hero(World *w, Profile *p, double raw, int element, int attacker)
         double a = MIN(w->h.barrier, d);
         w->h.barrier -= a;
         d -= a;
+#ifdef PRACTICE_TOUCH
+        /* Expiry and room changes cannot produce an impact. */
+        if (w->chapter && a > 0 && attacker >= 0) {
+            w->ward_hit_until = w->tick + 8;
+            w->ward_broken = w->h.barrier <= 0;
+            w->ward_dx = w->mon[attacker].x - w->h.x;
+            w->ward_dy = w->mon[attacker].y - w->h.y;
+        }
+#endif
     }
     w->h.hp -= d;
     if (attacker >= 0)

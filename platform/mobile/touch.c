@@ -191,6 +191,25 @@ void touch_control(World *w, Profile *p, int period)
     touch_strike(w, p, period);
 }
 
+/* One wick per room, and the 48-tick Break cooldown outlasts its
+ * 36-tick shield. At most two lifetimes overlap. Damage spends the
+ * earliest layer first, regardless of which source arrived first. */
+void touch_ward(World *w, bool wick)
+{
+    HeroRT *h = &w->h;
+    const double old = h->barrier;
+    const int left = h->barrier_t;
+    hero_add_barrier(w, wick ? .25 : .20);
+    const int duration = wick ? h->barrier_t : 36;
+    h->barrier_t = duration;
+    w->ward_split_t = 0;
+    if (old > 0 && left > 0 && left != duration) {
+        w->ward_cap = left > duration ? old : h->barrier - old;
+        w->ward_split_t = MIN(left, duration);
+        h->barrier_t = MAX(left, duration);
+    }
+}
+
 /* An ordinary close hit creates a window. Catching a committed
  * warning additionally protects the player from the other attacker. */
 static void break_guard(World *w, Monster *m)
@@ -199,8 +218,7 @@ static void break_guard(World *w, Monster *m)
         return;
     if (m->windup) {
         w->counters++;
-        hero_add_barrier(w, .20);
-        w->h.barrier_t = 36;
+        touch_ward(w, false);
     }
     w->breaks++;
     m->windup = 0;

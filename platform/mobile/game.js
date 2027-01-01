@@ -92,6 +92,13 @@ function hud() {
     const wave = (read(23) - 1) / 2, cd = read(7);
     $('hp').style.width = h / m * 100 + '%';
     label($('life'), '生命 ' + h + ' / ' + m + (read(24) ? ' 盾+' + read(24) : ''));
+    const ward=$('ward'), expires=chapter?read(88):0;
+    const blocked=chapter&&!!read(90);
+    ward.hidden=!expires&&!blocked;
+    ward.classList.toggle('absorbed',blocked&&!read(91));
+    ward.classList.toggle('broken',blocked&&!!read(91));
+    if(blocked)label(ward,read(91)?'盾已击破':'护盾吸收');
+    else if(expires)label(ward,'盾 '+cooldownText(expires)+(read(89)?' 后余 '+read(89):''));
     if (!chapter) label($('kills'), waves[wave] + '  ' + (wave + 1) + '/3');
     const guard = style === 1 ? read(82) : 0;
     const ready = ['就绪','再近些','可破防','可夺盾','先闪避'][guard];

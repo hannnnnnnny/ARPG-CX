@@ -260,6 +260,43 @@ static void command(int order, uint32_t buttons)
     practice_tick(&game, &input);
 }
 
+static void ward_test(void)
+{
+    for(int wick_first=0;wick_first<2;++wick_first) {
+        setup(90,0);
+        w->chapter = true;
+        w->mon[0].stun = 300;
+        command(0,BTN_LEFT);
+        touch_ward(w,wick_first);
+        double first = w->h.barrier;
+        release_for(10);
+        touch_ward(w,!wick_first);
+        const double long_layer = wick_first ? first : w->h.barrier-first;
+        assert(w->ward_split_t == (wick_first ? 36 : 26));
+        assert(w->h.barrier_t == (wick_first ? 140 : 150));
+        release_for(w->ward_split_t-1);
+        assert(w->h.barrier > long_layer);
+        command(0,0);
+        assert(w->h.barrier == long_layer);
+        release_for(w->h.barrier_t);
+        assert(!w->h.barrier);
+    }
+    setup(90,0);
+    w->chapter = true;
+    w->mon[0].stun = 300;
+    command(0,BTN_LEFT);
+    touch_ward(w,true);
+    release_for(130);
+    touch_ward(w,false);
+    assert(w->ward_split_t == 20 && w->h.barrier_t == 36);
+    w->h.barrier = 3.5; /* absorbed damage cannot be refunded */
+    release_for(20);
+    assert(w->h.barrier == 3.5);
+    release_for(16);
+    assert(!w->h.barrier);
+    puts("PASS independent wick and Break expiry in both orders, late refresh and no refund");
+}
+
 static void lantern_test(void)
 {
     for (int cd=0; cd<=5; ++cd) {
@@ -607,6 +644,7 @@ int main(void)
     roll_recovery();
     crowded_blades();
     blade_circle();
+    ward_test();
     lantern_test();
     coverage_test();
     lane_test();

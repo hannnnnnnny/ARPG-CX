@@ -5,6 +5,7 @@
 
 enum { TOUCH_PLAIN, TOUCH_BREAK, TOUCH_RETURN };
 #define BREAK_REACH 26
+void touch_ward(World *w, bool wick);
 enum { LAMP_CAST = 1, LAMP_PULSE, LAMP_PAIR = LAMP_CAST | LAMP_PULSE, LAMP_RANGE = 92, LAMP_RADIUS = 36, LAMP_TRAVEL = 5, PULSE_WIND = 2 };
 static inline int lamp_radius(const Lamp *l)
 {
