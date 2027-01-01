@@ -145,7 +145,14 @@ function saveStop(optionOnly=false) {
 // A title can stay open while another tab clears a fight. Rebuild
 // its buttons and retire any pointer captured on an older offer.
 window.addEventListener('storage',e=>{
-    if(!chapter || mode!=='start' || (e.key!==saveKey && e.key!==null))return;
+    if(!chapter || (e.key!==saveKey && e.key!==null))return;
+    if(mode==='leave'||mode==='leaveLoss'){
+        // A changed checkpoint invalidates an already focused confirmation.
+        // Refresh only the prompt, without adopting the new slot's bytes.
+        if(remember&&beat)show(mode);
+        return;
+    }
+    if(mode!=='start')return;
     try{
         if(e.storageArea!==localStorage || slotVersion===localStorage.getItem(saveKey))return;
     }catch{ /* Refresh the title without offering a now-inaccessible slot. */ }
@@ -164,13 +171,18 @@ function exitNote() {
 }
 function exitPanel(retry,fromLoss) {
     const note=current().place+' · 保留武器和战法，满血重新开始这场战斗。';
-    panel(retry?'重试本战？':'返回标题？',retry?note:exitNote(),'留在本局',()=>show(fromLoss?'loss':'pause'));
+    const summary=retry?note:exitNote();
+    panel(retry?'重试本战？':'返回标题？',summary,'留在本局',()=>show(fromLoss?'loss':'pause'));
     $('modal').insertAdjacentHTML('beforeend','<button id=confirm>'+(retry?'重试本战':'退出本局')+'</button>');
     activate('confirm',retry?()=>{
         // The same encounter, without a new checkpoint or a write to storage.
         w.travel(current().fight,0);
         show('play');
-    }:backHome);
+    }:()=>{
+        // The storage notification can arrive later than a button press.
+        if(exitNote()!==summary)return show(mode);
+        backHome();
+    });
     $('go').focus({preventScroll:true});
 }
 
