@@ -291,12 +291,18 @@ function chapterControls() {
     const weaponHint = heavy ? (loaded?'已蓄势 · 再击打断':'按住横扫 · 首击蓄势') :
         (loaded?'贴近 · 下击环斩':'按住连击 · 第三击环斩');
     if (beat===8) {
+        const circles=read(94);
+        // A sabre strike can still land while the sentinel is stunned,
+        // frozen or missing the player. Keep the live lane response first.
+        if(circles===3)return label($('hint'),'双圈重叠 · 走出大红圈和小红圈');
+        if((circles&1)&&(!read(63)||read(44)||!read(86)))
+            return label($('hint'),'刀锋逼近 · 走出小红圈');
         if (read(44)) return label($('hint'),'守卫被冻结 · 趁机进攻');
         if (read(76)) return label($('hint'),'守卫露出破绽 · 趁青环反击');
         if (read(63)&&!read(86)) return label($('hint'),'已离开裂地红线 · 落地后反攻');
         if (read(63)) return label($('hint'),!counter?'裂地 · 侧移出红线':
             '裂地 · 侧移或按「'+(linked?(stepMode?'跃灯':'收索'):'震断')+'」打断');
-        if (read(42)) return label($('hint'),read(94)&2?'守卫蓄力 · 走出大红圈再反击':
+        if (read(42)) return label($('hint'),circles&2?'守卫蓄力 · 走出大红圈再反击':
             '已离开大红圈 · 落地后反击');
         if (read(39)) return label($('hint'),read(77)?'裂地命中 · 拉开距离':'重击落地 · 趁机反击');
         if (linked&&!read(49)) return label($('hint'),stepMode?'点跃灯 · 冲向灯心并打断':'点收索 · 把灯圈中的敌人拉近');
